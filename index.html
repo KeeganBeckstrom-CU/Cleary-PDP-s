@@ -1207,6 +1207,9 @@ body.trk-rtt #editWeek,body.trk-rtt #ovOff,body.trk-rtt #ovNT,body.trk-rtt #ovLi
 @media print{ header,.tabs,.modebar,.noprint,footer,.foot,#repPrev,#repNext{display:none!important} body{background:#fff!important;color:#000!important} main:not(#tab-report){display:none!important} #tab-report .panel,#tab-report .hkpis>div{background:#fff!important;color:#000!important;border-color:#bbb!important;box-shadow:none!important} #tab-report *{color:#000!important} }
 .chatcard .lrow,#tab-home .panel>.lrow,#tab-lift .panel>.lrow{flex-wrap:wrap;gap:6px} .chatcard .lrow .lbl{min-width:0}
 .reqrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:9px 12px} .reqrow small{display:block;color:var(--muted)}
+.rt.ref>summary,.rt.xtra>summary{padding-left:14px}
+.rt.xtra{border-style:dashed}
+.rt.xtra>.rt-b{display:flex;flex-direction:column;gap:8px}
 </style>
 </head>
 <body>
@@ -2855,7 +2858,7 @@ function dayStepsCore(p,k){
     : `<div class="throwc ${rx.cls}">${kindIcon(p.kind)}<div><b>${mound?esc(label(p))+(pc?` · ${pc} pitches`:''):p.kind==='toss'?'High-intensity throw (no mound)':esc(label(p))+' catch play'}</b><span>${p.kind==='sb'?`Off the mound, to a catcher 10–15 ft in front of home plate, at about 80% effort${pc?`. ${pc} pitches`:''}. Follow the script below.`:mound?`After your warm-up, throw your ${esc(label(p).toLowerCase())}${pc?`: ${pc} pitches`:''} with game intent. Follow the script below, pitch by pitch.`:`Effort ${rx.rpe} · ${rx.dist} · ${rx.vol}`}</span></div><button type="button" class="whatbtn" data-info="${p.kind}">What's this?</button></div>${earlyNote(p.kind,k)?`<p class="earlynote">${esc(earlyNote(p.kind,k))}</p>`:''}${mound?penScriptHTML(p):''}`;
   return `<div class="steps">
     <div class="lrow"><span class="lbl">Today's work, in order</span><span class="hint">Tap ✓ when a routine is done · tap it for drills and videos</span></div>
-    ${pre.length?step('pre','Before you throw','Warm-up. Mobility, then pre-throw, then plyo.',pre.map(x=>routineRow(x,k)).join('')):''}
+    ${pre.length?step('pre','Before you throw','Warm-up. Mobility, then pre-throw, then plyo.',pre.map(x=>routineRow(x,k)).join('')+(p.preThrow?sheetExtrasHTML():'')):''}
     ${step('thr',p.kind==='nothrow'?'No throw':'Throw',p.kind==='nothrow'?'Rest day for your arm.':'Your throwing for today.',throwBody)}
     ${post.length?step('post','After you throw','Arm care: rotator cuff, scap and mobility work. Do it right after you finish throwing.',post.map(x=>routineRow(x,k)).join('')):''}
     ${cond.length?step('cond','Finish','Conditioning, last thing of the day.',cond.map(x=>routineRow(x,k)).join('')):''}
@@ -3546,8 +3549,7 @@ function equipFor(name){
   const out=[], add=x=>{ if(x&&!out.includes(x)) out.push(x); };
   libRows(name).forEach(([,d])=>{ const p=d.split(' · '), w=p[1]||'';
     if(/^Plyo/.test(name)) w.split('/').forEach(g=>add(g.trim()+' plyo ball'));
-    else if(/Tidal Tank/.test(w)) add(w);
-    else if(/lb$/.test(w)) add('Med ball '+w.replace('-','–'));
+    else if(/lbs?$/.test(w)) add('Med ball '+w);
     else add(w); });
   if(/^Plyo/.test(name)) add('Plyo wall'); else if(out.some(x=>/^Med ball/.test(x))) add('Wall');
   return out;
@@ -3583,7 +3585,7 @@ const EQUIP={
 const PLYO_W={Green:1000,Blue:450,Red:225,Yellow:150,Gray:100};
 const PLYO_HEX={Green:'#2E8B57',Blue:'#2F6FD1',Red:'#D0352B',Yellow:'#E8B10C',Gray:'#98999B'};
 const plyoText=s=>s.replace(/\b(Green|Blue|Red|Yellow|Gray)\b/g,(m)=>`${m} ${PLYO_W[m]}g`);
-const SECTION_OF=n=>/^Mobility [A-D]$/.test(n)?'Mobility':/^Pre-Throw/.test(n)?'Pre-Throw':/^Plyo/.test(n)?'Plyo':/^Conditioning/.test(n)?'Conditioning':'Post-throw';
+const SECTION_OF=n=>/^Mobility [A-D]$/.test(n)?'Mobility':/^(Pre-Throw|Med Ball|Dynamic Warm Up)/.test(n)?'Pre-Throw':/^Plyo/.test(n)?'Plyo':/^Conditioning/.test(n)?'Conditioning':'Post-throw';
 const RX = {
   high:{label:'High intensity', rpe:'85-100%', dist:"180'–max", vol:'75+ throws', cls:'hi', pill:'p-high'},
   mod:{label:'Moderate intensity', rpe:'70-85%', dist:"90'–150'", vol:'45-75 throws', cls:'mo', pill:'p-mod'},
@@ -3591,6 +3593,21 @@ const RX = {
   none:{label:'No throw', cls:'no', pill:'p-none'},
   off:{label:'Off', cls:'of', pill:'p-off'}
 };
+// ===== Videos and team routines from the Pre-Throw and Plyo tabs of the Individual Logs (read Nov 11, 2026) =====
+// SHEET_LINKS: the link on each drill cell. pre = Pre-Throw tab, plyo = Plyo tab (the same drill name can have a different video on each tab).
+const SHEET_LINKS={pre:{"slrotationalslam":"https://www.youtube.com/shorts/y18Igc_ljV8","sidesideslam":"https://www.youtube.com/shorts/s2ozeD6GaPQ","stepbacks":"https://www.youtube.com/shorts/-vL0Q15qtkE","walkingwindup":"https://www.youtube.com/shorts/e0r0Bjac0ww","runguns":"https://www.youtube.com/shorts/Jj1y-9ZJI_c","slscoop":"https://www.youtube.com/watch?v=ntwsMnH5rzw","splitstanceslam":"https://www.youtube.com/shorts/Me-KliTyDwo","rockers":"https://www.youtube.com/shorts/5buuWxMwIqE","bauers":"https://www.youtube.com/shorts/EM1BlNrxCPU","overheadslam":"https://www.youtube.com/watch?v=h3zUZz9tAoY","scooptoss":"https://www.youtube.com/watch?v=ZDBroo7VwNc","woodchopperslam":"https://www.youtube.com/watch?v=ZT88oOxW3K4","cvbliftsit":"https://youtu.be/Elm_FAS3JoM","moundcorkscrews":"https://youtu.be/s73yUTXvZMk","frontloadride":"https://www.youtube.com/watch?v=jBQcKd1F8wU","mbdoubleloads":"https://youtu.be/GwHhtUJvU5g","mbstepbacks":"https://www.youtube.com/shorts/-vL0Q15qtkE","singlelegchops":"https://youtu.be/HwV2f2ixBB4","ssantirotationfakethrow":"https://youtu.be/8h2b-zWDNdg","slrotationalosslam":"https://youtu.be/nnw1IKT9swg","separationhugholds":"https://youtu.be/7IGRwZpKISU","uphillrockerosslams":"https://youtu.be/zqf_Fjqc8x8","wbinwardturns":"https://youtu.be/GPgqZ9aWCs4","stepdownrotationalchops":"https://youtu.be/gV6IPCVF9b0","moundosslams":"https://youtu.be/7z-rXCfvUzc","mbsplitstance":"https://www.youtube.com/shorts/T48WsDJVDqE","doubleloadwbthrows":"https://youtu.be/ixWL04TqR-M","mbinwardturn":"https://www.youtube.com/shorts/dEXZZwGezdw","waterballdownhillchops":"https://youtu.be/IZ_2XHmY_AU","halfkneelinghipflexormobilization":"https://www.youtube.com/watch?v=SjbjvRUV0L8","walkingfigure4s":"https://www.youtube.com/watch?v=J1eTT4-paN8","walkinglegkicksfrankensteins":"https://youtu.be/OSMnqmgU2J0","diagonallungewithrotation":"https://youtu.be/FQn_ogvEIMw","inchworms":"https://www.youtube.com/watch?v=4yJ8jwFaxlo","forwardskipwitharmcircles":"https://www.youtube.com/watch?v=OOSd3xp6lB0&list=UUANTSXGjfXdmXzlAbELdWXw","3waystepovers":"https://www.youtube.com/watch?v=RTeRxvCYOZU&list=UUANTSXGjfXdmXzlAbELdWXw","askips":"https://www.youtube.com/watch?v=XLLC1l4x2Zc","hamstringskips":"https://www.youtube.com/watch?v=NtabpsYiqn0","powerskips":"https://www.youtube.com/watch?v=n8B3xXKuVXY&list=UUANTSXGjfXdmXzlAbELdWXw","highknees":"https://www.youtube.com/watch?v=N4VwL0WGhzw&t=15s","buttkicks":"https://www.youtube.com/shorts/f04ncto5zRw","highkneecarioca":"https://www.youtube.com/watch?v=jvPx8iX78FE","shufflewarmswing":"https://www.youtube.com/watch?v=wpN6dHy182k","quadpulltoetouch":"https://www.youtube.com/shorts/w7xNg36UUdI","heelscoops":"https://www.youtube.com/watch?v=Xho_Umm6zVQ","laterallungeoverheadreach":"https://www.youtube.com/watch?v=3QpE466al5I","shuffleout2back1":"https://www.youtube.com/watch?v=L-R5bMz4i9I","skipsforheight":"https://www.youtube.com/watch?v=TQAuoQR2xao","skipsfordistance":"https://www.youtube.com/watch?v=TQAuoQR2xao&t=21s"},
+  plyo:{"reversethrow":"https://www.youtube.com/watch?v=HuP_mNVO3wk","closed45s":"https://youtu.be/aVqzcmXcaVs","9090blendtothrow":"https://youtu.be/AVrGtTFY06w","reverselungetothrow":"https://youtu.be/IdBm6ZXUuAs","lasso":"https://youtube.com/shorts/-3hDwmw6dSE?feature=share","walkingstepback":"https://youtu.be/WExH4OckUJI","armactionfreestyle":"https://youtube.com/shorts/jcxaXfLfeR0?feature=share","figure8rocker":"https://youtube.com/shorts/s-d9JnQuk7g?feature=share","moundarmcirclethrow":"https://youtu.be/WEY3R5Zh5QM","splitstancethrows":"https://youtu.be/X1nA-kr0xE0","walkitbacks":"https://youtu.be/8de3_wGSxyo","walkingwindups":"https://youtu.be/AsUanPpRu8Q","coilandblendtothrow":"https://youtu.be/Mw9Hxfq4Wns","stepbacks":"https://www.youtube.com/shorts/RSH1jL5hRCE","inwardturnjanitor":"https://youtu.be/jlFvfXPuMus","rfeslamthrows":"https://youtu.be/0pIBhDzwDP8","turnburns":"https://www.youtube.com/shorts/mx7phLOIKnM","walkaways":"https://youtu.be/nOQCUg-rc14","clubfeelforarmpath":"https://youtu.be/m159z5peIWs","rockbacks":"https://youtu.be/lH2c6tnoh4Q","deadmans":"https://youtu.be/31M16DFxUSY","straightarmretractions":"https://youtu.be/bU8nBngsL18","uphillfigure8rocker":"https://youtu.be/w0COYr61r30","catchtothrow":"https://youtu.be/dlNX_8pKKAI","lateraltiltthrow":"https://youtu.be/OX7WYjTg4fo","timingvariations":"https://youtu.be/FIj4nmwrFqQ"}};
+const SHEET_EXTRAS=['Dynamic Warm Up 1','Dynamic Warm Up 2','Med Ball 1','Med Ball 2','Med Ball 3'];   // on every pitcher's Pre-Throw tab, same for everyone
+Object.assign(LIB,{"Med Ball 1":[["SL Rotational Slam","2x3 ea · 4-6 lbs"],["Side-Side Slam","2x3 ea · 4-6 lbs"],["Step Backs","x3 ea · 4-6 lbs"],["Walking Wind Up","x3 ea · 4-6 lbs"],["Run & Guns","x3 ea · 4-6 lbs"]],"Med Ball 2":[["SL Scoop","2x3 ea · 4-6 lbs"],["Split Stance Slam","2x3 ea · 4-6 lbs"],["Rockers","x3 ea · 4-6 lbs"],["Bauers","x3 ea · 4-6 lbs"]],"Med Ball 3":[["Overhead Slam","2x3 ea · 8-12 lbs"],["Scoop Toss","2x3 ea · 8-12 lbs"],["Woodchopper Slam","2x3 ea · 8-12 lbs"]],"Dynamic Warm Up 1":[["Half-Kneeling Hip Flexor Mobilization","1"],["Walking Figure 4's","1 · 20 yds"],["Walking Leg Kicks (Frankensteins)","1 · 20 yds"],["Diagonal Lunge with Rotation","3 ea leg · 20 yds"],["Inchworms","1 · 20 yds"],["Forward Skip with Arm Circles","1 · 20 yds"],["3-way Step-Overs","1 · 20 yds"],["A-Skips","1 · 20 yds"],["Hamstring Skips","1 · 20 yds"],["Power Skips","2 · 20 yds"]],"Dynamic Warm Up 2":[["Jog","1 · To CF Fence"],["High Knees","1 · 20 yds"],["Butt Kicks","1 · 20 yds"],["High Knee Carioca","2 · 20 yds"],["Shuffle w/ Arm Swing","2 · 20 yds"],["Quad Pull + Toe Touch","1 · 20 yds"],["Heel Scoops","1 · 20 yds"],["Lateral Lunge + Overhead Reach","2 · 20 yds"],["Inch Worms","1 · 20 yds"],["Shuffle out 2 back 1","1 · 20 yds"],["Skips for Height","1 · 20 yds"],["Skips for Distance","1 · 20 yds"],["Sprint","2 · 20 yds"]]});
+Object.assign(EQUIP,{'Med Ball 1':['Med ball 4-6 lbs','Wall'],'Med Ball 2':['Med ball 4-6 lbs','Wall'],'Med Ball 3':['Med ball 8-12 lbs','Wall']});
+const fromSheet=name=>isMine(name)||SHEET_EXTRAS.includes(name);
+function vidFor(routine,drill){ const k=drill.toLowerCase().replace(/[^a-z0-9]/g,''); return (fromSheet(routine)&&SHEET_LINKS[/^Plyo/.test(routine)?'plyo':'pre'][k])||linkFor(drill); }
+// A routine to look up, with no check-off (it is not on the day's required list)
+function refRow(name){ const rows=libRows(name), nv=rows.filter(([a])=>vidFor(name,a)).length, eq=equipFor(name);
+  return `<details class="rt ref" data-name="${esc(name)}"><summary><span class="rt-n"><b>${esc(name)}</b><small>${rows.length} drills · ${nv} videos</small></span>${svg('chev','chev')}</summary><div class="rt-b">${eq.length?`<div class="need"><span>Need</span>${eq.map(x=>`<em>${equipIcon(x)}${esc(x)}</em>`).join('')}</div>`:''}${drillRows(name)}</div></details>`; }
+function sheetExtrasHTML(){ if(S.program==='personal') return '';
+  return `<details class="rt xtra"><summary><span class="rt-n"><b>More from your Pre-Throw sheet</b><small>Dynamic Warm Up 1-2 · Med Ball 1-3 · when your coaches call for them</small></span>${svg('chev','chev')}</summary><div class="rt-b">${SHEET_EXTRAS.map(refRow).join('')}</div></details>`; }
+
 // ===== Icons (simple line icons, 24px grid) =====
 const IC={
   roller:'<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M7.5 8v8M16.5 8v8"/>',
@@ -3863,10 +3880,10 @@ function renderMonth(){
 
 function drillRows(name){
   const rows=libRows(name);
-  return `<table>${rows.map(([a,r])=>{ const u=linkFor(a); return `<tr><td>${u?`<a class="vid" href="${esc(u)}" target="_blank" rel="noopener noreferrer" data-drill="${esc(a)}" data-reps="${esc(r)}" data-routine="${esc(name)}"><span class="play" aria-hidden="true"></span>${esc(a)}</a>`:esc(a)}</td><td class="n">${esc(/^Plyo/.test(name)?plyoText(r):r)}${/Tidal Tank/.test(r)?' <span class="rl" title="Both righty and lefty">R + L</span>':''}</td></tr>`; }).join('')}</table>`;
+  return `<table>${rows.map(([a,r])=>{ const u=vidFor(name,a); return `<tr><td>${u?`<a class="vid" href="${esc(u)}" target="_blank" rel="noopener noreferrer" data-drill="${esc(a)}" data-reps="${esc(r)}" data-routine="${esc(name)}"><span class="play" aria-hidden="true"></span>${esc(a)}</a>`:esc(a)}</td><td class="n">${esc(/^Plyo/.test(name)?plyoText(r):r)}${/Tidal Tank/.test(r)?' <span class="rl" title="Both righty and lefty">R + L</span>':''}</td></tr>`; }).join('')}</table>`;
 }
 function routineRow(name,k){
-  const rows=libRows(name), nv=rows.filter(([a])=>linkFor(a)).length, done=(S.done&&S.done[k]||[]).includes(name);
+  const rows=libRows(name), nv=rows.filter(([a])=>vidFor(name,a)).length, done=(S.done&&S.done[k]||[]).includes(name);
   const eq=equipFor(name), tt=rows.some(([,r])=>/Tidal Tank/.test(r));
   return `<details class="rt ${done?'is-done':''}" data-name="${esc(name)}">
     <summary><button type="button" class="tick" data-tick="${esc(name)}" aria-pressed="${done}" aria-label="Mark ${esc(name)} ${done?'not done':'done'}">${svg('check')}</button>
