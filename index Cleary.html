@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261126093209';
+window.APP_BUILD='20261130190500';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 </script>
@@ -4144,8 +4144,32 @@ document.addEventListener('click',e=>{ if(typeof cvTab==='undefined'||cvTab!=='g
 document.addEventListener('input',e=>{ if(e.target&&e.target.id==='grQ'){ grQ=e.target.value; const y=window.scrollY; renderGrips(); window.scrollTo(0,y); const i=document.getElementById('grQ'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } } });
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='grWho'){ grWho=e.target.value; const y=window.scrollY; renderGrips(); window.scrollTo(0,y); } });
 
+// ===== 2026 season from the Cleary Pitching Lab (Synergy) =====
+// Read live from the Pitching Lab site (same GitHub Pages address), so this card updates whenever the Lab's data does.
+const LAB_DATA='/cleary-pitching-lab/data/', LAB_URL='/cleary-pitching-lab/';
+const LAB_PITCH={Fastball:'FB',Sinker:'2S',Cutter:'CT',Slider:'SL',Sweeper:'SW',Curveball:'CB',Changeup:'CH',Splitter:'SP',Other:'OT'};
+let LAB=null, LAB_LOADING=null;
+function labLoad(){ if(LAB||LAB_LOADING) return LAB_LOADING;
+  LAB_LOADING=Promise.all(['staff_pitchers','staff_arsenal'].map(n=>fetch(LAB_DATA+n+'.json',{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })))
+    .then(([p,a])=>{ LAB={p,a}; }).catch(()=>{ LAB={p:[],a:[],err:1}; }); return LAB_LOADING; }
+function labCard(){ return S.name?'<section class="panel" id="labCard" hidden></section>':''; }
+function fillLab(){ const box=document.getElementById('labCard'); if(!box) return;
+  const draw=()=>{ const el=document.getElementById('labCard'); if(!el||!LAB) return;
+    const nm=String(S.name||'').trim().toLowerCase(), P=LAB.p.find(x=>String(x.name).toLowerCase()===nm);
+    if(!P){ el.hidden=true; return; }
+    const A=LAB.a.filter(x=>x.pitcher===P.pitcher).sort((x,y)=>y.usage_pct-x.usage_pct);
+    const f1=v=>v==null?'–':(+v).toFixed(1), f3=v=>v==null?'–':(+v).toFixed(3).replace(/^0/,'');
+    const tile=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+    el.innerHTML=`<div class="lrow"><span class="lbl">2026 season · Synergy</span><a class="hint" href="${LAB_URL}" target="_blank" rel="noopener">Pitching Lab ›</a></div>
+      <div class="pnums" style="margin-top:8px">${tile('IP',esc(P.ip))}${tile('ERA',f1(P.era))}${tile('FIP',f1(P.fip))}${tile('K/9',f1(P.k9))}${tile('BB/9',f1(P.bb9))}${tile('CSW%',f1(P.csw_pct))}</div>
+      ${A.length?`<div style="overflow-x:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums">
+        <thead><tr style="color:var(--muted);text-align:right"><th style="text-align:left;padding:4px 6px">Pitch</th><th style="padding:4px 6px">Use%</th><th style="padding:4px 6px">Velo</th><th style="padding:4px 6px">Strike%</th><th style="padding:4px 6px">Whiff%</th><th style="padding:4px 6px">CSW%</th><th style="padding:4px 6px">AVG</th></tr></thead>
+        <tbody>${A.map(r=>{ const t=LAB_PITCH[r.pitch]||'OT'; return `<tr style="border-top:1px solid var(--line);text-align:right"><td style="text-align:left;padding:6px"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${P_COLOR[t]||'#888'}"></i>${esc(r.pitch)}</td><td style="padding:6px">${f1(r.usage_pct)}</td><td style="padding:6px">${r.velo?f1(r.velo):'–'}</td><td style="padding:6px">${f1(r.strike_pct)}</td><td style="padding:6px">${f1(r.whiff_pct)}</td><td style="padding:6px">${f1(r.csw_pct)}</td><td style="padding:6px">${f3(r.avg)}</td></tr>`; }).join('')}</tbody></table></div>`:''}
+      <p class="hint" style="margin-top:8px">${esc(String(P.pitches||''))} pitches tracked in games. Fall Rapsodo shapes are above; this is last spring's game data.</p>`;
+    el.hidden=false; };
+  if(LAB) draw(); else labLoad().then(draw); }
 function renderProfile(){ const el=document.getElementById('profBody'); if(!el) return;
-  el.innerHTML=`${VIEWING()?`<div class="hsec"><h2 class="h2">${esc(S.name||'Pitcher')}'s profile</h2><p class="hint">Anything you change here saves to his app.</p></div>`:''}${injCard()}${pickLockCard()}${ownLockCard()}${profileCard()}${gripsCard()}${drillsCard()}${!window.CLOUD_MODE&&S.pid&&!VIEWING()?'<p class="hint" style="text-align:center"><button type="button" class="linkbtn" id="demoLeave">Draft testing only: leave this profile and go back to the coach side</button></p>':''}`; }
+  el.innerHTML=`${VIEWING()?`<div class="hsec"><h2 class="h2">${esc(S.name||'Pitcher')}'s profile</h2><p class="hint">Anything you change here saves to his app.</p></div>`:''}${injCard()}${pickLockCard()}${ownLockCard()}${profileCard()}${labCard()}${gripsCard()}${drillsCard()}${!window.CLOUD_MODE&&S.pid&&!VIEWING()?'<p class="hint" style="text-align:center"><button type="button" class="linkbtn" id="demoLeave">Draft testing only: leave this profile and go back to the coach side</button></p>':''}`;  fillLab(); }
 document.addEventListener('click',e=>{ if(!e.target.closest('#demoLeave')) return; delete S.pid; delete S.track; delete S.rttStart; save(); try{ localStorage.setItem('clyPickSkip','1'); }catch(err){} location.hash='#home'; location.reload(); });
 
 // ===== Coaches can edit a pitcher's whole page =====
