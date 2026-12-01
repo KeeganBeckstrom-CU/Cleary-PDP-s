@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261130190500';
+window.APP_BUILD='20261130215000';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 </script>
@@ -1938,6 +1938,17 @@ body.on-club .to-club{display:none}
 #tab-chat .chatlog,#tab-chat .chatlog.full{max-height:none!important;min-height:0!important;flex:1;overflow-y:auto}
 #tab-chat .phone-body{min-height:0;overflow:hidden}
 #tab-chat .phone-body .panel{min-height:0}
+/* chat: scroll inside the phone (inbox list and long threads) */
+#tab-chat .phone-body{overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+#tab-chat .phone-body .inbox{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:10px}
+#tab-chat .chatlog,#tab-chat .chatlog.full{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+#tab-chat .chatlog.full{min-height:clamp(160px,32vh,340px)!important}
+#tab-chat .phone-body::-webkit-scrollbar,#tab-chat .inbox::-webkit-scrollbar,#tab-chat .chatlog::-webkit-scrollbar{width:4px}
+#tab-chat .phone-body::-webkit-scrollbar-thumb,#tab-chat .inbox::-webkit-scrollbar-thumb,#tab-chat .chatlog::-webkit-scrollbar-thumb{background:#3A3A3C;border-radius:4px}
+/* Today board: a pitcher's clips for that day */
+.tdvids{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tdvid{display:inline-flex;align-items:center;gap:4px;font:600 12.5px var(--body);color:#fff;background:var(--accent);border-radius:999px;padding:4px 10px;cursor:pointer}
+.logvids{margin-top:8px}
 @media (max-width:760px){ .phone-scr{height:calc(100dvh - 120px)} }
 
 /* Total Activity */
@@ -3294,11 +3305,11 @@ function renderToday(){
   const rows=staff().map(({id,a})=>{ const p=planFor(a,k), x=a.logs[k], sp=splitAlerts(id,a,cvM(a,end),end);
     const chk=tdChecked(a,k,p); let why=sp.open.map(al=>[al.sev==='hi'?'hi':'mo',al.title]);
     if(!x&&chk) why=why.filter(w=>!/no[- ]?log/i.test(w[1]));
-    const col=why.length?'flag':(x||chk)?'logged':(p&&p.kind==='off')?'off':'wait';
+    const col=(x||chk)?'logged':why.length?'flag':(p&&p.kind==='off')?'off':'wait';
     return {id,a,p,x,why,col,chk,done:sp.done.length}; }).sort((r1,r2)=>(r2.why.some(w=>/^Pain/.test(w[1]))-r1.why.some(w=>/^Pain/.test(w[1])))||(r2.why.filter(w=>w[0]==='hi').length-r1.why.filter(w=>w[0]==='hi').length));
-  const cols=[['logged','Logged','li'],['wait',isToday?'Waiting on a log':'No log','nl'],['flag','Flagged','hi'],['off','Off','of']];
+  const cols=[['logged','Logged','li'],['wait',isToday?'Waiting on a log':'No log','nl'],['flag','Flagged · no log','hi'],['off','Off','of']];
   const by=i=>rows.filter(r=>r.p&&r.p.intensity===i);
-  const cats={light:by('light'),mod:by('mod'),high:by('high'),nolog:rows.filter(r=>!r.x&&r.p&&r.p.kind!=='off'&&!HOLIDAY_OFF[k]),flag:rows.filter(r=>r.col==='flag')};
+  const cats={light:by('light'),mod:by('mod'),high:by('high'),nolog:rows.filter(r=>!r.x&&r.p&&r.p.kind!=='off'&&!HOLIDAY_OFF[k]),flag:rows.filter(r=>r.why.length)};
   const mound=cats.high.filter(r=>onMound(r.p)), pitches=mound.reduce((s,r)=>s+pitchesOf(r.p),0);
   const waiting=rows.filter(r=>r.col==='wait');
   const TILE=[['light','Light','li','planned light'],['mod','Moderate','mo','planned moderate'],['high','High','hi',mound.length?`${mound.length} on the mound${pitches?' · '+pitches+' pitches':''}`:'planned high'],['nolog','Not logged','nl',isToday?'no log yet today':'no log for this day'],['flag','Flagged','hi','tripped an alert rule']];
@@ -3311,7 +3322,7 @@ function renderToday(){
       ${r.x?`<div class="pstats">${r.x.t?`<span><b>${r.x.t}</b> throws</span>`:''}${r.x.a?`<span>Arm <b>${r.x.a}</b>/10</span>`:''}${r.x.r?`<span>RPE <b>${r.x.r}%</b></span>`:''}</div>${rxBar(r.id,k,r.a)}`:''}
       ${!r.x&&r.chk?`<div class="td-chk">✓ Checked off daily work (${r.chk.n}${r.chk.of?'/'+r.chk.of:''})<b>No throwing log</b></div>`:''}${r.why.map(w=>`<div class="why ${w[0]==='mo'?'mo':''}">${esc(w[1])}</div>`).join('')}${r.why.length?`<span class="cardchat" role="button" tabindex="0" data-chat="${r.id}">💬 Message ${esc(cvName(r.a.name))}</span>`:''}
       ${r.x&&r.x.pn==='y'&&!r.why.some(w=>/^Pain/.test(w[1]))?`<div class="why">Pain: ${esc(painWhere(r.x.pa)||'yes')}</div>`:''}
-      ${r.x&&r.x.n?`<div class="sub2">“${esc(r.x.n)}”</div>`:''}
+      ${r.x&&r.x.n?`<div class="sub2">“${esc(r.x.n)}”</div>`:''}${vidCardHTML(r.id,r.a,k)}
       ${r.done?`<div class="sub2">✓ ${r.done} handled</div>`:''}</button>`; };
   const sel=tdCat&&cats[tdCat]?cats[tdCat]:null;
   document.getElementById('cvBody').innerHTML=`
@@ -4050,8 +4061,10 @@ document.addEventListener('change',e=>{ const t=e.target; if(!t||!t.dataset) ret
   if(t.dataset.vadd){ const f=t.files&&t.files[0]; t.value=''; if(f) vidAdd(f,t.dataset.vadd); }
   if(t.dataset.vnote&&!VIEWING()){ const x=vidsOf(S,t.dataset.vday).find(v=>v.id===t.dataset.vnote); if(x){ x.n=t.value.trim(); save(); toast('Note saved'); } } });
 document.addEventListener('click',e=>{ let b;
-  if((b=e.target.closest('[data-vplay]'))){ e.preventDefault(); vidPlay(b.dataset.vplay,b.dataset.vday,b.dataset.vwho||''); return; }
+  if((b=e.target.closest('[data-vplay]'))){ e.preventDefault(); e.stopImmediatePropagation(); vidPlay(b.dataset.vplay,b.dataset.vday,b.dataset.vwho||''); return; }
   if((b=e.target.closest('[data-vdel]'))&&!VIEWING()){ if(!b.dataset.arm){ b.dataset.arm='1'; b.textContent='Tap again to delete'; return; } const k=b.dataset.vday, x=vidsOf(S,k).find(v=>v.id===b.dataset.vdel); if(!x) return; S.vids[k]=S.vids[k].filter(v=>v.id!==x.id); if(!S.vids[k].length) delete S.vids[k]; vidRemoveFiles([x]); save(); render(); toast('Clip deleted'); } });
+// Today board card: the clips a pitcher added for that day
+function vidCardHTML(id,a,k){ const v=vidsOf(a,k); if(!v.length) return ''; return `<div class="tdvids">${v.map((x,i)=>`<span class="tdvid" role="button" tabindex="0" data-vplay="${esc(x.id)}" data-vday="${k}" data-vwho="${esc(id)}">▶ ${v.length>1?'Clip '+(i+1):'Video'}${x.s?' · '+x.s+'s':''}${x.n?' · '+esc(String(x.n).slice(0,40)):''}</span>`).join('')}</div>`; }
 // Coach's View > Today: clips pitchers added in the last 7 days
 function vidCoachPanel(){ const body=document.getElementById('cvBody'); if(!body||cvTab!=='today') return; const cut=ymd(addDays(todayD,-7)), rows=[];
   Object.keys(C.athletes||{}).forEach(id=>{ const a=C.athletes[id]; Object.keys(a.vids||{}).forEach(k=>{ if(k>=cut) a.vids[k].forEach(x=>rows.push({id,a,k,x})); }); });
@@ -5173,6 +5186,7 @@ function renderLogExtras(){
   if(nlEligible(S,k)&&isNoLog(S,k)){ const lp0=document.getElementById('logProg'), he=VIEWING()?'he':'you';
     lp0.insertAdjacentHTML('afterbegin',`<p class="nlnote">${nlInGrace(S,k)?`<b>No log</b> for this day yet. ${VIEWING()?'He has':'You have'} until midnight tonight to log it and clear it.`:`<b>No log.</b> It counts as an off day for ${VIEWING()?'his':'your'} workload. If ${he} did throw, logging it now clears it.`}</p>`); }
   { const has=!!(LOG.entries[k]&&Object.keys(LOG.entries[k]).length), lp=document.getElementById('logProg'); if(has&&lp) lp.insertAdjacentHTML('beforeend',VIEWING()?`<p class="hint" style="margin:8px 0 2px">React to this log</p>${rxBar(window.VIEW_AS,k,S)}`:rxShow(S,k)); }
+  { const vv=vidsOf(S,k), lp=document.getElementById('logProg'); if(vv.length&&lp) lp.insertAdjacentHTML('beforeend',`<div class="logvids"><p class="hint" style="margin:0 0 4px">${VIEWING()?'His videos':'Your videos'} from this day</p><div class="gripl">${vv.map(x=>vidRow(x,k,'',false)).join('')}</div></div>`); }
   steps.forEach(([id,,ok])=>{ const el=document.querySelector(`.lstep[data-step="${id}"]`); if(el) el.classList.toggle('done',ok); });
   const mound=!!x.e||!!(p&&['pen','sb','live'].includes(p.kind));
   document.getElementById('pitchField').hidden=!mound;
@@ -6774,7 +6788,7 @@ function renderPitcher(){
   const rm=document.getElementById('dRemove'); if(rm) rm.onclick=()=>{ delete C.athletes[dId]; if(!Object.values(C.athletes).some(x=>x.ex)) C.examplesRemoved=true; saveC(); closePitcher(); renderCoach(); };
 }
 document.addEventListener('click',e=>{ const h=e.target.closest('[data-h]'); if(!h) return; e.stopPropagation(); const [pid,type]=h.dataset.h.split('|'); openHandled(h,pid,type); },true);
-document.addEventListener('click',e=>{ if(e.target.closest('[data-h]')) return; const t=e.target.closest('[data-pid]'); if(!t || e.target.closest('input,label.cmpbox')) return; if(!t.closest('#tab-coach-view')) return; openPitcher(t.dataset.pid); });
+document.addEventListener('click',e=>{ if(e.target.closest('[data-h]')||e.target.closest('[data-vplay]')) return; const t=e.target.closest('[data-pid]'); if(!t || e.target.closest('input,label.cmpbox')) return; if(!t.closest('#tab-coach-view')) return; openPitcher(t.dataset.pid); });
 document.getElementById('cvDrawerBd').addEventListener('click',closePitcher);
 { let sx=null, sy=null; const pane=document.querySelector('#cvDrawer .pane');
   if(pane){ pane.addEventListener('touchstart',e=>{ const t=e.touches[0]; sx=t.clientX; sy=t.clientY; },{passive:true});
