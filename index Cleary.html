@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261130215000';
+window.APP_BUILD='20261130220000';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 </script>
@@ -3343,7 +3343,7 @@ function renderToday(){
 
 // ---------- Coach's View > Activity: who checked off their daily work, and when ----------
 let acOff=0, acFilter='all';
-const AC_FIELDS=['mobility','mobility2','preThrow','plyo','post','cond','nerve'];
+const AC_FIELDS=['mobility','mobility2','preThrow','plyo','post','cond','nerve','stab'];
 const acNames=p=>p&&p.kind!=='off'?AC_FIELDS.map(f=>p[f]).filter(Boolean):[];
 const acTime=iso=>{ const d=new Date(iso); let h=d.getHours(); const m=String(d.getMinutes()).padStart(2,'0'), ap=h>=12?'PM':'AM'; h=h%12||12; return `${h}:${m} ${ap}`; };
 const acAgo=iso=>{ if(!iso) return 'never'; const ms=Date.now()-new Date(iso); if(ms<6e4) return 'just now'; const mi=Math.round(ms/6e4); if(mi<60) return mi+' min ago'; const h=Math.round(mi/60); if(h<24) return h+' hr ago'; const d=Math.round(h/24); return d===1?'yesterday':d+' days ago'; };
@@ -3575,7 +3575,7 @@ function dayGlance(p){
   if(p.rtt||p.nt){ if(p.kind==='off') return '<div class="glance"><div><span>Today</span><b>Day off.</b></div></div>';
     const wu=[p.mobility,p.preThrow].filter(Boolean).join(' → '), thr=p.kind!=='nothrow'; let j=0;
     const rw=(t,v,c)=>v?`<div><i>${++j}</i><span>${t}</span><b${c?' class="rttg"':''}>${v}</b></div>`:'';
-    return `<div class="glance">${rw('Warm-up',esc(wu))}${rw('Nerve glides',p.nerve?'Follow the video':'')}${thr?rw('Throw',rttThrowHTML(p),1):rw('No throw','No throwing today')}${rw(thr?'After you throw':'Arm care',p.post?esc(p.post):'')}${rw('Your arm care sheet',p.cond?esc(p.cond):'')}</div>`; }
+    return `<div class="glance">${rw('Warm-up',esc(wu))}${rw('Nerve glides',p.nerve?'Follow the video':'')}${rw('Shoulder stability',p.stab?'25 drills · follow the video':'')}${thr?rw('Throw',rttThrowHTML(p),1):rw('No throw','No throwing today')}${rw(thr?'After you throw':'Arm care',p.post?esc(p.post):'')}${rw('Your arm care sheet',p.cond?esc(p.cond):'')}</div>`; }
   if(p.kind==='off') return '<div class="glance"><div><span>Today</span><b>Off day. No throwing or training.</b></div></div>';
   const rx=RX[p.intensity]||{}, pcn=((p.event||'').match(/· (\d+) pitches/)||[])[1];
   const before=[p.mobility,p.preThrow,p.plyo].filter(Boolean).join(' → ');
@@ -4272,6 +4272,8 @@ const RTT_MOUND={22:[20,10],23:[20,15],24:[20,20],25:[25,20],26:[30,20],27:[35,2
 const RTT_CARE='Recovery Arm Care';
 const NERVE_GLIDES='Nerve Glides', NERVE_PIDS=['knott'];   // nerve glides: every day with work on it (never on an off day)
 const nerveFor=st=>!!st&&st.track==='rtt'&&NERVE_PIDS.includes(st.pid);
+const STAB='Shoulder Stability', STAB_PIDS=['knott'];   // advanced shoulder stability drills (Fitness Pain Free video): every day with work on it
+const stabFor=st=>!!st&&st.track==='rtt'&&STAB_PIDS.includes(st.pid);
 const rttLad=s=>(RTT_L[s]||s).split(',').map(x=>{ const [n,d]=x.split('@'); return [+n,d]; });
 function rttDay(st,k){
   if(!st.rttStart) return null;
@@ -4300,7 +4302,7 @@ const NT=st=>!!st&&(st.track==='rtt'||st.track==='rehab');
 // Team week in, non-thrower week out: keep the team's mobility, pre-throw and post-throw, drop every throw and the plyo.
 function ntWeek(st,wk,base){ const o={};
   for(let i=0;i<7;i++){ const k=ymd(addDays(parse(wk),i)), t=base&&base[k], r=st.track==='rtt'?rttDay(st,k):null;
-    const teamOn=!!t&&t.kind!=='off', rout=teamOn?{mobility:t.mobility,preThrow:t.preThrow,post:t.post}:{}, care=st.track==='rtt'?{cond:RTT_CARE,...(nerveFor(st)?{nerve:NERVE_GLIDES}:{})}:{};
+    const teamOn=!!t&&t.kind!=='off', rout=teamOn?{mobility:t.mobility,preThrow:t.preThrow,post:t.post}:{}, care=st.track==='rtt'?{cond:RTT_CARE,...(nerveFor(st)?{nerve:NERVE_GLIDES}:{}),...(stabFor(st)?{stab:STAB}:{})}:{};
     if(r&&r.kind!=='off'){ o[k]={...r,...rout,...care,nt:true}; continue; }
     if(!teamOn){ o[k]={date:k,auto:false,manual:false,tag:'nt',nt:true,kind:'off',intensity:'off',...(r?{rtt:r.rtt}:{})}; continue; }
     o[k]={date:k,auto:false,manual:false,tag:'nt',nt:true,kind:'nothrow',intensity:'none',...rout,...care,...(r?{rtt:r.rtt}:{})};
@@ -4323,6 +4325,7 @@ function rttStepsHTML(p,k){
   return `<div class="steps"><div class="lrow"><span class="lbl">Today's work, in order</span><span class="hint">${r?`Week ${r.week} · day ${r.day}`:'Tap ✓ when a routine is done'}</span></div>
     ${pre.length?step('pre','Warm-up','Mobility, then pre-throw. Same as the team.',pre.map(x=>routineRow(x,k)).join('')):''}
     ${p.nerve?step('pre','Nerve glides','Every day you have work. Slow and easy, never push into pain or tingling.',routineRow(p.nerve,k)):''}
+    ${p.stab?step('pre','Shoulder stability','Every day you have work. Controlled reps, shoulder stays packed. Stop if anything pinches or feels unstable.',routineRow(p.stab,k)):''}
     ${throws?step('thr','Throw','Arc and easy "massage" throws. Self-regulate: stop or back off if anything feels wrong.',`<div class="throwc ${RX[p.intensity].cls} rttc"><div>${rttThrowHTML(p)}</div></div>`)
       :step('thr','No throw',r&&r.opt?'Rest, or an easy light throw if your arm feels good.':'No throwing today.',`<div class="throwc no"><b>No throwing today</b><span>${r?'A rest day in your throwing plan.':'Everything else on the page is the same work the team does.'}</span></div>`)}
     ${p.post?step('post',throws?'After you throw':'Arm care','The team\'s post-throw routine: rotator cuff, scap and mobility work.',routineRow(p.post,k)):''}
@@ -4330,6 +4333,7 @@ function rttStepsHTML(p,k){
   </div>${r?`<p class="hint" style="margin-top:8px">Throwing progression from the <a href="${RTT_SRC}" target="_blank" rel="noopener">Jaeger Sports Return to Throwing schedule</a>.</p>`:''}`;
 }
 document.addEventListener('DOMContentLoaded',()=>{ try{ LIB[NERVE_GLIDES]=[['Nerve Glides','Follow the video']]; LINKS.nerveglides='https://youtu.be/Xlom_o0Qt9g'; }catch(e){}
+  try{ LIB[STAB]=[['Plank Turns','Follow the video'],['Plank Toe Taps','Follow the video'],['Plank Sit Through','Follow the video'],['Plank Flips','Follow the video'],['Plank Cone Taps','Follow the video'],['Lateral Bear Crawl','Follow the video'],['Lateral Bear Crawl w/ Cross-over Step','Follow the video'],['Forward / Back Bear Crawl','Follow the video'],['Loaded Forward / Back Bear Crawl','Follow the video'],['Crab Walks','Follow the video'],['Crab Slides','Follow the video'],['Wall Walks','Follow the video'],['Lateral Wall Walks','Follow the video'],['Cable Resisted Closed Chain T','Follow the video'],['Plank Pull-down','Follow the video'],['Plank Row','Follow the video'],['Hanging','Follow the video'],['Scap Pull-up','Follow the video'],['Hanging Weight Shifts','Follow the video'],['Single Arm Hangs','Follow the video'],['Single Arm Scap Pull-up','Follow the video'],['KB Bottoms Up Turkish Get-up','Follow the video'],['KB Bottoms Up Windmill','Follow the video'],['DB Snatch','Follow the video'],['KB Bottoms Up Press','Follow the video']]; Object.assign(LINKS,{'plankturns':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=493s','planktoetaps':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=500s','planksitthrough':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=509s','plankflips':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=517s','plankconetaps':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=525s','lateralbearcrawl':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=535s','lateralbearcrawlwcrossoverstep':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=545s','forwardbackbearcrawl':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=554s','loadedforwardbackbearcrawl':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=561s','crabwalks':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=570s','crabslides':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=579s','wallwalks':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=589s','lateralwallwalks':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=599s','cableresistedclosedchaint':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=610s','plankpulldown':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=619s','plankrow':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=626s','hanging':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=631s','scappullup':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=636s','hangingweightshifts':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=641s','singlearmhangs':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=647s','singlearmscappullup':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=650s','kbbottomsupturkishgetup':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=672s','kbbottomsupwindmill':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=686s','dbsnatch':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=699s','kbbottomsuppress':'https://www.youtube.com/watch?v=8O3DGLoX4_U&t=707s'}); }catch(e){}
   try{ LIB[RTT_CARE]=[['Push Up Ts','per your sheet'],['Yoga Push Ups','per your sheet'],['Quadruped Arm Pumps','per your sheet'],['Side Plank Arm Pumps','per your sheet'],["Child's Pose Arm Lifts",'per your sheet'],["TRX I's, Y's, T's",'per your sheet'],['TRX Face Pulls','per your sheet'],['Windmills','per your sheet'],['OH TB Presses','per your sheet']];
   Object.assign(LINKS,{pushupts:'https://www.youtube.com/watch?v=-SgeUqvNzag',yogapushups:'https://www.youtube.com/watch?v=HvghDKEkT6w',childsposearmlifts:'https://www.youtube.com/watch?v=4fDatYPJgm8',trxisysts:'https://www.youtube.com/watch?v=1-TP3ZXK26A',trxfacepulls:'https://www.youtube.com/watch?v=Jbyoxer58j4',windmills:'https://www.youtube.com/watch?v=RX21NOL61OE',ohtbpresses:'https://www.youtube.com/watch?v=nwjQIADavj8'}); }catch(e){} });
 // Home panel for a pitcher who is not on the team throwing plan (replaces Set My Schedule)
@@ -4687,6 +4691,7 @@ const ROUTINE_INFO = {
   'Plyo':         '<b>Weighted balls into a wall to warm your arm up step by step</b>, from heavy to light. Do it right before you throw.',
   'Post-throw':   '<b>Arm care after you throw.</b> It builds the small muscles that protect your shoulder and elbow. Do it after throwing.',
   'Conditioning': '<b>Running or cardio.</b> Do it last.',
+  'Shoulder stability': '<b>Late-stage shoulder stability work: planks, bear crawls, wall walks, hangs and bottoms-up kettlebell work.</b> Each drill opens the video at that drill. Slow and controlled, and stop if anything pinches or feels unstable.',
   'Nerve glides': '<b>Gentle glides that keep the nerves in your arm moving freely.</b> Follow the video. Slow and smooth, and back off if you feel tingling or pain.'
 };
 const HELP = [
@@ -4831,9 +4836,9 @@ function pitcherHome(preview){
   let st=0, d=new Date(todayD); if(!lg[ymd(d)]) d=addDays(d,-1); while(lg[ymd(d)]){ st++; d=addDays(d,-1); }
   const ws=weekStart(todayD), wdays=[...Array(7)].map((_,i)=>ymd(addDays(ws,i)));
   const past=wdays.filter(x=>x<=TODAY), loggedN=past.filter(x=>lg[x]).length;
-  let rDone=0, rTot=0; past.forEach(x=>{ const pp=dayPlan(x); if(!pp) return; const names=[pp.mobility,pp.mobility2,pp.preThrow,pp.plyo,pp.post,pp.cond,pp.nerve].filter(Boolean); rTot+=names.length; rDone+=(S.done&&S.done[x]||[]).filter(n=>names.includes(n)).length; });
+  let rDone=0, rTot=0; past.forEach(x=>{ const pp=dayPlan(x); if(!pp) return; const names=[pp.mobility,pp.mobility2,pp.preThrow,pp.plyo,pp.post,pp.cond,pp.nerve,pp.stab].filter(Boolean); rTot+=names.length; rDone+=(S.done&&S.done[x]||[]).filter(n=>names.includes(n)).length; });
   const th7=dayKeysBack(todayD,7).reduce((s,x)=>s+(lg[x]?num(lg[x].t):0),0);
-  const doneToday=p?(S.done&&S.done[k]||[]).length:0, totToday=p?[p.mobility,p.mobility2,p.preThrow,p.plyo,p.post,p.cond,p.nerve].filter(Boolean).length:0;
+  const doneToday=p?(S.done&&S.done[k]||[]).length:0, totToday=p?[p.mobility,p.mobility2,p.preThrow,p.plyo,p.post,p.cond,p.nerve,p.stab].filter(Boolean).length:0;
   const todayCard = personal
     ? `<section class="panel stack htoday ${p?RX[p.intensity].cls:'of'}">
         <div class="lrow"><span class="lbl">Today · ${DOWL[todayD.getDay()]}</span>${lg[k]?'<span class="lg-yes">✓ Logged</span>':'<span class="lg-no">Not logged yet</span>'}</div>
@@ -5739,7 +5744,7 @@ const EQUIP={
 const PLYO_W={Green:1000,Blue:450,Red:225,Yellow:150,Gray:100};
 const PLYO_HEX={Green:'#2E8B57',Blue:'#2F6FD1',Red:'#D0352B',Yellow:'#E8B10C',Gray:'#98999B'};
 const plyoText=s=>s.replace(/\b(Green|Blue|Red|Yellow|Gray)\b/g,(m)=>`${m} ${PLYO_W[m]}g`);
-const SECTION_OF=n=>n==='Nerve Glides'?'Nerve glides':/^Mobility [A-D]$/.test(n)?'Mobility':/^(Pre-Throw|Med Ball|Dynamic Warm Up)/.test(n)?'Pre-Throw':/^Plyo/.test(n)?'Plyo':/^Conditioning/.test(n)?'Conditioning':'Post-throw';
+const SECTION_OF=n=>n==='Nerve Glides'?'Nerve glides':n==='Shoulder Stability'?'Shoulder stability':/^Mobility [A-D]$/.test(n)?'Mobility':/^(Pre-Throw|Med Ball|Dynamic Warm Up)/.test(n)?'Pre-Throw':/^Plyo/.test(n)?'Plyo':/^Conditioning/.test(n)?'Conditioning':'Post-throw';
 const RX = {
   high:{label:'High intensity', rpe:'85-100%', dist:"180'–max", vol:'75+ throws', cls:'hi', pill:'p-high'},
   mod:{label:'Moderate intensity', rpe:'70-85%', dist:"90'–150'", vol:'45-75 throws', cls:'mo', pill:'p-mod'},
@@ -6002,7 +6007,7 @@ function renderWeek(){
     if(!p) return `<div class="wd of"><span class="wd-d">${DOW[d.getDay()]} ${d.getDate()}</span><span class="wd-l">—</span></div>`;
     counts[p.intensity]++;
     const pc=p.event&&/· (\d+) pitches/.exec(p.event);
-    const done=(S.done&&S.done[k]||[]).length, total=[p.mobility,p.mobility2,p.preThrow,p.plyo,p.post,p.cond,p.nerve].filter(Boolean).length;
+    const done=(S.done&&S.done[k]||[]).length, total=[p.mobility,p.mobility2,p.preThrow,p.plyo,p.post,p.cond,p.nerve,p.stab].filter(Boolean).length;
     return `<button type="button" class="wd ${RX[p.intensity].cls} ${k===TODAY?'today':''}" data-k="${k}" aria-pressed="${k===selected}">
       <span class="wd-d">${DOW[d.getDay()]} <b>${d.getDate()}</b>${k===TODAY?'<i>Today</i>':''}</span>
       <span class="wd-i">${kindIcon(p.kind)}</span>
@@ -6059,7 +6064,7 @@ function renderDetail(){
   const editBtn=`<button class="btn ghost editweek" type="button" id="editWeek">${svg('edit')}Change my week</button>`;
   if(!p){ el.className='panel hero of'; el.innerHTML=`<div class="hero-top"><div><p class="hero-date">${dateTxt}</p><h3>Nothing scheduled</h3></div></div><div class="hero-body"><div class="row">${logBtn}${editBtn}</div></div>`; return; }
   const rx=RX[p.intensity], isHigh=['live','pen','sb','toss'].includes(p.kind);
-  const names=[p.mobility,p.mobility2,p.preThrow,p.plyo,p.post,p.cond,p.nerve].filter(Boolean);
+  const names=[p.mobility,p.mobility2,p.preThrow,p.plyo,p.post,p.cond,p.nerve,p.stab].filter(Boolean);
   const doneList=(S.done&&S.done[k]||[]).filter(n=>names.includes(n));
   let ovr='';
   if(byCoachDay) ovr='';
@@ -6141,7 +6146,7 @@ document.getElementById('railDone').addEventListener('click',()=>{ closeRail(); 
 document.getElementById('copyWeek').addEventListener('click',async()=>{
   const lines=[`${S.name||'Pitcher'}: week of ${viewWeek.getMonth()+1}/${viewWeek.getDate()}`];
   for(let i=0;i<7;i++){ const d=addDays(viewWeek,i), p=dayPlan(ymd(d)); if(!p) continue;
-    const parts=[p.mobility,p.mobility2,p.preThrow,p.plyo,p.post,p.cond,p.nerve].filter(Boolean).join(', ');
+    const parts=[p.mobility,p.mobility2,p.preThrow,p.plyo,p.post,p.cond,p.nerve,p.stab].filter(Boolean).join(', ');
     lines.push(`${DOW[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}: ${(p.event&&p.kind!=='nothrow'?p.event:label(p)).toUpperCase()}${parts?' | '+parts:''}`); }
   try{ await navigator.clipboard.writeText(lines.join('\n')); toast('Week copied'); }catch(err){ toast('Copy was blocked by the browser'); }
 });
@@ -6237,7 +6242,7 @@ function planLine(k){
   if(isPersonal()) return `<span class="lbl">Personal program · ${DOW[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}</span>${p?`<span class="chip ${RX[p.intensity].cls}">${label(p)}</span>${p.event&&p.kind!=='nothrow'?`<b>${esc(p.event)}</b>`:''}`:''}<span class="hint">Log what your program had you do: throws, mound work, how your arm felt.</span>`;
   if(!p) return `<span class="hint">No Cleary's Plan for this date.</span>`;
   const rx=RX[p.intensity];
-  return `<span class="lbl">Cleary's Plan · ${DOW[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}</span><span class="chip ${rx.cls}">${label(p)}</span>${p.event&&p.kind!=='nothrow'?`<b>${esc(p.event)}</b>`:''}<span>${esc([p.mobility,p.mobility2,p.preThrow,p.plyo,p.post,p.cond,p.nerve].filter(Boolean).join(' · '))}</span>${rx.rpe?`<span class="hint">RPE ${rx.rpe} · ${rx.dist} · ${rx.vol}</span>`:''}`;
+  return `<span class="lbl">Cleary's Plan · ${DOW[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}</span><span class="chip ${rx.cls}">${label(p)}</span>${p.event&&p.kind!=='nothrow'?`<b>${esc(p.event)}</b>`:''}<span>${esc([p.mobility,p.mobility2,p.preThrow,p.plyo,p.post,p.cond,p.nerve,p.stab].filter(Boolean).join(' · '))}</span>${rx.rpe?`<span class="hint">RPE ${rx.rpe} · ${rx.dist} · ${rx.vol}</span>`:''}`;
 }
 function renderPPForm(){
   const x=LOG.entries[selected]||{};
@@ -6509,7 +6514,7 @@ const teamFilter=cur=>'';
 
 // ---------- Coach's View > Analytics: throwing logs + Daily Work check-offs over a range ----------
 let anDays=14, anSort='flags';
-const AN_RT={mobility:'Mobility',mobility2:'Mobility 2',preThrow:'Pre-throw',plyo:'Plyo',post:'Post-throw / arm care',cond:'Conditioning',nerve:'Nerve glides'};
+const AN_RT={mobility:'Mobility',mobility2:'Mobility 2',preThrow:'Pre-throw',plyo:'Plyo',post:'Post-throw / arm care',cond:'Conditioning',nerve:'Nerve glides',stab:'Shoulder stability'};
 const anDue=(a,k)=>{ if(!a||a.ex||(a.pre&&window.CLOUD_MODE)||HOLIDAY_OFF[k]) return false; const pa=a.pickAt?String(a.pickAt).slice(0,10):''; if(pa&&k<pa) return false; const p=planFor(a,k); return !!p&&p.kind!=='off'; };
 const anFmt=k=>{ const d=parse(k); return `${DOW[d.getDay()].slice(0,2)} ${d.getMonth()+1}/${d.getDate()}`; };
 const anPct=(d,t)=>t?Math.round(d/t*100):null;
