@@ -1,8 +1,10 @@
 name: Morning reminder (9 AM Michigan)
 on:
   schedule:
-    - cron: '45 12 * * *'   # 8:45 AM EDT (summer)
-    - cron: '45 13 * * *'   # 8:45 AM EST (winter)
+    # Backup only. The real 9 AM trigger comes from Supabase pg_cron (push/morning_cron.sql),
+    # because GitHub's scheduler often starts these runs hours late. Late runs are skipped by send.mjs.
+    - cron: '0 13 * * *'
+    - cron: '0 14 * * *'
   workflow_dispatch:
     inputs:
       force:
@@ -23,5 +25,4 @@ jobs:
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
-          SCHEDULE: ${{ github.event.schedule }}
           FORCE: ${{ github.event.inputs.force == 'true' && '1' || '' }}
