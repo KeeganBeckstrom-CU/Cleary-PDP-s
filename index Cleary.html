@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261130220000';
+window.APP_BUILD='20261130222000';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 </script>
@@ -4068,9 +4068,9 @@ function vidCardHTML(id,a,k){ const v=vidsOf(a,k); if(!v.length) return ''; retu
 // Coach's View > Today: clips pitchers added in the last 7 days
 function vidCoachPanel(){ const body=document.getElementById('cvBody'); if(!body||cvTab!=='today') return; const cut=ymd(addDays(todayD,-7)), rows=[];
   Object.keys(C.athletes||{}).forEach(id=>{ const a=C.athletes[id]; Object.keys(a.vids||{}).forEach(k=>{ if(k>=cut) a.vids[k].forEach(x=>rows.push({id,a,k,x})); }); });
-  if(!rows.length) return; rows.sort((p,q)=>String(q.x.at).localeCompare(String(p.x.at)));
+  if(!rows.length){ const sec=document.createElement('section'); sec.className='panel stack'; sec.style.gap='6px'; sec.innerHTML=`<div class="lrow"><span class="lbl">Player videos · last 7 days</span><span class="hint">0 clips</span></div><p class="hint" style="margin:0">No clips yet. Pitchers add them at the bottom of Daily Work (+ Add a video). They show here, on his card on the board below, and on his daily log.</p>`; body.insertBefore(sec,body.firstChild); return; } rows.sort((p,q)=>String(q.x.at).localeCompare(String(p.x.at)));
   const sec=document.createElement('section'); sec.className='panel stack'; sec.style.gap='8px';
-  sec.innerHTML=`<div class="lrow"><span class="lbl">New videos · last 7 days</span><span class="hint">${rows.length} clip${rows.length===1?'':'s'}</span></div><div class="gripl">${rows.slice(0,20).map(r=>{ const d=parse(r.k); return `<div class="grow vrow"><button type="button" class="vplay" data-vplay="${esc(r.x.id)}" data-vday="${r.k}" data-vwho="${esc(r.id)}" aria-label="Play clip">▶</button><div class="gt"><b>${esc(cvName(r.a.name))} · ${DOWL[d.getDay()].slice(0,3)} ${MON[d.getMonth()].slice(0,3)} ${d.getDate()}</b><span>${esc(r.x.n||'No note')}</span></div><button type="button" class="btn ghost sm" data-viewas="${esc(r.id)}">Open his app</button></div>`; }).join('')}</div>`;
+  sec.innerHTML=`<div class="lrow"><span class="lbl">Player videos · last 7 days</span><span class="hint">${rows.length} clip${rows.length===1?'':'s'}</span></div><div class="gripl">${rows.slice(0,20).map(r=>{ const d=parse(r.k); return `<div class="grow vrow"><button type="button" class="vplay" data-vplay="${esc(r.x.id)}" data-vday="${r.k}" data-vwho="${esc(r.id)}" aria-label="Play clip">▶</button><div class="gt"><b>${esc(cvName(r.a.name))} · ${DOWL[d.getDay()].slice(0,3)} ${MON[d.getMonth()].slice(0,3)} ${d.getDate()}</b><span>${esc(r.x.n||'No note')}</span></div><button type="button" class="btn ghost sm" data-viewas="${esc(r.id)}">Open his app</button></div>`; }).join('')}</div>`;
   body.insertBefore(sec,body.firstChild); }
 
 function gripsOn(){ try{ return !!(isCoachUser()&&coachS().showGrips); }catch(e){ return false; } }
