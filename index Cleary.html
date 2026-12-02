@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261202170000';
+window.APP_BUILD='20261202173000';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -2263,6 +2263,27 @@ body.xmas .club-card{box-shadow:0 0 0 2px #C8102E,0 0 18px rgba(255,210,63,.35)}
 .gf-row{position:relative;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .gf-btn{padding:11px 18px;border-radius:999px;border:0;background:#0B2A5C;color:#fff;font:800 15px var(--body);cursor:pointer}
 .gf-btn.ghost{background:transparent;color:#0B2A5C;border:2px solid rgba(11,42,92,.3)}
+/* v2 tree layout: pinned to the screen corner so the presents never get cut off, buttons always on top */
+.club-stage .hs{z-index:3}
+.hol-tree{position:fixed;left:auto;right:max(6px,.6vw);bottom:calc(min(8.5vh,6vw) + env(safe-area-inset-bottom));top:auto;height:min(50vh,30vw);width:auto;z-index:1}
+.hol-tree img{height:100%;width:auto}
+.club-stage .hol-tree .tk-say{left:auto;right:12%;bottom:100%;transform:none!important;white-space:normal;width:max-content;max-width:min(260px,70vw);font-size:13px}
+.club-stage .hol-tree .tk-say.show{animation:xSayIn 2.6s ease forwards}
+@keyframes xSayIn{0%{opacity:0;scale:.7}12%{opacity:1;scale:1}80%{opacity:1;scale:1}100%{opacity:0;scale:.95}}
+.club-stage .hol-tree .tk-say::after{left:auto;right:30px}
+.hol-gifts{--gh:min(11vh,8vw);position:fixed;left:auto;right:4px;bottom:calc(4px + env(safe-area-inset-bottom));top:auto;width:auto;height:var(--gh);gap:2px;z-index:2}
+.hol-gifts .gift-b{flex:none;height:100%;width:var(--gh);margin:0 -4px}
+.hol-gifts .gift-b svg{height:100%;width:100%}
+.hol-gifts .gift-b.g0{width:calc(var(--gh)*.9);height:85%}.hol-gifts .gift-b.g1{width:calc(var(--gh)*.85);height:78%}
+.hol-gifts .gift-b.g2{width:calc(var(--gh)*1.08)}.hol-gifts .gift-b.g3{width:calc(var(--gh)*.86);height:82%}.hol-gifts .gift-b.g4{width:calc(var(--gh)*.8);height:72%}
+.hol-gifts .gift-hint{left:auto;right:8px;transform:none}
+@media (max-aspect-ratio:1/1){
+  .hol-tree{height:min(34vh,62vw);right:2vw;bottom:calc(min(8vh,15vw) + env(safe-area-inset-bottom))}
+  .hol-gifts{--gh:min(8.5vh,17vw)}
+  html body.on-club .lk-btn{left:auto;right:12px;top:calc(12px + env(safe-area-inset-top));bottom:auto}
+  body.club-coach .hol-tree{bottom:calc(min(8vh,15vw) + 62px + env(safe-area-inset-bottom))}
+  body.club-coach .hol-gifts{bottom:calc(62px + env(safe-area-inset-bottom))}
+}
 .hol-tree img{width:100%;display:block;filter:drop-shadow(0 14px 14px rgba(0,0,0,.6)) drop-shadow(0 0 22px rgba(255,200,90,.25))}
 .hol-tree.jig img{animation:jig .5s ease}
 .hol-tree .tk-say{left:50%;bottom:100%}
