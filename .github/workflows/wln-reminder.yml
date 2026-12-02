@@ -1,0 +1,29 @@
+name: WLN reminder (2:10 PM Michigan, weekdays)
+on:
+  schedule:
+    # Backup only. The real 2:10 PM trigger comes from Supabase pg_cron (push/wln_cron.sql),
+    # because GitHub's scheduler often runs late. Late runs and weekends are skipped by send.mjs.
+    - cron: '10 18 * * 1-5'
+    - cron: '10 19 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Send right now (test)'
+        type: boolean
+        default: true
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { working-directory: push } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: node send.mjs
+        env:
+          TEAM: wln
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          FORCE: ${{ github.event.inputs.force == 'true' && '1' || '' }}
