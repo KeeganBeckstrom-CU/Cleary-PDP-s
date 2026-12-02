@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261202030000';
+window.APP_BUILD='20261202031500';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -4303,7 +4303,7 @@ const NT=st=>!!st&&(st.track==='rtt'||st.track==='rehab');
 // Team week in, non-thrower week out: keep the team's mobility, pre-throw and post-throw, drop every throw and the plyo.
 function ntWeek(st,wk,base){ const o={};
   for(let i=0;i<7;i++){ const k=ymd(addDays(parse(wk),i)), t=base&&base[k], r=st.track==='rtt'?rttDay(st,k):null;
-    const teamOn=!!t&&t.kind!=='off', rout=teamOn?{mobility:t.mobility,preThrow:t.preThrow,post:t.post}:{}, care=st.track==='rtt'?{cond:RTT_CARE,...(nerveFor(st)?{nerve:NERVE_GLIDES}:{}),...(stabFor(st)?{stab:STAB}:{})}:{};
+    const teamOn=!!t&&t.kind!=='off', rout=teamOn?{mobility:t.mobility,preThrow:t.preThrow,post:t.post}:{}, care=st.track==='rtt'?{...(nerveFor(st)?{nerve:NERVE_GLIDES}:{}),...(stabFor(st)?{stab:STAB}:{})}:{};
     if(r&&r.kind!=='off'){ o[k]={...r,...rout,...care,nt:true}; continue; }
     if(!teamOn){ o[k]={date:k,auto:false,manual:false,tag:'nt',nt:true,kind:'off',intensity:'off',...(r?{rtt:r.rtt}:{})}; continue; }
     o[k]={date:k,auto:false,manual:false,tag:'nt',nt:true,kind:'nothrow',intensity:'none',...rout,...care,...(r?{rtt:r.rtt}:{})};
