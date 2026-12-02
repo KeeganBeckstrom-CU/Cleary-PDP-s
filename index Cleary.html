@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261202031500';
+window.APP_BUILD='20261202170000';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -1499,39 +1499,39 @@ body[data-tab="coach-view"]{--sx:35%;--sy:11%;--mx:50%;--my:5%}
 :root{--hand:"Permanent Marker","Barlow Condensed",cursive;--pen:"Caveat","Segoe Print",cursive}
 
 /* light "paper" colors inside the whiteboard and the notepad, so every card in them reads as ink on a surface */
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content,.sheet-p:has(.corkboard) .pin{
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content,.sheet-p:has(.corkboard) .pin{
   --surface:rgba(255,255,255,.62);--bg:rgba(255,255,255,.5);--ink:#14213D;--muted:#4A5568;--line:rgba(20,33,61,.22);--accent:#B30838;
   --hi-bg:#FCE7E5;--hi-t:#B92D24;--mo-bg:#FDF4D6;--mo-t:#8A6400;--lt-bg:#E2F3E9;--lt-t:#1F6B43;--nt-bg:#E4EAF3;--nt-t:#3E5B85;--of-bg:#EEF0F3;--of-t:#5A5F69;--of:#C9CACD;
   color:var(--ink);color-scheme:light}
 
 /* ---------- LOG: a yellow legal pad on the coffee table ---------- */
 body[data-lk="notebook"]:not(.on-club){background:radial-gradient(120% 90% at 30% 10%,rgba(0,0,0,0) 0%,rgba(0,0,0,.55) 100%),url(tex/wood.jpg) center/cover fixed,#2A1A0E}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content{position:relative;max-width:900px;margin:34px auto 60px;padding:70px 34px 40px 86px;border-radius:4px 4px 10px 10px;
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content{position:relative;max-width:900px;margin:34px auto 60px;padding:70px 34px 40px 86px;border-radius:4px 4px 10px 10px;
   background:
     linear-gradient(90deg,transparent 64px,#E46A6A 64px,#E46A6A 66px,transparent 66px,transparent 70px,#E46A6A 70px,#E46A6A 71px,transparent 71px),
     repeating-linear-gradient(180deg,transparent 0,transparent 33px,rgba(82,130,200,.42) 33px,rgba(82,130,200,.42) 34px),
     linear-gradient(180deg,#FFF6BF,#FBEEA8);
   background-position:0 0,0 66px,0 0;background-repeat:no-repeat,repeat,no-repeat;
   box-shadow:0 2px 0 #EFE19A,0 4px 0 #E8D88E,0 6px 0 #E0CF83,0 26px 50px rgba(0,0,0,.6);transform:rotate(-.4deg)}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content::before{content:"";position:absolute;left:0;right:0;top:0;height:46px;border-radius:4px 4px 0 0;
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content::before{content:"";position:absolute;left:0;right:0;top:0;height:46px;border-radius:4px 4px 0 0;
   background:url(cu-logo.svg) 18px 50%/auto 30px no-repeat,linear-gradient(180deg,#8E0A30,#6B0624);box-shadow:0 3px 6px rgba(0,0,0,.35)}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content::after{content:attr(data-lkt);position:absolute;top:14px;left:84px;font:700 15px var(--display);letter-spacing:.18em;color:#F6D9E1}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .panel{background:transparent;border:0;box-shadow:none;padding:6px 0 18px;border-radius:0}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .panel+.panel{border-top:2px dashed rgba(20,33,61,.18);padding-top:20px}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .h2,:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook h2,:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook h3,:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .ld-date{font-family:var(--pen)!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important;color:#1D3C78}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .h2,:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook h2{font-size:36px!important}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook h3{font-size:28px!important}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .ld-date{font-size:26px!important}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .eyebrow3{color:#B30838!important}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .loghero{background:transparent!important;color:var(--ink)!important}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .loghero *{color:inherit}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook input,:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook textarea,:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook select{background:rgba(255,255,255,.45);border:0;border-bottom:2px solid rgba(29,60,120,.45);border-radius:0;color:#1D3C78;font:600 22px var(--pen)}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook textarea{background:transparent;line-height:34px}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .snum{background:#1D3C78!important;color:#FFF6BF!important}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .btn:not(.ghost){background:#1D3C78}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-clip{position:absolute;top:-22px;left:50%;transform:translateX(-50%);width:150px;height:44px;border-radius:10px 10px 6px 6px;
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content::after{content:attr(data-lkt);position:absolute;top:14px;left:84px;font:700 15px var(--display);letter-spacing:.18em;color:#F6D9E1}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .panel{background:transparent;border:0;box-shadow:none;padding:6px 0 18px;border-radius:0}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .panel+.panel{border-top:2px dashed rgba(20,33,61,.18);padding-top:20px}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .h2,:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook h2,:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook h3,:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .ld-date{font-family:var(--pen)!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important;color:#1D3C78}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .h2,:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook h2{font-size:36px!important}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook h3{font-size:28px!important}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .ld-date{font-size:26px!important}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .eyebrow3{color:#B30838!important}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .loghero{background:transparent!important;color:var(--ink)!important}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .loghero *{color:inherit}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook input,:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook textarea,:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook select{background:rgba(255,255,255,.45);border:0;border-bottom:2px solid rgba(29,60,120,.45);border-radius:0;color:#1D3C78;font:600 22px var(--pen)}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook textarea{background:transparent;line-height:34px}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .snum{background:#1D3C78!important;color:#FFF6BF!important}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .btn:not(.ghost){background:#1D3C78}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-clip{position:absolute;top:-22px;left:50%;transform:translateX(-50%);width:150px;height:44px;border-radius:10px 10px 6px 6px;
   background:linear-gradient(180deg,#E9ECF0,#9AA0A8 55%,#C9CDD3);box-shadow:0 6px 10px rgba(0,0,0,.45),inset 0 -3px 0 rgba(0,0,0,.15);z-index:2}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-pencil{position:absolute;right:-30px;top:120px;width:16px;height:300px;border-radius:2px 2px 8px 8px;transform:rotate(8deg);z-index:2;pointer-events:none;
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-pencil{position:absolute;right:-30px;top:120px;width:16px;height:300px;border-radius:2px 2px 8px 8px;transform:rotate(8deg);z-index:2;pointer-events:none;
   background:linear-gradient(180deg,#F3B1B9 0 18px,#C9CDD3 18px 30px,#F2C230 30px 270px,#E8C99A 270px 288px,#333 288px);box-shadow:4px 6px 10px rgba(0,0,0,.5)}
 
 /* ---------- CHAT: the phone on the side table ---------- */
@@ -1608,11 +1608,11 @@ body[data-tab="chat"]:not(.on-club){background:radial-gradient(90% 80% at 50% 40
 
 /* ---------- phones ---------- */
 @media (max-width:760px){
-  :is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content{margin:26px 6px 60px;padding:62px 12px 30px 44px;background-position:-30px 0,0 66px,0 0}
-  :is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content::after{left:66px;top:16px;font-size:11px;letter-spacing:.1em}
-  :is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content::before{background-size:auto 22px,auto;background-position:12px 50%,0 0}
-  :is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-pencil{display:none}
-  :is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .h2,:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook h2{font-size:30px!important}
+  :is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content{margin:26px 6px 60px;padding:62px 12px 30px 44px;background-position:-30px 0,0 66px,0 0}
+  :is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content::after{left:66px;top:16px;font-size:11px;letter-spacing:.1em}
+  :is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook>.content::before{background-size:auto 22px,auto;background-position:12px 50%,0 0}
+  :is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-pencil{display:none}
+  :is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .h2,:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook h2{font-size:30px!important}
   #tab-chat .content{margin:10px 4px 30px}
   .phone{border-radius:46px;padding:9px} .phone-scr{border-radius:38px;min-height:calc(100dvh - 210px)}
   .sheet-p:has(.corkboard){padding:20px 12px 26px}
@@ -1816,10 +1816,10 @@ body.on-club .to-club{display:none}
 @media (max-width:760px){ .to-club{left:10px;bottom:calc(76px + env(safe-area-inset-bottom));padding:6px 14px 6px 6px;font-size:13px} .to-club img{width:30px;height:22px} }
 
 /* ===================== the pencil on the legal pad ===================== */
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-pencil{all:unset;position:absolute;right:-74px;top:150px;width:46px;height:420px;z-index:2;pointer-events:none;transform:rotate(9deg);filter:drop-shadow(10px 14px 8px rgba(0,0,0,.55))}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-pencil svg{width:100%;height:100%;display:block}
-@media (max-width:1060px){ :is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-pencil{right:-30px;width:34px;height:320px} }
-@media (max-width:760px){ :is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-pencil{display:block;top:-30px;right:auto;left:62%;width:22px;height:230px;transform:rotate(-78deg);transform-origin:top left;z-index:3} }
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-pencil{all:unset;position:absolute;right:-74px;top:150px;width:46px;height:420px;z-index:2;pointer-events:none;transform:rotate(9deg);filter:drop-shadow(10px 14px 8px rgba(0,0,0,.55))}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-pencil svg{width:100%;height:100%;display:block}
+@media (max-width:1060px){ :is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-pencil{right:-30px;width:34px;height:320px} }
+@media (max-width:760px){ :is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-notebook .pad-pencil{display:block;top:-30px;right:auto;left:62%;width:22px;height:230px;transform:rotate(-78deg);transform-origin:top left;z-index:3} }
 
 /* countdown to first pitch on the Cleary TV board */
 .tvb-cd{display:flex;align-items:center;gap:16px;margin:0 14px 12px;padding:12px 16px;background:#0B0E14;border-left:6px solid #B30838;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3)}
@@ -2238,7 +2238,31 @@ body.xmas .club-card{box-shadow:0 0 0 2px #C8102E,0 0 18px rgba(255,210,63,.35)}
 .tk2 img{width:100%;display:block;filter:drop-shadow(0 8px 6px rgba(0,0,0,.55));animation:tkBob .45s ease-in-out infinite alternate;transform-origin:50% 100%}
 .tk2.gob img{animation:tkJump .5s ease-out}
 .hol-walk .tk-say{bottom:100%}
-.hol-tree{right:3%;bottom:1%;width:17%;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hol-tree{right:1%;bottom:4%;width:25%;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* presents in front of the tree: each one is a baseball fun fact */
+.hol-gifts{right:0;bottom:.4%;width:31%;display:flex;align-items:flex-end;justify-content:center;gap:0;pointer-events:none;z-index:2}
+.gift-b{position:relative;flex:1 1 0;min-width:0;padding:0;margin:0 -1.2%;border:0;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 8px 8px rgba(0,0,0,.55))}
+.gift-b svg{width:100%;display:block;transform:rotate(var(--t));transform-origin:50% 100%;animation:giftWig 3.6s ease-in-out infinite}
+.gift-b.g1 svg{animation-delay:.7s}.gift-b.g2 svg{animation-delay:1.4s}.gift-b.g3 svg{animation-delay:2.1s}.gift-b.g4 svg{animation-delay:2.8s}
+.gift-b.g0{flex-grow:1.15}.gift-b.g2{flex-grow:1.35}.gift-b.g4{flex-grow:.95}
+.gift-b:hover svg,.gift-b:focus-visible svg{filter:brightness(1.15) drop-shadow(0 0 10px rgba(255,214,90,.7))}
+.gift-b.pop .lid{animation:giftLid .5s ease}
+@keyframes giftWig{0%,82%,100%{transform:rotate(var(--t))}86%{transform:rotate(calc(var(--t) - 5deg))}90%{transform:rotate(calc(var(--t) + 5deg))}94%{transform:rotate(calc(var(--t) - 3deg))}}
+@keyframes giftLid{0%{transform:none}45%{transform:translateY(-22px) rotate(-14deg)}100%{transform:none}}
+.gift-b .lid{transform-box:fill-box;transform-origin:50% 100%}
+.gift-hint{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:4px;white-space:nowrap;padding:4px 10px;border-radius:999px;background:rgba(10,14,24,.78);color:#FFE7A0;font:800 12px var(--body);letter-spacing:.04em;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.gift-b svg{animation:none}}
+.gf-pop{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:20px;background:rgba(3,6,14,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.gf-card{position:relative;width:min(440px,100%);padding:30px 26px 22px;border-radius:18px;text-align:center;color:#14213D;background:linear-gradient(180deg,#FFFDF6,#F3EBD7);box-shadow:0 30px 70px rgba(0,0,0,.6);overflow:hidden}
+.gf-pop.on .gf-card{animation:gfIn .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes gfIn{0%{transform:scale(.5) rotate(-6deg);opacity:0}100%{transform:none;opacity:1}}
+.gf-rib{position:absolute;inset:0 auto 0 50%;width:22px;margin-left:-11px;background:linear-gradient(90deg,#B3122E,#D7263D,#B3122E);opacity:.14}
+.gf-ic{position:relative;font-size:46px;line-height:1;margin-bottom:6px}
+.gf-eye{position:relative;margin:0 0 8px;font:800 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:#B3122E}
+.gf-txt{position:relative;margin:0 0 18px;font:700 21px/1.35 var(--body);color:#14213D}
+.gf-row{position:relative;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.gf-btn{padding:11px 18px;border-radius:999px;border:0;background:#0B2A5C;color:#fff;font:800 15px var(--body);cursor:pointer}
+.gf-btn.ghost{background:transparent;color:#0B2A5C;border:2px solid rgba(11,42,92,.3)}
 .hol-tree img{width:100%;display:block;filter:drop-shadow(0 14px 14px rgba(0,0,0,.6)) drop-shadow(0 0 22px rgba(255,200,90,.25))}
 .hol-tree.jig img{animation:jig .5s ease}
 .hol-tree .tk-say{left:50%;bottom:100%}
@@ -2252,7 +2276,9 @@ body.xmas .club-card{box-shadow:0 0 0 2px #C8102E,0 0 18px rgba(255,210,63,.35)}
   .hol-pumpkins{width:30%;right:8%}
   .hol-walk{left:30%;bottom:6%;width:17%}
   @keyframes holWalk{0%{transform:translateX(0)}48%{transform:translateX(150%)}50%{transform:translateX(150%)}98%,100%{transform:translateX(0)}}
-  .hol-tree{width:40%;right:8%;bottom:1%}
+  .hol-tree{width:52%;right:10%;bottom:3%}
+  .hol-gifts{width:66%;right:11%;bottom:.3%}
+  .gift-hint{font-size:11px}
   .hol-tree .tk-say,.hol-walk .tk-say{font-size:12px;white-space:normal;width:180px}
   .hol-tree .tk-say{left:auto;right:10px;transform:none!important}
 }
@@ -2543,7 +2569,7 @@ body:not([data-tab="clubhouse"]) .ann-pill{display:none}
 </header>
 
 <!-- ============ HOME ============ -->
-<main id="tab-clubhouse" hidden><div id="clubBody"></div></main>
+<main id="tab-clubhouse" hidden><div id="clubBody"></div><div class="content" id="clubAlt" hidden></div></main>
 <main id="tab-home" hidden><div class="content" id="homeBody"></div></main>
 <main id="tab-schedule" hidden><div class="content" id="schedBody"></div></main>
 <main id="tab-lift" hidden><div class="content" id="liftBody"></div></main>
@@ -7736,14 +7762,28 @@ const _rc7=renderClubhouse; renderClubhouse=function(allowed){
 // ===== v7: Coach's Cheats + who allowed notifications =====
 let TEAM_SET={push_on:true,tg:'auto',xmas:'off',badges_off:[],push_ask_v:0}, TEAM_SET_STATE=null; // null=not loaded, true=ok, false=table missing
 const cloudOn=()=>!!(window.CLOUD_MODE&&typeof sb!=='undefined'&&sb);
-let _tsP=null;
+let _tsP=null, TEAM_BASE=null;
+// last saved switches kept on this device, so Christmas mode shows right away instead of flashing off
+const TS_CACHE='team_set_cache_cleary';
+try{ const c=JSON.parse(localStorage.getItem(TS_CACHE)||'null'); if(c&&typeof c==='object') Object.assign(TEAM_SET,c); }catch(e){}
+function tsCache(){ try{ localStorage.setItem(TS_CACHE,JSON.stringify(TEAM_SET)); }catch(e){} }
+// save only what changed here on top of the newest saved row, so an older copy of the app
+// (another coach's phone, a tab left open) can never flip Christmas mode back off
+async function tsMerged(){
+  let latest=null;
+  try{ const g=await sb.from('team_settings').select('data').eq('id','main').maybeSingle(); if(!g.error) latest=(g.data&&g.data.data)||{}; }catch(e){}
+  if(!latest||!TEAM_BASE) return TEAM_SET;
+  const out=Object.assign({},latest), same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  for(const k in TEAM_SET){ if(!same(TEAM_SET[k],TEAM_BASE[k])||!(k in latest)) out[k]=TEAM_SET[k]; }
+  Object.assign(TEAM_SET,out); return out;
+}
 function loadTeamSet(force){
   if(_tsP&&!force) return _tsP;
   _tsP=(async()=>{
     if(!cloudOn()){ try{ Object.assign(TEAM_SET,JSON.parse(localStorage.getItem('cu_team_set')||'{}')); }catch(e){} TEAM_SET_STATE=true; return TEAM_SET; }
     try{
       const r=await sb.from('team_settings').select('data').eq('id','main').maybeSingle();
-      if(r.error){ TEAM_SET_STATE=false; } else { TEAM_SET_STATE=true; if(r.data&&r.data.data) Object.assign(TEAM_SET,r.data.data); }
+      if(r.error){ TEAM_SET_STATE=false; } else { TEAM_SET_STATE=true; if(r.data&&r.data.data) Object.assign(TEAM_SET,r.data.data); TEAM_BASE=JSON.parse(JSON.stringify(TEAM_SET)); tsCache(); }
     }catch(e){ TEAM_SET_STATE=false; }
     return TEAM_SET;
   })();
@@ -7751,9 +7791,14 @@ function loadTeamSet(force){
 }
 async function saveTeamSet(){
   if(!cloudOn()){ try{ localStorage.setItem('cu_team_set',JSON.stringify(TEAM_SET)); }catch(e){} return {ok:true}; }
-  const r=await sb.from('team_settings').upsert({id:'main',data:TEAM_SET,updated_at:new Date().toISOString()},{onConflict:'id'}).select('id');
-  return {ok:!r.error&&r.data&&r.data.length>0,err:r.error&&r.error.message};
+  const r=await sb.from('team_settings').upsert({id:'main',data:await tsMerged(),updated_at:new Date().toISOString()},{onConflict:'id'}).select('id');
+  const ok=!r.error&&r.data&&r.data.length>0;
+  if(ok){ TEAM_BASE=JSON.parse(JSON.stringify(TEAM_SET)); tsCache(); }
+  return {ok,err:r.error&&r.error.message};
 }
+// pick up switch changes made on another device when the app comes back to the front
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState!=='visible'||typeof CH_DIRTY!=='undefined'&&CH_DIRTY) return;
+  const was=JSON.stringify(TEAM_SET); loadTeamSet(true).then(()=>{ if(JSON.stringify(TEAM_SET)!==was&&document.body.dataset.tab==='clubhouse'){ try{ showTab(); }catch(e){} } }); });
 
 // Thanksgiving mode switch (auto = Nov 15-30)
 const _tgOn7=tgOn; tgOn=function(){ if(TEAM_SET.tg==='on') return true; if(TEAM_SET.tg==='off') return false; return _tgOn7(); };
@@ -7841,6 +7886,7 @@ function renderCheats(){
     if(k==='tg') TEAM_SET.tg={auto:'on',on:'off',off:'auto'}[TEAM_SET.tg||'auto'];
     if(k==='xmas') TEAM_SET.xmas={off:'on',on:'auto',auto:'off'}[TEAM_SET.xmas||'off'];
     CH_DIRTY=true; CH_OUT=''; renderCheats();
+    if(k==='xmas'||k==='tg'){ const sv=document.getElementById('ctSave'); if(sv) sv.click(); }
   });
   document.getElementById('ctSave').onclick=async()=>{
     if(TEAM_SET_STATE===false){ CH_OUT='&gt; Error: team_settings table missing. Run the SQL in push/team_settings.sql'; renderCheats(); return; }
@@ -7973,6 +8019,67 @@ const _rc8=renderClubhouse; renderClubhouse=function(allowed){
 };
 let _xRs; addEventListener('resize',()=>{ clearTimeout(_xRs); _xRs=setTimeout(()=>{ if(!xmasOn()) return; const d=document.querySelector('.x-deco'); if(d){ const w=Math.min(innerWidth,2400); d.querySelector('.x-lights-top').outerHTML=xLightsTop(w); d.querySelectorAll('.x-lights-side').forEach((s,i)=>s.outerHTML=xLightsSide(innerHeight,i===1)); } },250); });
 
+// ===== Christmas presents: each one opens a baseball fun fact =====
+const BB_FACTS=[
+  ['⚾','A big-league baseball has 108 double stitches, and every one is sewn by hand.'],
+  ['🟤','Every MLB game ball is rubbed down with special mud from a secret spot along a New Jersey river to take the shine off.'],
+  ['📏','The pitching rubber has been 60 feet, 6 inches from home plate since 1893.'],
+  ['⛰️','After 1968, the "Year of the Pitcher," MLB lowered the mound from 15 inches to 10 inches.'],
+  ['🔥','Bob Gibson had a 1.12 ERA over 304⅔ innings in 1968.'],
+  ['🚀','Nolan Ryan struck out 5,714 hitters, the most ever, and threw 7 no-hitters.'],
+  ['🏆','Cy Young won 511 games. The award for the best pitcher in each league is named after him.'],
+  ['🎯','Johnny Vander Meer threw no-hitters in back-to-back starts in 1938. Nobody else has ever done it.'],
+  ['💎','Don Larsen threw the only perfect game in World Series history, in Game 5 of the 1956 Series.'],
+  ['🧱','Walter Johnson threw 110 career shutouts, still the all-time record.'],
+  ['💨','Aroldis Chapman threw a 105.8 mph pitch in 2010, the fastest ever tracked in a big-league game.'],
+  ['🏠','Home plate is 17 inches wide.'],
+  ['⚖️','A regulation baseball weighs between 5 and 5¼ ounces.'],
+  ['🧠','A "Maddux" is a complete-game shutout in fewer than 100 pitches, named after Greg Maddux.'],
+  ['🙌','Mariano Rivera got 652 saves living mostly on one pitch, his cutter, and became the first unanimous Hall of Famer.'],
+  ['🖐️','Sandy Koufax threw 4 no-hitters, including a perfect game in 1965.'],
+  ['💨','Rickey Henderson stole 1,406 bases, the most ever.'],
+  ['🦾','Cal Ripken Jr. played in 2,632 games in a row.'],
+  ['🏏','Ted Williams hit .406 in 1941, the last .400 season in the majors.'],
+  ['🎵','"Take Me Out to the Ball Game" was written in 1908 by Jack Norworth, who had never been to a big-league game.']
+];
+function giftSVG(box,rib,i){
+  const tilt=[-4,3,-2,5][i%4];
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" style="--t:${tilt}deg"><defs><linearGradient id="gb${i}" x1="0" x2="1"><stop offset="0" stop-color="${box}"/><stop offset=".55" stop-color="${box}"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs>
+    <rect x="10" y="40" width="80" height="56" rx="3" fill="url(#gb${i})"/><rect x="10" y="40" width="80" height="56" rx="3" fill="${box}" opacity=".35"/>
+    <rect x="44" y="40" width="12" height="56" fill="${rib}"/>
+    <g class="lid"><rect x="5" y="28" width="90" height="15" rx="3" fill="${box}"/><rect x="5" y="38" width="90" height="5" fill="#000" opacity=".18"/><rect x="44" y="28" width="12" height="15" fill="${rib}"/>
+    <path d="M50 29 C36 8 18 14 26 26 C30 31 42 31 50 29 C58 31 70 31 74 26 C82 14 64 8 50 29Z" fill="${rib}" stroke="#000" stroke-opacity=".2"/><circle cx="50" cy="28" r="5" fill="${rib}" stroke="#000" stroke-opacity=".25"/></g>
+    <g transform="translate(70 72) rotate(-12)"><circle r="11" fill="#F7F4EC" stroke="#999" stroke-width=".8"/><path d="M-6 -8 Q-2 0 -6 8 M6 -8 Q2 0 6 8" stroke="#D7263D" stroke-width="1.4" fill="none" stroke-dasharray="2 1.6"/></g>
+  </svg>`;
+}
+const GIFT_COL=[['#0B2A5C','#E8C15A'],['#B3122E','#F4EFE4'],['#1F6B3A','#E8C15A'],['#7A1022','#E8C15A'],['#0E3B7A','#D7263D']];
+function giftsHTML(cls){
+  return `<div class="${cls}" aria-label="Presents: tap one for a baseball fun fact">${GIFT_COL.map(([b,r],i)=>`<button type="button" class="gift-b g${i}" data-gift="${i}" aria-label="Open a present">${giftSVG(b,r,i)}</button>`).join('')}<span class="gift-hint">Tap a present 🎁</span></div>`;
+}
+let GF_SEEN=[];
+function nextFact(){
+  if(GF_SEEN.length>=BB_FACTS.length) GF_SEEN=[];
+  const left=BB_FACTS.map((_,i)=>i).filter(i=>!GF_SEEN.includes(i)), i=left[Math.floor(Math.random()*left.length)];
+  GF_SEEN.push(i); return i;
+}
+function showFact(){
+  const i=nextFact(), [ic,t]=BB_FACTS[i];
+  let p=document.getElementById('gfPop');
+  if(!p){ p=document.createElement('div'); p.id='gfPop'; p.className='gf-pop'; p.setAttribute('role','dialog'); p.setAttribute('aria-modal','true'); p.setAttribute('aria-label','Baseball fun fact'); document.body.appendChild(p); }
+  p.innerHTML=`<div class="gf-card"><div class="gf-rib"></div><div class="gf-ic">${ic}</div>
+    <p class="gf-eye">Baseball fun fact · ${GF_SEEN.length} of ${BB_FACTS.length}</p><p class="gf-txt">${esc(t)}</p>
+    <div class="gf-row"><button type="button" class="gf-btn" data-gfnext>🎁 Open another</button><button type="button" class="gf-btn ghost" data-gfclose>Close</button></div></div>`;
+  p.classList.remove('on'); void p.offsetWidth; p.classList.add('on');
+  const b=p.querySelector('[data-gfnext]'); if(b) b.focus();
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-gift]');
+  if(g){ e.stopPropagation(); g.classList.remove('pop'); void g.offsetWidth; g.classList.add('pop'); try{ navigator.vibrate&&navigator.vibrate(20); }catch(err){} setTimeout(showFact,260); return; }
+  if(e.target.closest('[data-gfnext]')){ showFact(); return; }
+  const p=document.getElementById('gfPop'); if(p&&(e.target.closest('[data-gfclose]')||e.target===p)) p.remove();
+},true);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const p=document.getElementById('gfPop'); if(p) p.remove(); } });
+
 // ===== v9: Google Flow holiday art placed inside the room (under the buttons) =====
 const HOL_IMG=n=>`fest/${n}.webp`;
 function holInStage(){
@@ -7983,7 +8090,8 @@ function holInStage(){
   let h='';
   if(xmasOn()){
     h=`<img class="hol hol-xban" src="${HOL_IMG('xban')}" alt="">
-       <button type="button" class="hol hol-tree" aria-label="Christmas tree"><img src="${HOL_IMG('tree')}" alt=""></button>`;
+       <button type="button" class="hol hol-tree" aria-label="Christmas tree"><img src="${HOL_IMG('tree')}" alt=""></button>
+       ${giftsHTML('hol hol-gifts')}`;
   } else if(tgOn()){
     h=`<img class="hol hol-tban" src="${HOL_IMG('tban')}" alt="">
        <div class="hol hol-amer"><span>🍂</span><b>(American)</b> Thanksgiving · Thu, Nov 26<span>🍂</span></div>
@@ -8703,8 +8811,8 @@ setInterval(()=>{ const now=new Date(); now.setHours(0,0,0,0); if(ymd(now)!==TOD
   box-shadow:0 10px 26px rgba(0,0,0,.5);cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .lk-btn i{font-style:normal;font-size:17px;letter-spacing:0}
 .lk-btn:hover{border-color:var(--lk-T)}
-body[data-tab="home"] .lk-btn,body[data-tab="daily-work"] .lk-btn,body[data-tab="personal-plan"] .lk-btn,body[data-tab="leaders"] .lk-btn{display:flex}
-body.on-club .lk-btn{display:none!important}
+body[data-tab="clubhouse"] .lk-btn,body[data-tab="home"] .lk-btn,body[data-tab="daily-work"] .lk-btn,body[data-tab="personal-plan"] .lk-btn,body[data-tab="leaders"] .lk-btn{display:flex}
+body.on-club .lk-btn{left:14px;right:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
 @media (max-width:760px){
   .lk-btn{right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;justify-content:center;border-radius:50%}
   .lk-btn span{display:none}
@@ -8738,14 +8846,14 @@ body.on-club .lk-btn{display:none!important}
 /* =====================================================================
    shared skin for the five new looks (vars set per look below)
    ===================================================================== */
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin{
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin{
   --surface:var(--lk-panel);--bg:var(--lk-panel2);--line:var(--lk-line);--ink:var(--lk-ink);--muted:var(--lk-muted);--accent:var(--lk-accent,var(--lk-acc));color:var(--lk-ink)}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin>.content{position:relative;max-width:1120px;margin:30px auto 70px;padding:34px 30px 34px;background:var(--lk-frame);border:var(--lk-frame-bd,0);border-radius:var(--lk-frame-r,12px);box-shadow:var(--lk-frame-sh,0 26px 60px rgba(0,0,0,.6))}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin>.content{position:relative;max-width:1120px;margin:30px auto 70px;padding:34px 30px 34px;background:var(--lk-frame);border:var(--lk-frame-bd,0);border-radius:var(--lk-frame-r,12px);box-shadow:var(--lk-frame-sh,0 26px 60px rgba(0,0,0,.6))}
 #tab-personal-plan.lk-skin>.content{max-width:920px}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin .panel{background:var(--lk-card);border:var(--lk-card-bd);border-radius:var(--lk-card-r,10px);box-shadow:var(--lk-card-sh,none)}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin :is(.h2,h2,h3,.ss-head h2,.ld-date,.stephead b,.lstep h3){font-family:var(--lk-hf)!important;color:var(--lk-head)!important;text-shadow:var(--lk-hsh,none)}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin :is(.ws-eye,.eyebrow3,.lbl){color:var(--lk-eye)!important}
-:is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin :is(.ws-sub,.hint,.whyw){color:var(--lk-muted)}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin .panel{background:var(--lk-card);border:var(--lk-card-bd);border-radius:var(--lk-card-r,10px);box-shadow:var(--lk-card-sh,none)}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin :is(.h2,h2,h3,.ss-head h2,.ld-date,.stephead b,.lstep h3){font-family:var(--lk-hf)!important;color:var(--lk-head)!important;text-shadow:var(--lk-hsh,none)}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin :is(.ws-eye,.eyebrow3,.lbl){color:var(--lk-eye)!important}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin :is(.ws-sub,.hint,.whyw){color:var(--lk-muted)}
 /* Set My Schedule */
 #tab-home.lk-skin .hweekp{background:var(--lk-card)!important;border:var(--lk-card-bd)!important;box-shadow:var(--lk-card-sh,none)!important}
 #tab-home.lk-skin .ss-head h2{font-size:44px}
@@ -8924,7 +9032,7 @@ body[data-lk="field"]:not(.on-club){background:radial-gradient(35% 25% at 15% 0%
 #tab-leaders.lk-notebook .lb-hero{transform:rotate(-.8deg);margin:0 6px 14px;border-radius:4px;box-shadow:0 8px 16px rgba(0,0,0,.25)}
 #tab-leaders.lk-notebook>.content{padding-left:80px}
 @media (max-width:760px){
-  :is(#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin>.content{margin:14px 6px 60px;padding:24px 14px 26px!important}
+  :is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin>.content{margin:14px 6px 60px;padding:24px 14px 26px!important}
   .lk-chalk>.content{border-width:9px!important}
   .lk-glove>.content::after{right:10px;width:10px}
   .lk-pinstripe>.content::before{display:none}
@@ -8936,6 +9044,58 @@ body[data-lk="field"]:not(.on-club){background:radial-gradient(35% 25% at 15% 0%
 #tab-leaders.lk-notebook .lb-hero,#tab-leaders.lk-notebook .lb-hero *{color:#fff}
 #tab-daily-work.lk-notebook .penbanner .btn{color:#fff!important}
 .lk-skin .btn{white-space:normal;height:auto;min-height:44px}
+/* Look picker swatch for the MLB the Show home screen */
+.lk-sw.s-show{background:linear-gradient(90deg,rgba(6,10,20,.2),rgba(6,10,20,.75)),url(clubhouse.jpg) center/cover;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+/* the other home screen designs: a home board in the chosen look */
+body[data-tab="clubhouse"]:not(.on-club) .to-club{display:none!important}
+#clubAlt .ch-hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#clubAlt .ch-ava{flex:none;display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:linear-gradient(160deg,#173A75,#0B1C3A);color:#fff;font:700 24px var(--display);box-shadow:0 0 0 3px var(--lk-acc,#22C7F0)}
+#clubAlt .ch-hero h2{margin:0;font-size:38px;line-height:1.05}
+#clubAlt .ch-hero .hint{margin:4px 0 0}
+#clubAlt .ch-velo{margin-left:auto;text-align:center;padding:8px 16px;border-radius:12px;border:2px solid var(--lk-line,rgba(255,255,255,.2))}
+#clubAlt .ch-velo b{display:block;font:700 30px var(--lk-nf,var(--display));color:var(--lk-head,#fff)}
+#clubAlt .ch-velo span{font:800 11px var(--body);letter-spacing:.14em;color:var(--lk-muted,var(--muted))}
+#clubAlt .ch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#clubAlt .ch-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:118px;padding:16px 18px;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:transform .15s}
+#clubAlt .ch-tile:hover{transform:translateY(-2px)}
+#clubAlt .ch-tile i{font-style:normal;font-size:30px;line-height:1}
+#clubAlt .ch-tile h3{margin:4px 0 0;font-size:24px;max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+#clubAlt .ch-tile,#clubAlt .ch-grid>*{min-width:0}
+#clubAlt .gift-hint{display:none}
+#tab-clubhouse.lk-notebook .ch-hero .eyebrow3{display:none}
+#tab-clubhouse.lk-notebook .ch-grid .ch-tile{background:rgba(255,255,255,.5);border:1.5px solid rgba(29,60,120,.28);border-radius:10px;padding:14px 16px;box-shadow:0 2px 0 rgba(29,60,120,.12)}
+#tab-clubhouse.lk-notebook .ch-grid .ch-tile+.ch-tile{border-top:1.5px solid rgba(29,60,120,.28);padding-top:14px}
+#tab-clubhouse.lk-notebook .ch-velo b{color:#1D3C78}
+#tab-clubhouse.lk-notebook .ch-velo{border-color:rgba(29,60,120,.3)}
+#clubAlt{overflow-x:clip}
+#clubAlt .ch-tile .hint{font-size:13.5px}
+#clubAlt .ch-tile.primary{grid-column:span 2;grid-row:span 2;min-height:150px;justify-content:flex-end}
+#clubAlt .ch-tile.primary h3{font-size:40px}
+#clubAlt .ch-tile.primary i{font-size:44px}
+#clubAlt .ch-new{position:absolute;top:12px;right:12px;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:#D7263D;color:#fff;font:800 13px/24px var(--body);text-align:center}
+#clubAlt .ch-xmas{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:18px;align-items:end;overflow:hidden}
+#clubAlt .ch-tree{position:relative}
+#clubAlt .ch-tree>img{width:100%;display:block;filter:drop-shadow(0 12px 12px rgba(0,0,0,.5))}
+#clubAlt .ch-xmas .ch-gifts{position:relative;display:flex;align-items:flex-end;gap:0;padding-top:30px}
+#clubAlt .ch-xmas h3{margin:0 0 4px}
+@media (max-width:760px){
+  #clubAlt .ch-grid{grid-template-columns:1fr 1fr;gap:10px}
+  #clubAlt .ch-tile{min-height:104px;padding:12px 14px}
+  #clubAlt .ch-tile h3{font-size:clamp(14px,4.1vw,20px)}
+  #clubAlt .ch-tile.primary{grid-row:auto;min-height:130px}
+  #clubAlt .ch-tile.primary h3{font-size:28px}
+  #clubAlt .ch-hero h2{font-size:30px}
+  #clubAlt .ch-xmas{grid-template-columns:1fr}
+  #clubAlt .ch-tree{width:60%;margin:0 auto}
+}
+/* Log: the notes and "My numbers" headings were navy on the dark looks */
+#tab-personal-plan:not(.lk-notebook) .lg-notes{border-top-color:var(--lk-line,rgba(255,255,255,.18))}
+#tab-personal-plan:not(.lk-notebook) .lg-notes summary,#tab-personal-plan:not(.lk-notebook) .lg-more summary span{font-family:var(--lk-hf,var(--display));color:var(--lk-head,#fff)!important;text-shadow:var(--lk-hsh,none)}
+#tab-personal-plan:not(.lk-notebook) :is(.lg-notes,.lg-more) summary small{color:var(--lk-muted,var(--muted))!important}
+#tab-personal-plan:not(.lk-notebook) .lg-notes summary::after{color:var(--lk-head,#fff)}
+#tab-personal-plan:not(.lk-notebook) .lg-more{background:var(--lk-card,rgba(255,255,255,.05));border:var(--lk-card-bd,1px solid rgba(255,255,255,.14))}
+#tab-personal-plan:not(.lk-notebook) .lg-more summary::after{color:var(--lk-eye,#FF8FA3)}
+#tab-personal-plan:not(.lk-notebook) .lg-notes textarea,#tab-personal-plan:not(.lk-notebook) .lg-notes input{color:var(--lk-ink,#fff)!important}
 @media (max-width:760px){ .lk-pick h3{padding-right:120px;font-size:24px} .lk-grid{grid-template-columns:1fr 1fr;gap:10px} .lk-sw{height:70px;font-size:18px} .lk-opt small{font-size:11.5px} }
 
 </style>
@@ -8944,7 +9104,7 @@ body[data-lk="field"]:not(.on-club){background:radial-gradient(35% 25% at 15% 0%
 // SCREEN LOOKS: Set My Schedule, Daily Work, Log and Leaderboards each pick their own look (🎨 button, saved on this device)
 // =====================================================================
 (function(){
-  const SCR={home:'Set My Schedule','daily-work':'Daily Work','personal-plan':'Log',leaders:'Leaderboards'};
+  const SCR={clubhouse:'Home screen',home:'Set My Schedule','daily-work':'Daily Work','personal-plan':'Log',leaders:'Leaderboards'};
   const LOOKS=[
     {k:'standard',  n:'Standard',          d:'The clubhouse navy look the app has now.'},
     {k:'notebook',  n:'Notebook',          d:'The yellow legal pad from the Log, pencil and all.'},
@@ -8955,11 +9115,14 @@ body[data-lk="field"]:not(.on-club){background:radial-gradient(35% 25% at 15% 0%
     {k:'field',     n:'Under the Lights',  d:'Mowed grass, chalk lines and the clay track under the lights.', nw:1}
   ];
   const SW={standard:'CLEARY',notebook:'Log',chalk:'Today',scoreboard:'0 1 2',pinstripe:'CLEARY',glove:'Gamer',field:'Field'};
-  const DEF={home:'standard','daily-work':'standard','personal-plan':'notebook',leaders:'standard'};
-  const TITLE={home:'CLEARY PITCHING · MY WEEK','daily-work':"CLEARY PITCHING · TODAY'S WORK",'personal-plan':'CLEARY PITCHING · DAILY LOG',leaders:'CLEARY PITCHING · LEADERBOARDS'};
+  const SHOW={k:'show',n:'MLB the Show',d:'The clubhouse: player card, TV and hotspots you tap.'};
+  const looksFor=s=>s==='clubhouse'?[SHOW,...LOOKS]:LOOKS;
+  SW.show='The Show';
+  const DEF={clubhouse:'show',home:'standard','daily-work':'standard','personal-plan':'notebook',leaders:'standard'};
+  const TITLE={clubhouse:'CLEARY PITCHING · HOME',home:'CLEARY PITCHING · MY WEEK','daily-work':"CLEARY PITCHING · TODAY'S WORK",'personal-plan':'CLEARY PITCHING · DAILY LOG',leaders:'CLEARY PITCHING · LEADERBOARDS'};
   const KEY='lkLooks1';
   let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ L={}; }
-  const look=s=>LOOKS.some(x=>x.k===L[s])?L[s]:DEF[s];
+  const look=s=>looksFor(s).some(x=>x.k===L[s])?L[s]:DEF[s];
   function save(){ try{ localStorage.setItem(KEY,JSON.stringify(L)); }catch(e){} }
 
   // fonts for the new looks
@@ -8969,7 +9132,7 @@ body[data-lk="field"]:not(.on-club){background:radial-gradient(35% 25% at 15% 0%
     for(const s in SCR){
       const m=document.getElementById('tab-'+s); if(!m) continue;
       [...m.classList].filter(c=>c.indexOf('lk-')===0).forEach(c=>m.classList.remove(c));
-      const k=look(s); m.classList.add('lk-'+k); if(k!=='standard'&&k!=='notebook') m.classList.add('lk-skin');
+      const k=look(s); m.classList.add('lk-'+k); if(k!=='standard'&&k!=='notebook'&&k!=='show') m.classList.add('lk-skin');
       const c=m.querySelector(':scope>.content'); if(c) c.dataset.lkt=TITLE[s];
     }
     const t=document.body.dataset.tab;
@@ -8977,14 +9140,15 @@ body[data-lk="field"]:not(.on-club){background:radial-gradient(35% 25% at 15% 0%
   }
   function screenName(s){
     if(s==='home'){ const tl=document.querySelector('.tabs a[data-tab="home"] .tl'); return tl&&tl.textContent.trim()||SCR.home; }
+    if(s==='clubhouse') return 'Home screen';
     return SCR[s];
   }
   function pickHTML(s){
     const cur=look(s);
     return `<div class="lk-pick"><h3>${screenName(s)} look</h3><p class="lk-sub">Pick how this screen looks. It only changes the look, not your plan or your logs. Saved on this device.</p>
-      <div class="lk-grid">${LOOKS.map(o=>`<button type="button" class="lk-opt" data-lkpick="${o.k}" aria-pressed="${o.k===cur}">
+      <div class="lk-grid">${looksFor(s).map(o=>`<button type="button" class="lk-opt" data-lkpick="${o.k}" aria-pressed="${o.k===cur}">
         <span class="lk-sw s-${o.k}">${SW[o.k]}</span>${o.nw?'<span class="lk-new">NEW</span>':''}<b>${o.n}</b><small>${o.d}</small></button>`).join('')}</div>
-      <div class="lk-all"><span>Like it? Use <b>${(LOOKS.find(o=>o.k===cur)||{}).n}</b> on all 4 screens.</span><button type="button" data-lkall="1">Use on all 4</button><button type="button" data-lkreset="1">Reset all to default</button></div></div>`;
+      <div class="lk-all"><span>${cur==='show'?'MLB the Show is only for the home screen.':`Like it? Use <b>${(LOOKS.find(o=>o.k===cur)||{}).n}</b> on every screen.`}</span>${cur==='show'?'':'<button type="button" data-lkall="1">Use on every screen</button>'}<button type="button" data-lkreset="1">Reset all to default</button></div></div>`;
   }
   let pickFor=null;
   function openPick(){
@@ -8994,10 +9158,44 @@ body[data-lk="field"]:not(.on-club){background:radial-gradient(35% 25% at 15% 0%
   function refresh(){ const b=document.getElementById('sheetBody'); if(b&&b.querySelector('.lk-pick')&&pickFor) b.innerHTML=pickHTML(pickFor); }
   document.addEventListener('click',e=>{
     const o=e.target.closest('[data-lkpick]');
-    if(o&&pickFor){ L[pickFor]=o.dataset.lkpick; save(); apply(); refresh(); return; }
-    if(e.target.closest('[data-lkall]')&&pickFor){ const k=look(pickFor); for(const s in SCR) L[s]=k; save(); apply(); refresh(); if(typeof toast==='function') toast('Same look on all 4 screens'); return; }
-    if(e.target.closest('[data-lkreset]')){ L={}; save(); apply(); refresh(); return; }
+    if(o&&pickFor){ L[pickFor]=o.dataset.lkpick; save(); apply(); refresh(); redoHome(); return; }
+    if(e.target.closest('[data-lkall]')&&pickFor){ const k=look(pickFor); for(const s in SCR) if(looksFor(s).some(x=>x.k===k)) L[s]=k; save(); apply(); refresh(); redoHome(); if(typeof toast==='function') toast('Same look on every screen'); return; }
+    if(e.target.closest('[data-lkreset]')){ L={}; save(); apply(); refresh(); redoHome(); return; }
   });
+  // ---------- the home screen in the other looks ----------
+  function redoHome(){ if(document.body.dataset.tab==='clubhouse'){ try{ showTab(); }catch(e){} } }
+  const ICON={'daily-work':'🔥','coach-view':'📋',schedule:'📅',home:'🗓️',profile:'🧢',chat:'💬','personal-plan':'📓',cheats:'🕹️','@account':'⚙️','@help':'❓',leaders:'🏆'};
+  const SUB={'daily-work':"What you're doing today, in order",'coach-view':'Every pitcher, today and this week',schedule:'Games and the team calendar',home:'Your bullpen, short box and off days',profile:'Your card, pitches and stats',chat:'Message your coaches','personal-plan':'Log how today went',cheats:'Team switches and notifications','@account':'Your account','@help':'How the app works',leaders:'Who is on top'};
+  function altHTML(allowed){
+    const coach=isCoachUser()&&!window.VIEW_AS;
+    const unread=(()=>{ try{ return chatUnreadTotal(); }catch(e){ return 0; } })();
+    const stops=CLUB_STOPS.map(s=>{ const r=coach?s.c:s.p; if(!r) return null; const [label,dest]=r; if(dest[0]!=='@'&&!allowed.includes(dest)) return null; return {...s,label,dest}; }).filter(Boolean);
+    stops.sort((a,b)=>(b.primary?1:0)-(a.primary?1:0));
+    const nm=(typeof S!=='undefined'&&S&&S.name)||(coach?'Coach':'Pitcher');
+    const role=coach?'Coaching staff':['Pitcher',S&&S.throws?(S.throws==='L'?'LHP':'RHP'):''].filter(Boolean).join(' · ');
+    const velo=!coach&&S&&S.velo?S.velo:'';
+    const first=String(nm).trim().split(/\s+/)[0];
+    const xmas=(()=>{ try{ return xmasOn(); }catch(e){ return false; } })();
+    return `<section class="panel ch-hero"><span class="ch-ava">${esc(initials(nm))}</span>
+        <div><p class="eyebrow3">${esc(TITLE.clubhouse)}</p><h2>Hey ${esc(first)}</h2><p class="hint">${esc(role)}${window.VIEW_AS?' · 👁 Player view':''}</p></div>
+        ${velo?`<div class="ch-velo"><b>${esc(String(velo))}</b><span>VELO</span></div>`:''}</section>
+      <div class="ch-grid">${stops.map(s=>`<button type="button" class="panel ch-tile ${s.primary?'primary':''}" data-clubgo="${s.dest}">
+        <i aria-hidden="true">${ICON[s.dest]||'⚾'}</i><h3>${esc(s.label)}</h3><span class="hint">${esc(SUB[s.dest]||'')}</span>${s.dest==='chat'&&unread?`<span class="ch-new">${unread}</span>`:''}</button>`).join('')}</div>
+      ${xmas?`<section class="panel ch-xmas"><div class="ch-tree"><img src="fest/tree.webp" alt="Christmas tree"></div>
+        <div><h3>Merry Christmas 🎄</h3><p class="hint">Every present has a baseball fun fact inside.</p>${giftsHTML('ch-gifts')}</div></section>`:''}`;
+  }
+  if(typeof renderClubhouse==='function'){
+    const _rcLk=renderClubhouse;
+    renderClubhouse=function(allowed){
+      const body=document.getElementById('clubBody'), alt=document.getElementById('clubAlt');
+      const k=look('clubhouse');
+      if(k==='show'||!alt){ if(alt){ alt.hidden=true; alt.innerHTML=''; } if(body) body.hidden=false; return _rcLk(allowed); }
+      document.body.classList.remove('on-club');
+      if(body){ body.hidden=true; body.innerHTML=''; }
+      alt.hidden=false; alt.innerHTML=altHTML(allowed); apply();
+    };
+    if(look('clubhouse')!=='show') setTimeout(redoHome,0);   // the first clubhouse was drawn before this loaded
+  }
   const b=document.createElement('button'); b.type='button'; b.className='lk-btn'; b.setAttribute('aria-label','Change how this screen looks');
   b.innerHTML='<i>🎨</i><span>Look</span>'; b.onclick=openPick; document.body.appendChild(b);
   new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['data-tab']});
