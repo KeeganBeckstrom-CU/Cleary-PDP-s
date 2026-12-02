@@ -5,6 +5,7 @@
 window.APP_BUILD='20261130222000';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
+window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8199,7 +8200,7 @@ function loadAnn(force){
   if(_annP&&!force) return _annP;
   _annP=(async()=>{
     if(!cloudOn()){ try{ ANN=JSON.parse(localStorage.getItem('clyAnnLocal')||'[]'); }catch(e){ ANN=[]; } ANN_STATE=true; return ANN; }
-    try{ const r=await sb.from('announcements').select('id,title,body,author,created_at,push,pushed_at').order('created_at',{ascending:false}).limit(25);
+    try{ const r=await sb.from('announcements').select('id,title,body,author,created_at,push,pushed_at').neq('team','wln').order('created_at',{ascending:false}).limit(25);
       if(r.error){ ANN_STATE=false; } else { ANN=r.data||[]; ANN_STATE=true; } }catch(e){ ANN_STATE=false; }
     return ANN;
   })();
@@ -8561,8 +8562,8 @@ window.queueSync=function(){ if(!sb||!ME) return; setSyncState('saving'); clearT
 
 async function loadTeam(){
   const note=document.getElementById('cvNote');
-  let q=await sb.from('profiles').select('id,full_name,role,player_data(settings,logs,updated_at,coach_edits)').order('full_name');
-  if(q.error && /coach_edits/.test(q.error.message||'')){ window.HAS_COACH_COL=false; q=await sb.from('profiles').select('id,full_name,role,player_data(settings,logs,updated_at)').order('full_name'); }
+  let q=await sb.from('profiles').select('id,full_name,role,player_data(settings,logs,updated_at,coach_edits)').neq('team','wln').order('full_name');
+  if(q.error && /coach_edits/.test(q.error.message||'')){ window.HAS_COACH_COL=false; q=await sb.from('profiles').select('id,full_name,role,player_data(settings,logs,updated_at)').neq('team','wln').order('full_name'); }
   const {data,error}=q;
   note.hidden=false;
   if(error){ note.innerHTML=`<h2 class="h2" style="font-size:20px">Couldn't load the staff</h2><p class="hint">${esc(error.message)}</p>`; return; }
