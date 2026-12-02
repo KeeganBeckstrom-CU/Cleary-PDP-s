@@ -17,3 +17,10 @@ jobs:
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          TEAM: cu
+      # WLN shares this database (team 'wln'), so its announcements go out from here too
+      - run: node announce.mjs
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          TEAM: wln
