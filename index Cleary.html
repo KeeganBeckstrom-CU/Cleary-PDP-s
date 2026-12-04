@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261204233000';
+window.APP_BUILD='20261204234500';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -9361,46 +9361,46 @@ function labVeloSpark(games){
 // ---- how much data a stat needs before it means something (stabilization points, Baseball Prospectus; "rough" = rough guide) ----
 // ---- "?" definitions: what each stat is, and how it helps or hurts ----
 const DEFS={
-  k_pct:['K% (strikeout rate)','Strikeouts divided by batters faced.','Higher is better. A strikeout is an out with no chance for a hit or an error, so it is the safest out there is. NAIA average is 17.7%.'],
-  bb_pct:['BB% (walk rate)','Walks divided by batters faced.','Lower is better. Every walk is a free baserunner, and walks turn into runs more than most people think. NAIA average is 11.8%.'],
-  fp:['BB+HBP% (free passes)','Walks plus hit batters, divided by batters faced.','Lower is better. Both put a runner on for free. NAIA average is about 15.7%.'],
-  hbp_pct:['HBP% (hit-by-pitch rate)','Hit batters divided by batters faced.','Lower is better. Same as a walk on the scoreboard. NAIA average is 3.9%.'],
-  kbb:['K−BB%','Strikeout rate minus walk rate.','Higher is better. One of the best single numbers for how good a pitcher really is, because it combines missing bats and throwing strikes. NAIA average is 5.9%.'],
-  whiff:['Whiff%','Swings and misses divided by total swings.','Higher is better. Shows how hard you are to hit when they do swing. Leads to strikeouts.'],
-  csw:['CSW% (called strikes + whiffs)','Called strikes plus swinging strikes, divided by all pitches.','Higher is better. Measures how often a pitch wins on its own, without the batter putting it in play. About 30% is a good mark.'],
-  gb:['GB% (ground ball rate)','Ground balls divided by balls in play.','Higher is usually better. Ground balls almost never go for extra bases or home runs, and they turn double plays.'],
-  strike:['Strike%','Strikes (called, swinging, fouls and balls in play) divided by all pitches.','Higher is better. Throwing strikes keeps you ahead and keeps your pitch count down.'],
-  fps:['First-pitch strike%','How often the first pitch of an at-bat is a strike.','Higher is better. Hitters do much worse after 0-1 than after 1-0. Strike one is the most important pitch.'],
-  putaway:['Put-away%','Strikeouts divided by two-strike pitches.','Higher is better. Shows whether you finish hitters once you get them to two strikes.'],
-  chase:['Chase%','How often hitters swing at pitches outside the strike zone.','Higher is better for a pitcher. Swings at bad pitches mean weak contact or misses.'],
-  zcontact:['Zone contact%','How often hitters make contact when they swing at strikes.','Lower is better for a pitcher. If they miss even strikes, your stuff is beating them in the zone.'],
-  heart:['Heart of the plate','Pitches in the center ninth of the strike zone (middle-middle).','Fewer is better. That is where hitters do the most damage. A good pitcher lives on the edges.'],
-  shadow:['Shadow','Pitches on the edges of the zone, just in or just out.','The best place to live. Hard to drive, and umpires call a lot of them strikes.'],
-  velo:['Fastball velo','Average and top fastball speed in games, in mph.','Higher is better, as long as you can still throw it for strikes. More velo gives the hitter less time to decide.'],
-  usage:['Use%','How often he throws that pitch.','Neither good nor bad by itself. It tells you how much he leans on each pitch.'],
-  fip:['FIP (fielding independent pitching)','An ERA-style number built only from what the pitcher controls: strikeouts, walks, hit batters and home runs. Uses the NAIA constant so it lines up with NAIA ERA.','Lower is better. It ignores defense and luck on balls in play, so it predicts future ERA better than ERA does. NAIA average is 6.65.'],
-  fip_plus:['FIP+','FIP compared to the NAIA average, where 100 is exactly average.','Higher is better. 120 means 20% better than an average NAIA pitcher at the things he controls.'],
-  era:['ERA (earned run average)','Earned runs allowed per 9 innings.','Lower is better. It is what actually happened, but defense, bloopers and the bullpen behind you all move it. NAIA average is 6.65.'],
-  era_plus:['ERA+','ERA compared to the NAIA average, where 100 is exactly average.','Higher is better. 116 means his ERA was 16% better than the average NAIA pitcher.'],
-  grade:['Run prevention grade','A letter grade from his FIP+: A+ 160+, A 140+, B+ 125+, B 110+, C+ 100+, C 90+, D 75+, F under 75.','Shows how well he keeps runs off the board using the things he controls. With a small sample it is an early read, not a verdict.'],
-  avg:['Opponent AVG','Hits divided by at-bats against him.','Lower is better, but it needs about 630 batters before it means much. Luck on balls in play swings it a lot.'],
-  woba:['wOBA (weighted on-base average)','An on-base number that gives each way of reaching base its real value: a double counts more than a single, a walk a bit less than a single.','Lower is better for a pitcher. Around .340 is NAIA-average territory. Needs a lot of batters to settle.'],
-  woba_split:['wOBA vs lefties / righties','wOBA allowed to hitters from one side of the plate.','Lower is better. Split stats use far fewer batters, so they stay early reads for a long time.'],
-  babip:['BABIP','Batting average on balls in play (no strikeouts, no home runs).','Lower is better for a pitcher, but it is mostly luck and defense. It needs about 2,000 balls in play to mean anything. A very high BABIP usually means he was unlucky. NAIA average is .342.'],
-  runs_saved:['Runs saved (NAIA-scaled)','Every pitch changes how many runs the other team is expected to score: strikes lower it, balls raise it, and how the at-bat ends moves it the most. Added up for each pitch type, compared to an average pitch (0). Scaled up 21% to NAIA scoring, since more runs score in NAIA than in the big leagues.','Plus is good: that pitch is saving runs. Minus means it is costing runs. About ±2 per 100 pitches is a real edge. The underlying event values come from MLB, so read the size, not the decimals.'],
-  ip:['IP / batters / pitches','Innings pitched, batters faced, and pitches thrown.','This is the volume. The more of it there is, the more you can trust every other number on the page.'],
-  sample:['How much data is behind it','Each stat needs a certain amount of data before it mostly shows skill instead of luck: K% about 70 batters, BB% about 170, GB% about 70 balls in play, whiff% about 400 pitches, BABIP about 2,000 balls in play. From Russell Carleton\'s research at Baseball Prospectus, done on big leaguers.','Trust it = past that line. Getting there = at least halfway. Mostly noise = less than halfway, so it could easily be luck. FIP, ERA, strike%, first-pitch strike% and wOBA use rough estimates.'],
-  tier:['Proven / Trending / Early read','How much data backs up a card. Proven: enough to trust. Trending: at least halfway there. Early read: not enough yet.','An Early read card could change a lot with more innings. A Proven card is who he is.'],
-  luck:['Real or lucky?','Compares ERA (what happened) with FIP (what he controlled).','If ERA is well above FIP, he was unlucky and should improve if his skills hold. If ERA is well below FIP, he was lucky and his ERA will likely rise.'],
-  tto:['Second time through','How hitters do the second time they face him in a game, compared with the first.','Smaller is better. A big jump means hitters adjust to him quickly, which matters for starters.'],
-  workhorse:['Innings share','His share of all the innings the staff pitched.','More innings means more trust from the staff and more data behind his numbers.'],
-  fade:['Velo fade','How much his fastball drops from his first pitches to his worst stretch later in outings.','Smaller is better. Holding velo late means he can go deeper into games.'],
-  ac:['A:C ratio (acute : chronic)','Throws in the last 7 days divided by his weekly average over the last 28 days. Actual uses his logs. Planned is what it would be if the plan were thrown exactly (High 85, Moderate 60, Light 35 throws a day).','0.8 to 1.3 is the sweet spot. Over 1.3 means his workload is climbing faster than his arm is built for; over 1.5 is a spike and a known injury risk. Under 0.8 means he is throwing less than he is used to, so ramp back up slowly.'],
-  swing:['Swing%','How often hitters swing.','Context stat. High swing rates with high whiff rates are great; high swing rates with lots of contact are not.']
+  k_pct:['K% (strikeout rate)','How often he strikes a hitter out. Higher is better. NAIA average is 17.7%.','Strikeouts ÷ plate appearances (batters faced) × 100. Example: 47 K ÷ 167 = 28.1%.'],
+  bb_pct:['BB% (walk rate)','How often he walks a hitter. Lower is better. NAIA average is 11.8%.','Walks ÷ batters faced × 100 (intentional walks included).'],
+  fp:['BB+HBP% (free passes)','How often he puts a hitter on base for free. Lower is better. NAIA average is about 15.7%.','(Walks + hit batters) ÷ batters faced × 100.'],
+  hbp_pct:['HBP% (hit-by-pitch rate)','How often he hits a batter. Lower is better. NAIA average is 3.9%.','Hit batters ÷ batters faced × 100.'],
+  kbb:['K−BB%','Strikeouts minus walks, one of the best single numbers for how good a pitcher is. Higher is better. NAIA average is 5.9%.','K% minus BB%. Example: 28.1% − 9.6% = 18.5 (rounding can move it a tenth).'],
+  whiff:['Whiff%','How often hitters miss when they swing. Higher is better.','Swinging strikes ÷ total swings × 100. Swings = swinging strikes + fouls + balls put in play.'],
+  csw:['CSW% (called strikes + whiffs)','How often a pitch wins by itself without being put in play. Higher is better; about 30% is good.','(Called strikes + swinging strikes) ÷ total pitches × 100.'],
+  gb:['GB% (ground ball rate)','Share of balls in play hit on the ground. Higher is usually better: grounders rarely go for extra bases.','Ground balls ÷ balls in play × 100. Synergy tags each ball in play as a ground ball, line drive, fly ball or pop-up. Bunts are left out.'],
+  strike:['Strike%','Share of pitches that are strikes. Higher is better.','(Called strikes + swinging strikes + fouls + balls in play) ÷ total pitches × 100.'],
+  fps:['First-pitch strike%','How often he starts a hitter 0-1. Higher is better.','First pitches that were strikes (called, swinging, foul or in play) ÷ batters faced × 100.'],
+  putaway:['Put-away%','How often a two-strike pitch ends in a strikeout. Higher is better.','Strikeouts ÷ pitches thrown with two strikes × 100.'],
+  chase:['Chase%','How often hitters swing at pitches out of the zone. Higher is better for a pitcher.','Swings at pitches located outside the strike zone ÷ all pitches outside the zone × 100. Location comes from Synergy\'s pitch charting.'],
+  zcontact:['Zone contact%','How often hitters make contact when they swing at strikes. Lower is better for a pitcher.','Swings that made contact (fouls + balls in play) ÷ swings, on pitches located in the strike zone × 100.'],
+  heart:['Heart of the plate','Pitches middle-middle, where hitters do the most damage. Fewer is better.','Synergy splits the strike zone into a 3×3 grid. Heart = the center box. Heart% = heart pitches ÷ pitches with a charted location × 100.'],
+  shadow:['Shadow','Pitches on the edges, just in or just out of the zone. The best place to live.','Pitches on the edges of the zone, either just inside or one ball off the plate, ÷ pitches with a charted location × 100.'],
+  velo:['Fastball velo','How hard his fastball is in games, in mph.','Average and maximum of every fastball with a recorded speed in Synergy game data (2026 season).'],
+  usage:['Use%','How often he throws each pitch.','Pitches of that type ÷ all pitches × 100, from Synergy\'s pitch-type tags.'],
+  fip:['FIP (fielding independent pitching)','An ERA-style number from only what the pitcher controls. Lower is better. NAIA average is 6.65.','(13 × HR + 3 × (BB + HBP) − 2 × K) ÷ innings pitched + 4.76. The 4.76 is the NAIA constant that makes average NAIA FIP equal average NAIA ERA.'],
+  fip_plus:['FIP+','FIP compared to the NAIA average. 100 = average, higher is better.','100 × NAIA FIP (6.65) ÷ his FIP. Example: 100 × 6.65 ÷ 4.36 = 152.'],
+  era:['ERA (earned run average)','Earned runs per 9 innings. Lower is better. NAIA average is 6.65.','Earned runs × 9 ÷ innings pitched, from the official WHAC/Cleary stat line.'],
+  era_plus:['ERA+','ERA compared to the NAIA average. 100 = average, higher is better.','100 × NAIA ERA (6.65) ÷ his ERA. Example: 100 × 6.65 ÷ 5.73 = 116.'],
+  grade:['Run prevention grade','A letter grade for how well he keeps runs off the board using what he controls.','Taken from his FIP+: A+ 160 or more, A 140+, B+ 125+, B 110+, C+ 100+, C 90+, D 75+, F under 75. Marked "early read" under 70 batters faced.'],
+  avg:['Opponent AVG','Batting average against him. Lower is better, but mostly luck in small samples.','Hits ÷ at-bats against him (walks, hit batters and sacrifices don\'t count as at-bats).'],
+  woba:['wOBA (weighted on-base average)','On-base average where each way of reaching base counts for what it is worth. Lower is better for a pitcher.','Walks, hit batters, singles, doubles, triples and home runs, each multiplied by how many runs it is worth (MLB weights), added up and divided by plate appearances. Read it next to the staff average.'],
+  woba_split:['wOBA vs lefties / righties','wOBA against hitters from one side of the plate. Lower is better.','Same wOBA formula, using only the plate appearances against left-handed (or right-handed) hitters.'],
+  babip:['BABIP','Batting average on balls in play. Mostly luck and defense. NAIA average is .342.','(Hits − home runs) ÷ (at-bats − strikeouts − home runs + sacrifice flies).'],
+  runs_saved:['Runs saved (NAIA-scaled)','How many runs a pitch type saved compared with an average pitch. Plus is good.','Every pitch changes the expected runs in the at-bat. Count changes use MLB count values (for example a 0-0 strike is worth about −0.04 runs); at-bat endings use linear weights (single +0.47, walk +0.31, out −0.26). Added up for each pitch type and flipped so plus = good for the pitcher. Then multiplied by 1.21 to match NAIA scoring: that factor comes from BaseRuns linear weights built on NAIA K%, BB%, HBP%, HR% and BABIP. Per 100 = runs saved ÷ pitches × 100.'],
+  ip:['IP / batters / pitches','His volume for 2026: the more there is, the more every number can be trusted.','Innings from the official stat line; batters faced, pitches and balls in play counted from Synergy game data.'],
+  sample:['How much data is behind it','Whether a stat is showing skill yet or could still be luck.','Each stat has a point where it becomes reliable (Russell Carleton, Baseball Prospectus, MLB data): K% 70 batters, BB% 170, GB% 70 balls in play, whiff%/CSW% 400 pitches, AVG 630 batters, BABIP 2,000 balls in play. His amount ÷ that point: 100% or more = Trust it, 50 to 99% = Getting there, under 50% = Mostly noise. FIP (170 batters), ERA (640), strike% (400 pitches), first-pitch strike% (170) and wOBA (540) are rough estimates.'],
+  tier:['Proven / Trending / Early read','How much data backs up a card.','Same rule as the data meter: Proven = past the reliability point for that stat, Trending = at least halfway there, Early read = less than halfway.'],
+  luck:['Real or lucky?','Whether his ERA matches how he actually pitched.','ERA minus FIP. Under 0.5 either way = they agree. ERA higher than FIP = unlucky. ERA lower = lucky. The marker on the bar moves 25% per run of difference.'],
+  tto:['Second time through','How much better hitters do the second time they face him in a game.','wOBA allowed the second time a hitter faces him in a game, minus wOBA the first time. Needs 10+ plate appearances the second time to count.'],
+  workhorse:['Innings share','How much of the staff\'s work he carried.','His innings ÷ all innings pitched by the 2026 Cleary staff (385.1) × 100.'],
+  fade:['Velo fade','How much his fastball drops later in outings.','Fastball mph in each 15-pitch stretch of his outings minus his first 15 pitches (only stretches with 8+ fastballs). The card shows his biggest drop.'],
+  ac:['A:C ratio (acute : chronic)','Short-term arm stress compared with what the arm is built up for. 0.8 to 1.3 is the sweet spot; over 1.5 is a spike.','Acute = throws logged in the last 7 days. Chronic = throws in the last 28 days ÷ 4 (a normal week). A:C = acute ÷ chronic. Actual uses his logs and needs 14 logged days in 28. Planned uses the schedule instead: High 85, Moderate 60, Light 35, No throw and Off 0 throws a day.'],
+  swing:['Swing%','How often hitters swing.','Swings ÷ total pitches × 100.']
 };
 const dq=k=>DEFS[k]?`<button type="button" class="dq" data-def="${k}" aria-label="What is ${esc(DEFS[k][0])}?">?</button>`:'';
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-def]'); if(!b) return; e.preventDefault(); e.stopPropagation(); const d=DEFS[b.dataset.def]; if(!d) return;
-  showSheet(`<div class="def-sheet"><p class="ws-eye">What does it mean?</p><h3>${esc(d[0])}</h3><p class="def-what">${esc(d[1])}</p><div class="def-good"><b>How it helps or hurts</b><p>${esc(d[2])}</p></div></div>`,d[0]); },true);
+  showSheet(`<div class="def-sheet"><p class="ws-eye">What does it mean?</p><h3>${esc(d[0])}</h3><p class="def-what">${esc(d[1])}</p><div class="def-good"><b>How it's calculated</b><p>${esc(d[2])}</p></div></div>`,d[0]); },true);
 const CARD_DEF={'Strikeout Artist':'k_pct','Punchout Stuff':'k_pct','Whiff Machine':'whiff','Bat Misser':'whiff','Chase Getter':'chase','Hard to Square Up':'zcontact','Ground Ball Machine':'gb','Strike Thrower':'strike','Strike One':'fps','Finisher':'putaway','Gas':'velo','Painter':'heart','Lefty Killer':'woba_split','Righty Killer':'woba_split','Workhorse':'workhorse','Holds His Velo':'fade','Due for Better Luck':'luck','Money Pitch':'runs_saved','Free Pass Alert':'fp','Second Look Problem':'tto','Fly Ball Risk':'gb'};
 const ROW_DEF={'K%':'k_pct','Whiff%':'whiff','CSW%':'csw','GB%':'gb','Strike%':'strike','1st-pitch strike%':'fps','BB%':'bb_pct','K−BB%':'kbb','FIP':'fip','ERA':'era','Opp AVG':'avg','wOBA':'woba','HBP%':'hbp_pct','BABIP':'babip'};
 const NAIA_RV=1.21;   // NAIA run values ≈ 1.21× MLB (BaseRuns linear weights from NAIA K/BB/HBP/HR/BABIP rates, Dec 2026)
@@ -9818,6 +9818,8 @@ const css=document.createElement('style');
 css.textContent=`
 #labBody{display:flex;flex-direction:column;gap:16px}
 .lab-pick{display:flex;gap:6px;flex-wrap:wrap}
+.sc-tab.on{background:rgba(255,255,255,.1)!important;color:#fff!important;box-shadow:none!important;animation:none!important;transition:none!important}
+.holo-in{animation:none!important}
 .dq{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:5px;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 70%,transparent);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font:700 11px/1 var(--body);cursor:pointer;vertical-align:middle;padding:0;text-transform:none;letter-spacing:0;flex:none}
 .lab-hero .dq{color:#7FE7EA;border-color:rgba(127,231,234,.6)}
 .dq:hover{background:var(--accent);color:#04181A}
