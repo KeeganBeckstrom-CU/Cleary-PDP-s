@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261204234500';
+window.APP_BUILD='20261204235500';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -9474,13 +9474,13 @@ function labHTML(){
   const vol=pa>=150?{t:'Solid sample',c:'trust'}:pa>=80?{t:'Decent sample',c:'mid'}:{t:'Small sample',c:'noise'};
   const badges=labBadges(P,X,A,RV), good=badges.filter(b=>!b.neg), bad=badges.filter(b=>b.neg);
   const card=b=>`<article class="lab-card ${b.neg?'neg':''} t-${b.r.k}"><span class="lc-ic">${b.ic}</span><b class="lc-t">${b.t}${dq(CARD_DEF[b.t])}</b><span class="lc-v">${b.v}</span>
-    ${b.avg?`<span class="lc-a">${b.avg}</span>`:''}<span class="lc-vol">${relMeter(b.r)}<em>${b.r.sample} ${b.r.unit} · ${b.neg?b.r.t:TIER[b.r.k]} ${dq(b.neg?'sample':'tier')}</em></span>
+    ${b.avg?`<span class="lc-a">${b.avg}</span>`:''}<span class="lc-vol">${relMeter(b.r)}<em>${b.r.sample} ${b.r.unit} · ${b.neg?b.r.t:TIER[b.r.k]}</em></span>
     ${b.why?`<span class="lc-w">${b.why}</span>`:''}</article>`;
   // stat rows: value, compared to NAIA/staff, and how much data is behind it
   const sAvg=(k,w)=>staffAvg(k,w);
   const row=(lbl,val,cmp,better,r,fmt)=>{ const v=fmt(val), d=cmp==null||val==null?null:(better==='hi'?val-cmp:cmp-val);
     return `<div class="lx-row"><span class="lx-l">${lbl}${dq(ROW_DEF[lbl])}</span><b class="lx-v">${v}</b><span class="lx-a">avg ${cmp==null?'–':fmt(cmp)}${d==null?'':` <i class="${d>=0?'up':'dn'}">${d>=0?'▲':'▼'}</i>`}</span>
-      <span class="lx-d">${relMeter(r)}<small>${r.sample} of ~${r.need} ${r.unit}</small>${relTag(r)}${dq('sample')}</span></div>`; };
+      <span class="lx-d">${relMeter(r)}<small>${r.sample} of ~${r.need} ${r.unit}</small>${relTag(r)}</span></div>`; };
   const F1=v=>v==null?'–':(+v).toFixed(1), F2=v=>v==null?'–':(+v).toFixed(2), F3=v=>v==null?'–':(+v).toFixed(3).replace(/^0/,'');
   const skill=[
     row('K%',P.k_pct,NAIA.k_pct,'hi',rel('k',pa),F1), row('Whiff%',P.whiff_pct,sAvg('whiff_pct','pitches'),'hi',rel('whiff',pit),F1),
@@ -9517,7 +9517,7 @@ function labHTML(){
     <div class="lp-bars">${[['ERA+',P.era_plus,'What actually happened (runs allowed)','era_plus'],['FIP+',P.fip_plus,'What he controlled (K, BB, HBP, HR)','fip_plus']].map(([l,v,t,dk])=>`<div class="lp-row"><span class="lp-l">${l}${dq(dk)}<small>${t}</small></span><div class="lp-track"><i class="lp-avg" style="left:${100/2}%"></i><b style="width:${Math.max(2,Math.min(100,(v||0)/2))}%" class="${(v||0)>=100?'ok':'low'}"></b></div><span class="lp-v">${v??'–'}</span></div>`).join('')}</div>
     <p class="hint">${P.era_plus!=null?`ERA+ ${P.era_plus} means his ERA was ${Math.abs(P.era_plus-100)}% ${P.era_plus>=100?'better':'worse'} than the NAIA average. `:''}ERA needs a lot of innings to settle (it swings with defense and bloopers), so lean on FIP+ with ${pa} batters faced.</p>
   </section>
-  <section class="panel stack"><div class="lrow"><span class="lbl">Real or lucky? ${dq('luck')}</span><span class="hint">Each stat next to how much data is behind it</span></div>
+  <section class="panel stack"><div class="lrow"><span class="lbl">Real or lucky? ${dq('luck')}</span><span class="hint">Each stat next to how much data is behind it ${dq('sample')}</span></div>
     <div class="lab-luck"><div class="ll-scale"><span>Lucky</span><div class="ll-track"><i style="left:${(50+lu*25).toFixed(1)}%"></i></div><span>Unlucky</span></div><p>${luck}</p><p class="hint">${babTxt}</p></div>
     <div class="lx-grp"><p class="lx-h">Skills <span>what he controls · settle faster</span></p>${skill}</div>
     <div class="lx-grp"><p class="lx-h">Results <span>runs and hits allowed · defense, bloopers and small samples swing these</span></p>${result}</div>
@@ -9527,21 +9527,12 @@ function labHTML(){
     <div class="lab-tbl"><table><thead><tr><th>Pitch</th><th>Thrown</th><th>Use%${dq('usage')}</th><th>Velo${dq('velo')}</th><th>Max</th><th>Strike%${dq('strike')}</th><th>Whiff%${dq('whiff')}</th><th>CSW%${dq('csw')}</th><th>Runs saved${dq('runs_saved')}</th><th>AVG${dq('avg')}</th></tr></thead><tbody>
     ${A.map(x=>{ const t=LAB_PITCH[x.pitch]||'OT', rr=rel('pitch',x.n), rv=RV.find(y=>y.pitch===x.pitch); return `<tr class="rel-${rr.k}"><td><i style="background:${P_COLOR[t]||'#888'}"></i>${esc(x.pitch)}</td><td>${x.n} ${relMeter(rr)}</td><td>${f1(x.usage_pct)}</td><td>${x.velo?f1(x.velo):'–'}</td><td>${x.vmax?f1(x.vmax):'–'}</td><td>${f1(x.strike_pct)}</td><td>${f1(x.whiff_pct)}</td><td>${f1(x.csw_pct)}</td><td class="${rv&&rv.runs_saved>=0?'pos':'negv'}">${rv?(rv.runs_saved>=0?'+':'')+f1(rv.runs_saved):'–'}</td><td>${f3(x.avg)}</td></tr>`; }).join('')}
     </tbody></table></div></section>`:''}
-  ${(()=>{ const AT=(LABX.at||[]).filter(x=>x.pitcher===key), all=AT.find(x=>x.grid==='All pitches'), LO=(LABX.lo||[]).filter(x=>x.pitcher===key), iz=LO.find(x=>x.label==='In the zone');
-    if(!all) return '';
-    const sh=x=>`<div class="lx-row"><span class="lx-l">${esc(x.grid)}</span><b class="lx-v">${x.heart}</b><span class="lx-a">${f1(x.heart_pct)}% of ${x.located}</span></div>`;
-    return `<section class="panel stack"><div class="lrow"><span class="lbl">Heart of the plate ${dq('heart')}</span><span class="hint">Middle-middle: the center ninth of the zone</span></div>
-      <p class="hint" style="margin:0">${all.heart} of his ${all.located} located pitches (${f1(all.heart_pct)}%) were middle-middle. Cleary staff average: ${f1(staffAvgC('heart_pct'))}%. Shadow (the edges) ${dq('shadow')}: ${f1(all.shadow_pct)}%. Chase/waste: ${f1(all.chase_waste_pct)}%.</p>
-      <div class="lx-grp"><p class="lx-h">Heart pitches by type <span>count · share of that pitch</span></p>${AT.filter(x=>x.grid!=='All pitches'&&x.located).map(sh).join('')}</div>
-      ${iz?`<div class="lx-grp"><p class="lx-h">What happened on pitches in the zone <span>${iz.pitches} pitches · whole zone, not just the heart</span></p>
-        <div class="lab-tiles sm">${[['Swing%',f1(iz.swing_pct)],['Whiff%',f1(iz.whiff_pct)],['CSW%',f1(iz.csw_pct)],['Batters ended',iz.pa],['Hits',iz.h],['AVG',f3(iz.avg)]].map(([l,v])=>`<div class="lab-t"><span>${l}</span><b>${v}</b></div>`).join('')}</div></div>`:''}
-      <p class="hint">The Lab has where every pitch was located but not the result of the middle-middle pitches by themselves. A Synergy export filtered to the heart zone would add swings, hits and damage on just those ${all.heart}.</p></section>`; })()}
   ${G.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Game log</span><span class="hint">${G.length} outings · fastball velo · bigger dot = more pitches</span></div>
     ${labVeloSpark(G)}
     <details class="lab-gl"><summary>See every outing</summary><div class="lab-tbl"><table><thead><tr><th>Date</th><th>Opponent</th><th>Pitches</th><th>BF</th><th>H</th><th>K</th><th>BB+HBP</th><th>Strike%</th><th>Whiff%</th><th>FB</th></tr></thead><tbody>
       ${G.map(x=>`<tr><td>${md(x.date)}</td><td class="opp">${esc(x.opp)}</td><td>${x.pitches}</td><td>${x.pa}</td><td>${x.h}</td><td>${x.k}</td><td>${x.bb+(x.hbp||0)}</td><td>${f1(x.strike_pct)}</td><td>${f1(x.whiff_pct)}</td><td>${x.fb_velo?f1(x.fb_velo):'–'}</td></tr>`).join('')}
     </tbody></table></div><p class="hint">One game is about 20 batters, far too few for any stat to mean much. Look at the trend, not one line.</p></details></section>`:''}
-  ${(()=>{ const CARDS=(LABX.k||[]).filter(x=>x.pitcher===key).sort((x,y)=>x.order-y.order), secs=[...new Set(CARDS.map(x=>x.section))];
+  ${(()=>{ const CARDS=(LABX.k||[]).filter(x=>x.pitcher===key&&!/danger/i.test(x.section)).sort((x,y)=>x.order-y.order), secs=[...new Set(CARDS.map(x=>x.section))];
     return secs.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Scouting card</span><span class="hint">Counts in each line show how much data is behind it</span></div>
     ${secs.map((s,i)=>`<details class="lab-sec" ${i<1?'open':''}><summary>${esc(s)}</summary><ul>${CARDS.filter(x=>x.section===s).map(x=>`<li><b>${esc(x.item)}</b><span>${esc(x.text)}</span></li>`).join('')}</ul></details>`).join('')}</section>`:''; })()}
   <p class="hint" style="text-align:center"><a href="${LAB_URL}" target="_blank" rel="noopener">Open the full Cleary Pitching Lab ›</a></p>`;
