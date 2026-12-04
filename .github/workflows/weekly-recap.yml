@@ -1,0 +1,28 @@
+name: Weekly recap (Mon 8 AM Michigan)
+on:
+  schedule:
+    # Backup only. The real Monday 8 AM trigger comes from Supabase pg_cron (push/recap.sql),
+    # because GitHub's scheduler often runs late. Runs outside Monday 7:55-8:59 AM are skipped by recap.mjs.
+    - cron: '0 12 * * 1'
+    - cron: '0 13 * * 1'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Make and send the recap right now (test)'
+        type: boolean
+        default: true
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { working-directory: push } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: node recap.mjs
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          FORCE: ${{ github.event.inputs.force == 'true' && '1' || '' }}

@@ -1,0 +1,75 @@
+// Monday 8 AM weekly recap for the Cleary coaches.
+// Reads every pitcher's logs + the day board, writes the recap to weekly_recaps (the app shows it),
+// and sends a phone notification to the coaches picked in the app (default: Keegan and Marty).
+import webpush from 'web-push';
+import { buildRecap, addDays } from './recap_core.mjs';
+
+const SUPABASE_SERVICE_KEY = (process.env.SUPABASE_SERVICE_KEY || '').trim();
+const { VAPID_PRIVATE, FORCE = '' } = process.env;
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://bxnxbyulbjnlkydcmppn.supabase.co';
+const VAPID_PUBLIC = 'BEuAvnEHuSsSpq3n1m63YwofWfNv_S--aQ57pMRvNRH__56iUYRPzqLIic5uJUt9gsA-_CN_FjLnz1lR2PAf51c';
+const PAGE = 'index%20Cleary.html';
+if (!SUPABASE_SERVICE_KEY || !VAPID_PRIVATE) { console.log('Secrets not set yet, nothing sent.'); process.exit(0); }
+
+// Supabase (pg_cron) starts this at 7:59 AM Michigan every Monday (push/recap.sql). Anything else is skipped unless forced.
+const now = new Date();
+const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Detroit', weekday: 'long', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(now).map(x => [x.type, x.value]));
+const mins = Number(p.hour) * 60 + Number(p.minute);
+if (!FORCE && (p.weekday !== 'Monday' || mins < 7 * 60 + 55 || mins > 8 * 60 + 59)) { console.log(`It is ${p.weekday} ${p.hour}:${p.minute} in Michigan, outside the Monday 8 AM window. Nothing sent.`); process.exit(0); }
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Detroit', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+
+const H = { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}) };
+const get = async (path, what) => {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: H });
+  if (!r.ok) { console.error(`Could not read ${what}:`, r.status, await r.text()); process.exit(1); }
+  return r.json();
+};
+
+const weekStart = addDays(today, -7);
+if (!FORCE) {
+  const had = await get(`weekly_recaps?select=week_start&week_start=eq.${weekStart}&team=eq.cu`, 'weekly_recaps');
+  if (had.length) { console.log(`Recap for the week of ${weekStart} already went out. Nothing sent.`); process.exit(0); }
+}
+
+const profiles = await get('profiles?select=id,full_name,role,team', 'profiles');
+const pdata = await get('player_data?select=user_id,settings,logs', 'player_data');
+const since = addDays(today, -40);
+const board = await get(`day_board?select=user_id,day,intensity,kind,label&team=eq.cu&day=gte.${since}&limit=20000`, 'day_board');
+const ts = await get('team_settings?id=eq.main&select=data', 'team_settings');
+const TS = (ts[0] && ts[0].data) || {};
+
+const byUser = Object.fromEntries(pdata.map(r => [r.user_id, r]));
+const plans = {}; board.forEach(b => { (plans[b.user_id] = plans[b.user_id] || {})[b.day] = b; });
+const coaches = profiles.filter(x => x.role === 'coach' && (x.team === 'cu' || x.team === 'all'));
+const players = profiles.filter(x => x.role !== 'coach' && (x.team || 'cu') === 'cu').map(x => {
+  const d = byUser[x.id] || {}, st = d.settings || {};
+  if (!st.pid || st.pid === 'test') return null;   // no profile picked yet, or the test profile
+  return { id: x.id, name: x.full_name || st.name || 'Pitcher', logs: d.logs || {}, plan: plans[x.id] || {}, program: st.program || null };
+}).filter(Boolean);
+// alert rules: whatever Keegan set in Coach's View (falls back to the app's defaults)
+const ruleSrc = coaches.map(c => byUser[c.id] && byUser[c.id].settings && byUser[c.id].settings.alertRules).find(Boolean);
+
+const recap = buildRecap(players, today, ruleSrc);
+const ins = await fetch(`${SUPABASE_URL}/rest/v1/weekly_recaps?on_conflict=week_start,team`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ week_start: recap.week_start, team: 'cu', data: recap }) });
+if (!ins.ok) { console.error('Could not save the recap:', ins.status, await ins.text()); process.exit(1); }
+console.log(`Recap saved: ${players.length} pitchers, ${recap.team.red} red, ${recap.team.watch} to watch.`);
+
+// who gets it: the coaches picked in the app; until then Keegan and Marty (by name), else every coach
+const DEF = /\b(keegan|beckstrom|beck|marty|martin)\b/i;
+let to = Array.isArray(TS.recap_to) ? coaches.filter(c => TS.recap_to.includes(c.id)) : coaches.filter(c => DEF.test(c.full_name || ''));
+if (!Array.isArray(TS.recap_to) && !to.length) to = coaches;
+if (!to.length) { console.log('No coaches picked for the recap. Saved it, sent nothing.'); process.exit(0); }
+const ids = to.map(c => c.id);
+const subs = await get(`push_subs?select=endpoint,user_id,sub&user_id=in.(${ids.join(',')})`, 'push_subs');
+webpush.setVapidDetails('mailto:coach@cleary.edu', VAPID_PUBLIC, VAPID_PRIVATE);
+const payload = JSON.stringify({ title: recap.push.title, body: recap.push.body, url: `${PAGE}#recap`, tag: `recap-${recap.week_start}` });
+let sent = 0, gone = 0, failed = 0;
+for (const s of subs) {
+  try { await webpush.sendNotification(s.sub, payload, { TTL: 24 * 3600, urgency: 'high' }); sent++; }
+  catch (e) {
+    if (e.statusCode === 404 || e.statusCode === 410) { gone++; await fetch(`${SUPABASE_URL}/rest/v1/push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: 'DELETE', headers: H }); }
+    else { failed++; console.error('Send failed', e.statusCode || '', e.body || e.message); }
+  }
+}
+const noPhone = to.filter(c => !subs.some(s => s.user_id === c.id)).map(c => c.full_name);
+console.log(`To ${to.map(c => c.full_name).join(', ')}: sent ${sent}, removed ${gone} expired, ${failed} failed.${noPhone.length ? ` No phone with notifications on for: ${noPhone.join(', ')}.` : ''}`);

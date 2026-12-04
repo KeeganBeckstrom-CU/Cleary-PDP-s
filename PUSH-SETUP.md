@@ -40,3 +40,10 @@ If the token ever expires, make a new one and run:
 
 ## Updates without closing the app
 Every build writes `version.json`. When a player comes back to the app, it checks that file and reloads itself if there is a newer version, so they never need to swipe the app closed.
+
+## Monday 8 AM weekly recap + "Same day as you" (Dec 2026)
+1. Supabase > SQL Editor > New query > paste `push/recap.sql` > Run. (Uses the GitHub token from step 5, nothing to paste in.)
+2. Test it: GitHub > Actions > "Weekly recap" > Run workflow. The recap shows on the coach Home ("📋 Monday recap") and goes to the picked coaches' phones.
+- Who gets it: Home > Monday recap > Open > "Who gets the Monday notification". Until someone changes it, Keegan and Marty (by name).
+- Each pitcher's app saves his planned days (intensity only) to `day_board`; that powers "Same day as you" on Daily Work and the planned A:C in the recap.
+- Planned A:C counts High 85, Moderate 60, Light 35 throws a day (`push/recap_core.mjs`, `PLAN_THROWS`).
