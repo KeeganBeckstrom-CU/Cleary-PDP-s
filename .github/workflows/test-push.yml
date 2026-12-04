@@ -1,0 +1,22 @@
+name: Test push (Keegan only)
+on:
+  workflow_dispatch:
+    inputs:
+      msg: { description: 'Message', default: 'Test' }
+      team: { description: 'Which app opens when tapped (wln or cu)', default: 'wln' }
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { working-directory: push } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: node test_push.mjs
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          MSG: ${{ github.event.inputs.msg }}
+          TEAM: ${{ github.event.inputs.team }}
