@@ -6,7 +6,7 @@ export const PLAN_THROWS = { high: 85, mod: 60, light: 35, none: 0, off: 0 };
 const RANK = { off: 0, none: 0, light: 1, mod: 2, high: 3 };
 const RULE_DEF = { caution: 1.3, spike: 1.5, armFloor: 5, armDrop: 1.5, painOn: 1, moundOn: 1 };
 const MOUND = new Set(['pen', 'sb', 'live']);
-const KIND_NAME = { pen: 'bullpen', sb: 'Marty’s Short Box', live: 'live' };
+const KIND_DEF = { pen: 'bullpen', sb: 'Marty’s Short Box', live: 'live' };
 const PAIN_NAME = { elbow: 'elbow', shoulder: 'shoulder', forearm: 'forearm', bicep: 'bicep', back: 'back', other: 'other' };
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -36,8 +36,10 @@ export function plannedAC(plan, end) {
 
 // players: [{id, name, logs, plan:{day:{intensity,kind,label}}, program}]
 // today: the Monday the recap runs (YYYY-MM-DD). The recap covers the 7 days before it.
-export function buildRecap(players, today, rulesIn) {
+// kindNames (optional): what this team calls its mound days, e.g. { sb: 'short box' } for WLN
+export function buildRecap(players, today, rulesIn, kindNames) {
   const R = { ...RULE_DEF, ...(rulesIn || {}) };
+  const KIND_NAME = { ...KIND_DEF, ...(kindNames || {}) };
   const end = addDays(today, -1), week = daysBack(end, 7), start = week[0];
   const rows = players.map(p => {
     const logs = p.logs || {}, plan = p.plan || {};
