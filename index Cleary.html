@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261202173000';
+window.APP_BUILD='20261204180000';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -2581,6 +2581,7 @@ body:not([data-tab="clubhouse"]) .ann-pill{display:none}
     <a href="#schedule" data-tab="schedule"><span class="tl long">Schedule</span><span class="ts">Games</span></a>
     <a href="#chat" data-tab="chat"><span class="tl">Chat</span><i class="tbadge" id="chatBadge" hidden></i></a>
     <a href="#profile" data-tab="profile"><span class="tl">Profile</span></a>
+    <a href="#lab" data-tab="lab" hidden><span class="tl long">Pitching Lab</span><span class="ts">Lab</span></a>
     <a href="#leaders" data-tab="leaders"><span class="tl long">Leaderboards</span><span class="ts">Leaders</span></a>
     <a href="#report" data-tab="report"><span class="tl">Report</span></a>
     <a href="#cheats" data-tab="cheats"><span class="tl long">Coach's Cheats</span><span class="ts">Cheats</span></a>
@@ -2599,6 +2600,7 @@ body:not([data-tab="clubhouse"]) .ann-pill{display:none}
 <main id="tab-report" hidden><div class="content" id="reportBody"></div></main>
 <main id="tab-chat" hidden><div class="content" id="chatBody"></div></main>
 <main id="tab-profile" hidden><div class="content" id="profBody"></div></main>
+<main id="tab-lab" hidden><div class="content" id="labBody"></div></main>
 
 <!-- ============ DAILY WORK ============ -->
 <main id="tab-daily-work" class="grid2">
@@ -2722,6 +2724,7 @@ body:not([data-tab="clubhouse"]) .ann-pill{display:none}
       </form>
     </section>
     <div class="kpis" id="ppKpis"></div>
+    <section class="panel" id="ppAC"></section>
     <section class="panel">
       <div class="toolbar"><h2 class="h2" style="font-size:20px">Daily throws · last 28 days</h2><div class="summary"><span class="pill p-high"><i></i>High</span><span class="pill p-mod"><i></i>Moderate</span><span class="pill p-light"><i></i>Light</span><span class="pill p-none"><i></i>No throw</span><span class="pill p-off"><i></i>Not logged / off</span></div></div>
       <div id="ppChart" style="margin-top:10px"></div>
@@ -7364,7 +7367,7 @@ function weeklyView(){
       ${x>=TODAY?`<button type="button" class="wsd-go" data-wsgo="${x}">${x===TODAY?"Open today's work":'See the day'} ›</button>`:''}
     </div>`; };
   return `<section class="wsched">
-    <div class="ws-head"><div><p class="ws-eye">Cleary pitching</p><h2>Weekly Schedule</h2><p class="ws-sub">Your week, set by Coach Beckstrom and Coach Marty. Questions? Text them from the phone in the clubhouse.</p></div>
+    <div class="ws-head"><div><p class="ws-eye">Cleary pitching</p><h2>Weekly Schedule</h2><p class="ws-sub">Your week, set by Beck and Coach Marty. Questions? Text them from the phone in the clubhouse.</p></div>
       <div class="ws-nav"><button type="button" id="wsPrev" aria-label="Previous week" ${hWeekOff<=-4?'disabled':''}>‹</button><b>${hWeekOff===0?'This week':hWeekOff===1?'Next week':hWeekOff===-1?'Last week':'Week of'}<span>${weekLabel(ws)}</span></b><button type="button" id="wsNext" aria-label="Next week" ${hWeekOff>=8?'disabled':''}>›</button></div></div>
     <div class="ws-grid">${days.map(card).join('')}</div></section>`;
 }
@@ -8585,12 +8588,14 @@ function showTab(){
   const t=(location.hash||'#clubhouse').slice(1);
   const coachU=isCoachUser(), viewing=!!window.VIEW_AS;
   const PT=['clubhouse','home','daily-work','personal-plan','schedule','leaders','chat','profile'];   // Month and Lift tabs removed (lifting lives in its own app)
-  const allowed=coachU?(viewing?PT:['clubhouse','home','schedule','leaders','chat','coach-view','cheats']):PT;
+  const labOk=!!(window.labTabOk&&window.labTabOk());   // Pitching Lab: returners (and coaches)
+  if(labOk&&(!coachU||viewing)) PT.push('lab');
+  const allowed=coachU?(viewing?PT:['clubhouse','home','schedule','leaders','chat','coach-view','cheats'].concat(labOk?['lab']:[])):PT;
   document.querySelectorAll('.tabs a[data-tab]').forEach(a=>{ a.hidden=!allowed.includes(a.dataset.tab); });
   renderModeBar();
   const tab=allowed.includes(t)?t:'clubhouse';
   document.body.classList.toggle('on-club',tab==='clubhouse'); document.body.dataset.tab=tab;
-  ['clubhouse','leaders','cheats','home','daily-work','month','personal-plan','schedule','lift','chat','report','profile','coach-view'].forEach(n=>{ document.getElementById('tab-'+n).hidden=n!==tab; });
+  ['clubhouse','leaders','cheats','home','daily-work','month','personal-plan','schedule','lift','chat','report','profile','lab','coach-view'].forEach(n=>{ document.getElementById('tab-'+n).hidden=n!==tab; });
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===tab?'page':'false'));
   render();
   if(tab==='coach-view') renderCoach();
@@ -8603,6 +8608,7 @@ function showTab(){
   if(tab==='chat') renderChat();
   if(tab==='lift') renderLift();
   if(tab==='report') renderReport();
+  if(tab==='lab'&&window.renderLab) window.renderLab();
   chatBadge();
   window.scrollTo(0,0);
 }
@@ -9310,6 +9316,455 @@ body[data-tab="clubhouse"]:not(.on-club) .to-club{display:none!important}
   ul.injadd li.ddone>span{text-decoration:line-through;color:var(--muted)}`;
   document.head.appendChild(css);
   try{ render(); }catch(e){}
+})();
+</script>
+<script>
+/* =====================================================================
+   Dec 2026
+   1) Pitching Lab tab for the returners (2026 Synergy game data from the Cleary Pitching Lab site)
+   2) A:C ratio, actual (from logs) next to planned (if the plan were thrown exactly as laid out)
+   3) "Same day as you": who else has the same throwing day
+   4) Monday 8 AM weekly recap for the coaches (made by push/recap.mjs, shown here)
+   ===================================================================== */
+(function(){
+const PLAN_T={high:85,mod:60,light:35,none:0,off:0};   // planned throws per day: middle of each intensity's range
+const cloud=()=>!!(window.CLOUD_MODE&&typeof sb!=='undefined'&&sb&&typeof ME!=='undefined'&&ME);
+const coachSelf=()=>isCoachUser()&&!window.VIEW_AS;
+const md=k=>{ const d=parse(k); return `${d.getMonth()+1}/${d.getDate()}`; };
+const shortName=n=>{ const p=String(n||'').trim().split(/\s+/); return p.length>1?`${p[0]} ${p[p.length-1][0]}.`:(p[0]||''); };
+
+// ---------------------------------------------------------------------
+// 1) PITCHING LAB (returners)
+// ---------------------------------------------------------------------
+const LAB_IDS=['montilla','bloink','amico','roberts','noseworthy'];   // returning arms with 2026 game data in the Lab
+let labPick=LAB_IDS[0], LABX=null, LABX_P=null;
+const labPidNow=()=>coachSelf()?labPick:pidOf(S);
+window.labTabOk=()=>coachSelf()||LAB_IDS.includes(pidOf(S));
+function labLoadAll(){
+  if(LABX_P) return LABX_P;
+  const files=['staff_pitchers','staff_arsenal','staff_games','adv_dev','adv_projection','adv_cards'];
+  LABX_P=Promise.all(files.map(n=>fetch(LAB_DATA+n+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[])))
+    .then(([p,a,g,d,pr,c])=>{ LABX={p,a,g,d,pr,c,err:!p.length}; return LABX; });
+  return LABX_P;
+}
+const f1=v=>v==null||v===''?'–':(+v).toFixed(1), f2=v=>v==null?'–':(+v).toFixed(2), f3=v=>v==null?'–':(+v).toFixed(3).replace(/^0/,'');
+function labVeloSpark(games){
+  const pts=games.filter(g=>g.fb_velo).map(g=>({k:g.date,v:+g.fb_velo,o:g.opp}));
+  if(pts.length<2) return '';
+  const W=820,H=170,pl=34,pr=12,pt=12,pb=24, lo=Math.floor(Math.min(...pts.map(p=>p.v))-1), hi=Math.ceil(Math.max(...pts.map(p=>p.v))+1);
+  const x=i=>pl+i*(W-pl-pr)/(pts.length-1), y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  let g=''; for(let v=lo;v<=hi;v+=Math.max(1,Math.round((hi-lo)/3))) g+=`<line class="grid" x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  const path=pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+  pts.forEach((p,i)=>{ g+=`<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.5" fill="var(--accent)"><title>${md(p.k)} vs ${esc(p.o)}: ${p.v} mph</title></circle>`; if(i===0||i===pts.length-1) g+=`<text x="${x(i).toFixed(1)}" y="${H-6}" text-anchor="${i?'end':'start'}">${md(p.k)}</text>`; });
+  return `<svg class="chart lab-spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Fastball velo by outing">${g}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+}
+function labHTML(){
+  const pid=labPidNow(), r=ROSTER_BY_ID[pid];
+  const picker=coachSelf()?`<div class="lab-pick" role="group" aria-label="Pick a returner">${LAB_IDS.map(id=>`<button type="button" data-labpick="${id}" aria-pressed="${id===pid}">${esc((ROSTER_BY_ID[id]||{n:id}).n)}</button>`).join('')}</div>`:'';
+  if(!LABX) return `${picker}<section class="panel"><p class="hint">Loading the Pitching Lab…</p></section>`;
+  if(LABX.err) return `${picker}<section class="panel"><h2 class="h2" style="font-size:20px">Couldn't reach the Pitching Lab</h2><p class="hint">Check your connection and open this tab again. <a href="${LAB_URL}" target="_blank" rel="noopener">Open the Pitching Lab ›</a></p></section>`;
+  const nm=String(r?r.n:'').toLowerCase(), P=LABX.p.find(x=>String(x.name).toLowerCase()===nm);
+  if(!P) return `${picker}<section class="panel"><p class="hint">No 2026 game data in the Lab for ${esc(r?r.n:'this pitcher')}.</p></section>`;
+  const key=P.pitcher, A=LABX.a.filter(x=>x.pitcher===key).sort((x,y)=>y.usage_pct-x.usage_pct);
+  const G=LABX.g.filter(x=>x.pitcher===key).sort((x,y)=>x.date.localeCompare(y.date));
+  const D=LABX.d.filter(x=>x.pitcher===key).sort((x,y)=>x.rank-y.rank), PR=LABX.pr.find(x=>x.pitcher===key);
+  const CARDS=LABX.c.filter(x=>x.pitcher===key).sort((x,y)=>x.order-y.order), secs=[...new Set(CARDS.map(x=>x.section))];
+  const tile=(l,v,s)=>`<div class="lab-t"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
+  return `${picker}
+  <section class="panel lab-hero">
+    <div><p class="ws-eye">Cleary Pitching Lab · 2026 season</p><h2>${esc(P.label||P.name)}</h2>
+      <p class="hint">${esc([P.throws,P.year?P.year+' in 2026':'',P.hometown].filter(Boolean).join(' · '))}</p></div>
+    <div class="lab-line"><span><b>${P.app}</b> G</span><span><b>${P.gs}</b> GS</span><span><b>${P.w}-${P.l}</b> W-L</span><span><b>${esc(P.ip)}</b> IP</span>${P.sv?`<span><b>${P.sv}</b> SV</span>`:''}<span><b>${P.pitches}</b> pitches</span></div>
+  </section>
+  <section class="panel stack">
+    <div class="lrow"><span class="lbl">Season line</span><span class="hint">Synergy game data</span></div>
+    <div class="lab-tiles">${tile('ERA',f2(P.era))}${tile('FIP',f2(P.fip),P.fip_plus?'FIP+ '+P.fip_plus:'')}${tile('WHIP',f2(P.whip))}${tile('K/9',f1(P.k9))}${tile('BB/9',f1(P.bb9))}${tile('FB velo',f1(P.fb_velo),P.fb_max?'max '+f1(P.fb_max):'')}</div>
+    <div class="lab-tiles sm">${tile('K%',f1(P.k_pct))}${tile('BB%',f1(P.bb_pct))}${tile('K-BB%',f1(P.k_minus_bb))}${tile('Strike%',f1(P.strike_pct))}${tile('1st-pitch strike%',f1(P.fps_pct))}${tile('CSW%',f1(P.csw_pct))}${tile('Whiff%',f1(P.whiff_pct))}${tile('GB%',f1(P.gb_pct))}${tile('Opp AVG',f3(P.avg))}${tile('wOBA',f3(P.woba))}</div>
+  </section>
+  ${A.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Arsenal</span><span class="hint">Games, 2026</span></div>
+    <div class="lab-tbl"><table><thead><tr><th>Pitch</th><th>Use%</th><th>Velo</th><th>Max</th><th>Strike%</th><th>Whiff%</th><th>CSW%</th><th>GB%</th><th>AVG</th></tr></thead><tbody>
+    ${A.map(x=>{ const t=LAB_PITCH[x.pitch]||'OT'; return `<tr><td><i style="background:${P_COLOR[t]||'#888'}"></i>${esc(x.pitch)}</td><td>${f1(x.usage_pct)}</td><td>${x.velo?f1(x.velo):'–'}</td><td>${x.vmax?f1(x.vmax):'–'}</td><td>${f1(x.strike_pct)}</td><td>${f1(x.whiff_pct)}</td><td>${f1(x.csw_pct)}</td><td>${f1(x.gb_pct)}</td><td>${f3(x.avg)}</td></tr>`; }).join('')}
+    </tbody></table></div></section>`:''}
+  ${D.length?`<section class="panel stack"><div class="lrow"><span class="lbl">What to work on for 2027</span><span class="hint">Biggest payoff first</span></div>
+    <ol class="lab-dev">${D.map(x=>{ const lowGood=/free pass|walk|bb/i.test(x.target), max=Math.max(x.now,x.goal)*1.15||1;
+      return `<li><div class="lrow"><b>${esc(x.target)}</b><span class="lab-ng">${f1(x.now)} → <b>${f1(x.goal)}</b></span></div>
+        <div class="lab-bar"><i style="width:${Math.min(100,x.now/max*100).toFixed(1)}%"></i><em style="left:${Math.min(100,x.goal/max*100).toFixed(1)}%" title="Goal"></em></div>
+        <p class="hint">${esc(x.how)}${x.runs50?` · worth about ${f1(x.runs50)} runs over 50 innings`:''}${lowGood?' · lower is better':''}</p></li>`; }).join('')}</ol></section>`:''}
+  ${PR?`<section class="panel stack"><div class="lrow"><span class="lbl">2027 outlook</span><span class="hint">${esc(PR.next_year||'')} season · ${esc(PR.role||'')}</span></div>
+    <div class="lab-tiles wide">${tile('K% now → proj',`${f1(PR.k_now)} → ${f1(PR.k_proj)}`)}${tile('BB% now → proj',`${f1(PR.bb_now)} → ${f1(PR.bb_proj)}`)}${tile('FIP now → proj',`${f2(PR.fip_now)} → ${f2(PR.fip_proj)}`)}</div>
+    <p class="hint">Projection weights his 2026 numbers ${PR.weight_pct}% and the NAIA average for the rest.</p></section>`:''}
+  ${G.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Game log</span><span class="hint">${G.length} outings · fastball velo by outing</span></div>
+    ${labVeloSpark(G)}
+    <details class="lab-gl"><summary>See every outing</summary><div class="lab-tbl"><table><thead><tr><th>Date</th><th>Opponent</th><th>Pitches</th><th>BF</th><th>H</th><th>K</th><th>BB</th><th>Strike%</th><th>Whiff%</th><th>FB</th></tr></thead><tbody>
+      ${G.map(x=>`<tr><td>${md(x.date)}</td><td class="opp">${esc(x.opp)}</td><td>${x.pitches}</td><td>${x.pa}</td><td>${x.h}</td><td>${x.k}</td><td>${x.bb+(x.hbp||0)}</td><td>${f1(x.strike_pct)}</td><td>${f1(x.whiff_pct)}</td><td>${x.fb_velo?f1(x.fb_velo):'–'}</td></tr>`).join('')}
+    </tbody></table></div></details></section>`:''}
+  ${secs.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Scouting card</span><span class="hint">From his 2026 pitch data</span></div>
+    ${secs.map((s,i)=>`<details class="lab-sec" ${i<2?'open':''}><summary>${esc(s)}</summary><ul>${CARDS.filter(x=>x.section===s).map(x=>`<li><b>${esc(x.item)}</b><span>${esc(x.text)}</span></li>`).join('')}</ul></details>`).join('')}</section>`:''}
+  <p class="hint" style="text-align:center"><a href="${LAB_URL}" target="_blank" rel="noopener">Open the full Cleary Pitching Lab ›</a></p>`;
+}
+window.renderLab=function(){
+  const el=document.getElementById('labBody'); if(!el) return;
+  el.innerHTML=labHTML();
+  if(!LABX) labLoadAll().then(()=>{ if(!document.getElementById('tab-lab').hidden) el.innerHTML=labHTML(); });
+};
+document.addEventListener('click',e=>{ const m=e.target.closest('[data-sdmore]'); if(m){ const r=m.nextElementSibling; if(r){ r.hidden=false; r.style.display='contents'; } m.remove(); } });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-labpick]'); if(!b) return; labPick=b.dataset.labpick; renderLab(); });
+// a spot in the clubhouse too (returners and coaches; the tab rules decide who sees it)
+if(typeof CLUB_STOPS!=='undefined'&&!CLUB_STOPS.some(s=>s.k==='lab'))
+  CLUB_STOPS.push({k:'lab', x:40, y:62, px:13, py:80, p:['Pitching Lab','lab'], c:['Pitching Lab','lab']});
+
+// ---------------------------------------------------------------------
+// 2) A:C RATIO · actual vs planned
+// ---------------------------------------------------------------------
+function acActual(entries,end){
+  const k7=dayKeysBack(end,7), k28=dayKeysBack(end,28);
+  const t7=k7.reduce((s,k)=>s+(entries[k]?num(entries[k].t):0),0), t28=k28.reduce((s,k)=>s+(entries[k]?num(entries[k].t):0),0);
+  const n28=k28.filter(k=>entries[k]).length;
+  return {t7,chronic:t28/4,ratio:n28>=14&&t28>0?t7/(t28/4):null,n28};
+}
+function acPlanned(st,end){
+  const v=k=>{ const p=planFor(st,k); return p?(PLAN_T[p.intensity]||0):0; };
+  const t7=dayKeysBack(end,7).reduce((s,k)=>s+v(k),0), t28=dayKeysBack(end,28).reduce((s,k)=>s+v(k),0);
+  return {t7,chronic:t28/4,ratio:t28>0?t7/(t28/4):null};
+}
+window.acPlanned=acPlanned; window.acActual=acActual;
+function acChart(entries,st){
+  const N=42, ends=[...Array(N)].map((_,i)=>addDays(todayD,i-N+1));
+  const A=ends.map(e=>acActual(entries,e).ratio), P=ends.map(e=>acPlanned(st,e).ratio);
+  const W=760,H=240,pl=40,pr=10,pt=10,pb=30, top=2, iw=W-pl-pr, ih=H-pt-pb;
+  const x=i=>pl+i*iw/(N-1), y=v=>pt+ih-Math.min(v,top)/top*ih;
+  const band=(a,b,c)=>`<rect x="${pl}" width="${iw}" y="${y(b)}" height="${y(a)-y(b)}" fill="var(--${c})" opacity=".13"/>`;
+  let g=band(0.8,1.3,'lt')+band(1.3,1.5,'mo')+band(1.5,2,'hi');
+  [0,0.5,0.8,1,1.3,1.5,2].forEach(v=>{ g+=`<line class="grid" x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`; });
+  const line=(arr,cls)=>{ let d='', on=false; arr.forEach((v,i)=>{ if(v==null){ on=false; return; } d+=`${on?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`; on=true; }); return d?`<path class="${cls}" d="${d}"/>`:''; };
+  ends.forEach((k,i)=>{ if(i%7===6||i===0) g+=`<text x="${x(i).toFixed(1)}" y="${H-8}" text-anchor="${i===0?'start':i===N-1?'end':'middle'}">${md(ymd(k))}</text>`; });
+  const lastA=A[N-1], lastP=P[N-1];
+  return `<svg class="chart ac-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="A:C ratio, actual and planned, last 6 weeks">${g}${line(P,'ac-p')}${line(A,'ac-a')}
+    ${lastP!=null?`<circle cx="${x(N-1)}" cy="${y(lastP)}" r="4" class="ac-pd"/>`:''}${lastA!=null?`<circle cx="${x(N-1)}" cy="${y(lastA)}" r="4.5" class="ac-ad"/>`:''}</svg>`;
+}
+function acCardHTML(entries,st,opts){
+  opts=opts||{};
+  const a=acActual(entries,todayD), p=acPlanned(st,todayD), ra=ratioState(a.ratio), rp=ratioState(p.ratio);
+  const personal=st.program==='personal';
+  let gap='';
+  if(a.ratio!=null&&p.ratio!=null){ const d=a.ratio-p.ratio;
+    gap=Math.abs(d)<0.1?`<span class="ac-gap ok">Right on the plan</span>`:`<span class="ac-gap ${Math.abs(d)>=0.3?'warn':''}">${d>0?'Above':'Below'} the plan by ${Math.abs(d).toFixed(2)}</span>`; }
+  const big=(t,r,rs,sub,cls)=>`<div class="ac-side ${cls}"><span class="ac-k">${t}</span><b>${r==null?'—':r.toFixed(2)}</b><span class="chip ${rs.cls}">${rs.label}</span><small>${sub}</small></div>`;
+  return `<div class="lrow"><span class="lbl">A:C ratio · acute : chronic</span>${gap}</div>
+    <div class="ac-two">
+      ${big('Actual',a.ratio,ra,a.ratio==null?`Needs 14 logged days in 4 weeks (${a.n28} so far)`:`${a.t7} throws this week vs ${Math.round(a.chronic)} a week`,'act')}
+      ${big(personal?'Planned (own program)':'Planned',p.ratio,rp,p.ratio==null?'No plan in the last 4 weeks':`${p.t7} planned throws vs ${Math.round(p.chronic)} a week`,'pln')}
+    </div>
+    ${acChart(entries,st)}
+    <div class="ac-key"><span><i class="ka"></i>Actual (from ${opts.his?'his':'your'} logs)</span><span><i class="kp"></i>Planned (if the plan is thrown exactly)</span><span><i class="kz"></i>0.8–1.3 sweet spot</span></div>
+    <p class="hint">A:C = throws in the last 7 days ÷ the weekly average over the last 28 days. It compares short-term arm stress to what the arm is built up for. Over 1.3 is climbing, over 1.5 is a spike. Planned counts High 85, Moderate 60, Light 35 throws a day.</p>`;
+}
+window.acCardHTML=acCardHTML;
+// Log tab
+if(typeof renderPPSummary==='function'){
+  const _pp=renderPPSummary;
+  renderPPSummary=function(){ _pp.apply(this,arguments);
+    const k=document.querySelector('#ppKpis .kpi:last-child .k'); if(k&&/Workload ratio/.test(k.textContent)) k.textContent='A:C ratio · actual';
+    const el=document.getElementById('ppAC'); if(el) el.innerHTML=acCardHTML(LOG.entries,S,{his:VIEWING()}); };
+}
+// Coach's View: pitcher drawer + Workload cards
+if(typeof renderPitcher==='function'){
+  const _rp=renderPitcher;
+  renderPitcher=function(){ _rp.apply(this,arguments);
+    const a=C.athletes[dId], k=document.querySelector('#cvDrawerBody .mkpis'); if(!a||!k) return;
+    k.insertAdjacentHTML('afterend',`<section class="panel stack ac-card">${acCardHTML(a.logs||{},a,{his:true})}</section>`); };
+}
+if(typeof renderPitchers==='function'){
+  const _rps=renderPitchers;
+  renderPitchers=function(){ _rps.apply(this,arguments);
+    document.querySelectorAll('#cvBody .cards .pcard').forEach(card=>{ const b=card.querySelector('.nm[data-pid]'), a=b&&C.athletes[b.dataset.pid], g=card.querySelector('.gauge>div'); if(!a||!g||g.querySelector('.ac-pl')) return;
+      const p=acPlanned(a,todayD).ratio; g.insertAdjacentHTML('beforeend',`<div class="ac-pl">Planned A:C <b>${p==null?'—':p.toFixed(2)}</b></div>`); });
+  };
+}
+
+// ---------------------------------------------------------------------
+// 3) SAME DAY AS YOU (day board)
+// ---------------------------------------------------------------------
+// Each pitcher's app saves his planned day (intensity and type only) for the last 5 weeks and the next 3,
+// and coaches' apps do it for everyone they load. Teammates read it; the Monday recap uses it for planned A:C.
+let BOARD_OFF=false; const BOARD_KEY='cuBoard2';
+let BSIG={}; try{ BSIG=JSON.parse(localStorage.getItem(BOARD_KEY)||'{}')||{}; }catch(e){ BSIG={}; }
+function boardRows(st,uid,name){
+  const rows=[]; for(let i=-35;i<=21;i++){ const k=ymd(addDays(todayD,i)), p=planFor(st,k);
+    rows.push({user_id:uid,day:k,name:name||st.name||'',pid:pidOf(st)||null,intensity:p?p.intensity:null,kind:p?p.kind:null,label:p?label(p):null,program:st.program||null,team:'cu'}); }
+  return rows;
+}
+async function boardPublish(st,uid,name){
+  if(BOARD_OFF||!cloud()||!uid||!pidOf(st)) return;
+  const sig=BSIG[uid]||{}, rows=boardRows(st,uid,name).filter(r=>{ const s=[r.name,r.pid,r.intensity,r.kind,r.label,r.program].join('|'); if(sig[r.day]===s) return false; r._s=s; return true; });
+  if(!rows.length) return;
+  for(let i=0;i<rows.length;i+=400){
+    const part=rows.slice(i,i+400), body=part.map(({_s,...r})=>({...r,updated_at:new Date().toISOString()}));
+    const r=await sb.from('day_board').upsert(body,{onConflict:'user_id,day'});
+    if(r.error){ if(/day_board|relation|schema cache/i.test(r.error.message||'')) BOARD_OFF=true; return; }
+    part.forEach(x=>{ sig[x.day]=x._s; });
+  }
+  const keep=ymd(addDays(todayD,-40)); for(const d in sig) if(d<keep) delete sig[d];
+  BSIG[uid]=sig; try{ localStorage.setItem(BOARD_KEY,JSON.stringify(BSIG)); }catch(e){}
+}
+let _bT=null;
+function boardMine(){ clearTimeout(_bT); _bT=setTimeout(()=>{ if(cloud()&&!window.VIEW_AS&&!window.IS_COACH&&S.pid) boardPublish(S,ME.id,ME.full_name||S.name); },2500); }
+if(window.queueSync){ const _q=window.queueSync; window.queueSync=function(){ _q.apply(this,arguments); boardMine(); }; }
+function boardTeam(){ if(!cloud()||!window.IS_COACH) return;
+  staff().forEach(({id,a})=>{ if(String(id).startsWith('u-')&&!a.pre&&!a.ex) boardPublish(a,id.slice(2),a.name); }); }
+if(typeof loadTeam==='function'){ const _lt=loadTeam; loadTeam=async function(){ const r=await _lt.apply(this,arguments); setTimeout(boardTeam,1500); return r; }; }
+if(typeof coachChanged==='function'){ const _cc=coachChanged; coachChanged=function(id){ _cc.apply(this,arguments); const a=C.athletes[id]; if(a&&String(id).startsWith('u-')&&!a.pre) setTimeout(()=>{ planCaches.delete(a); boardPublish(a,id.slice(2),a.name); },1200); }; }
+// first load: wait for the account, then publish once
+(function wait(n){ if(cloud()&&window.IS_COACH!==undefined){ if(window.IS_COACH) setTimeout(boardTeam,4000); else boardMine(); return; } if(n<90) setTimeout(()=>wait(n+1),1000); })(0);
+
+const BOARD_CACHE={};
+function boardFor(day){
+  if(BOARD_CACHE[day]&&Date.now()-BOARD_CACHE[day].at<60000) return BOARD_CACHE[day].p;
+  const p=(async()=>{
+    if(isCoachUser()||!cloud()){   // coaches (and the preview copy) already have everyone's plan
+      return staff().filter(({a})=>!a.pre||!cloud()).map(({id,a})=>{ const pl=planFor(a,day); return {key:id,name:a.name,pid:a.pid||(String(id).startsWith('pre-')?String(id).slice(4):null),intensity:pl?pl.intensity:null,kind:pl?pl.kind:null,label:pl?label(pl):null,program:a.program||null}; });
+    }
+    if(BOARD_OFF) return null;
+    const r=await sb.from('day_board').select('user_id,name,pid,intensity,kind,label,program').eq('team','cu').eq('day',day);
+    if(r.error){ BOARD_OFF=true; return null; }
+    return (r.data||[]).filter(x=>x.user_id!==ME.id).map(x=>({key:x.user_id,...x}));
+  })();
+  BOARD_CACHE[day]={at:Date.now(),p}; return p;
+}
+const MOUND_K={pen:'a bullpen',sb:'a Marty’s Short Box',live:'a live'};
+function sameDayHTML(k,p,list){
+  const me=pidOf(S), people=(list||[]).filter(x=>x.pid&&x.pid!==me&&x.pid!=='test'&&x.program!=='personal'&&x.intensity);
+  const sameKind=MOUND_K[p.kind]?people.filter(x=>x.kind===p.kind):[];
+  const sameInt=people.filter(x=>x.intensity===p.intensity&&!sameKind.includes(x));
+  const chips=arr=>{ arr.sort((x,y)=>x.name.localeCompare(y.name)); const one=x=>`<span class="sd-chip"><i>${esc(initials(x.name))}</i>${esc(shortName(x.name))}</span>`;
+    return arr.length<=10?arr.map(one).join(''):arr.slice(0,8).map(one).join('')+`<button type="button" class="sd-more" data-sdmore>+${arr.length-8} more</button><span class="sd-rest" hidden>${arr.slice(8).map(one).join('')}</span>`; };
+  const lead=VIEWING()?'He':'You';
+  const word=p.intensity==='off'?'an off day':p.intensity==='none'?'a no-throw day':`a ${RX[p.intensity].label.replace(' intensity','').toLowerCase()} day`;
+  const day=k===TODAY?'today':DOWL[parse(k).getDay()];
+  if(!sameKind.length&&!sameInt.length) return `<div class="lrow"><span class="lbl">Same day as ${VIEWING()?'him':'you'}</span></div><p class="hint">No one else has ${word} ${day}.</p>`;
+  return `<div class="lrow"><span class="lbl">Same day as ${VIEWING()?'him':'you'}</span><span class="hint">${sameKind.length+sameInt.length} teammate${sameKind.length+sameInt.length===1?'':'s'}</span></div>
+    ${sameKind.length?`<p class="sd-l">Also throwing ${MOUND_K[p.kind]} ${day}:</p><div class="sd-chips">${chips(sameKind)}</div>`:''}
+    ${sameInt.length?`<p class="sd-l">${sameKind.length?'Also on':`${lead} and these guys are on`} ${word} ${day}:</p><div class="sd-chips">${chips(sameInt)}</div>`:''}`;
+}
+if(typeof renderDetail==='function'){
+  const _rd=renderDetail;
+  renderDetail=function(){ _rd.apply(this,arguments);
+    const k=selected, p=dayPlan(k), el=document.getElementById('detail'); if(!p||!el||isPersonal()) return;
+    const body=el.querySelector('.hero-body'); if(!body) return;
+    const box=document.createElement('div'); box.className='sameday'; box.dataset.k=k; box.innerHTML='<span class="lbl">Same day as you</span><p class="hint">Checking who else…</p>';
+    const why=body.querySelector('.daywhy'); if(why) why.insertAdjacentElement('afterend',box); else body.prepend(box);
+    boardFor(k).then(list=>{ if(!document.body.contains(box)||selected!==k) return; if(list==null){ box.remove(); return; } box.innerHTML=sameDayHTML(k,p,list); });
+  };
+}
+
+// ---------------------------------------------------------------------
+// 4) MONDAY RECAP (coaches)
+// ---------------------------------------------------------------------
+let RECAPS=null, RECAP_P=null, RECAP_I=0, RECAP_PREVIEW=null, COACHES=null;
+function recapLoad(force){
+  if(RECAP_P&&!force) return RECAP_P;
+  RECAP_P=(async()=>{
+    if(!cloud()){ RECAPS=[]; return RECAPS; }
+    const r=await sb.from('weekly_recaps').select('week_start,data,created_at').eq('team','cu').order('week_start',{ascending:false}).limit(12);
+    RECAPS=r.error?[]:(r.data||[]).map(x=>x.data); return RECAPS;
+  })();
+  return RECAP_P;
+}
+async function recapPreview(){
+  const core=await import('./push/recap_core.mjs');
+  const days=dayKeysBack(todayD,35);
+  const players=staff().filter(({a})=>(a.pid||'')!=='test'&&(cloud()?!a.pre&&!a.ex:true)).map(({id,a})=>{
+    const plan={}; days.forEach(k=>{ const p=planFor(a,k); if(p) plan[k]={intensity:p.intensity,kind:p.kind,label:label(p)}; });
+    return {id,name:a.name,logs:a.logs||{},plan,program:a.program||null}; });
+  const r=core.buildRecap(players,ymd(addDays(todayD,1)),rules()); r.preview=true; return r;
+}
+const SEV_T={hi:'Red flag',mo:'Watch',ok:'All good'};
+const acTxt=v=>v==null?'—':(+v).toFixed(2);
+const acCls=v=>ratioState(v).cls;
+function recapBody(R){
+  const T=R.team, red=R.rows.filter(r=>r.sev==='hi'), watch=R.rows.filter(r=>r.sev==='mo'), ok=R.rows.filter(r=>r.sev==='ok');
+  const row=r=>`<article class="rc-p ${r.sev}"><div class="lrow"><button type="button" class="linkbtn rc-n" data-rcopen="${esc(r.id)}">${esc(r.name)}</button><span class="chip ${r.sev==='hi'?'hi':'mo'}">${SEV_T[r.sev]}</span></div>
+      <div class="rc-s"><span>Logged <b>${r.loggedDue}/${r.due}</b></span><span>A:C <b class="t-${acCls(r.actual)}">${acTxt(r.actual)}</b> actual · <b>${acTxt(r.planned)}</b> planned</span><span>${r.throws} throws${r.pitches?` · ${r.pitches} pitches`:''}</span>${r.arm!=null?`<span>Arm ${r.arm}</span>`:''}</div>
+      <ul class="rc-f">${r.flags.map(f=>`<li class="${f.sev}">${esc(f.t)}</li>`).join('')}</ul>
+      ${r.recs.length?`<div class="rc-r"><b>Recommended</b><ul>${r.recs.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}</article>`;
+  return `<div class="rc">
+    <p class="ws-eye">${R.preview?'Preview · last 7 days so far':'Monday recap'}</p>
+    <h3>Week of ${md(R.week_start)} – ${md(R.week_end)}</h3>
+    ${R.preview?'<p class="hint">This is what Monday’s recap would say right now. The real one comes out Monday at 8:00 AM.</p>':`<p class="hint">Made ${new Date(R.made).toLocaleString([], {weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}.</p>`}
+    <div class="rc-tiles"><div><b>${T.logged5}<small>/${T.n}</small></b><span>logged 5+ days</span></div><div><b>${T.logPct}%</b><span>of throwing days logged</span></div><div class="${T.red?'bad':''}"><b>${T.red}</b><span>red flags</span></div><div class="${T.watch?'warn':''}"><b>${T.watch}</b><span>to watch</span></div><div><b>${acTxt(T.avgActual)}<small> / ${acTxt(T.avgPlanned)}</small></b><span>staff A:C actual / planned</span></div></div>
+    ${R.teamRecs.length?`<div class="rc-r team"><b>For the staff</b><ul>${R.teamRecs.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
+    ${red.length?`<h4>Red flags · ${red.length}</h4>${red.map(row).join('')}`:'<p class="rc-ok">✓ No red flags last week.</p>'}
+    ${watch.length?`<h4>To watch · ${watch.length}</h4>${watch.map(row).join('')}`:''}
+    <h4>Who logged</h4>
+    <div class="lab-tbl rc-t"><table><thead><tr><th>Pitcher</th><th>Logged</th><th>Throws</th><th>Pitches</th><th>Arm</th><th>A:C actual</th><th>A:C planned</th></tr></thead><tbody>
+      ${R.rows.slice().sort((x,y)=>x.name.localeCompare(y.name)).map(r=>`<tr class="${r.sev}"><td><i class="sdot2 ${r.sev}"></i>${esc(r.name)}</td><td>${r.loggedDue}/${r.due}</td><td>${r.throws}</td><td>${r.pitches||''}</td><td>${r.arm??'—'}</td><td class="t-${acCls(r.actual)}">${acTxt(r.actual)}</td><td>${acTxt(r.planned)}</td></tr>`).join('')}
+    </tbody></table></div>
+    ${ok.length?`<p class="hint">All good: ${ok.map(r=>esc(shortName(r.name))).join(', ')}.</p>`:''}
+  </div>`;
+}
+async function coachList(){
+  if(COACHES) return COACHES;
+  if(!cloud()){ COACHES=[{id:'me',full_name:'Keegan Beckstrom'},{id:'m',full_name:'Marty'}]; return COACHES; }
+  const r=await sb.from('profiles').select('id,full_name,role').eq('role','coach').order('full_name');
+  COACHES=r.error?[]:(r.data||[]); return COACHES;
+}
+const DEF_TO=/\b(keegan|beckstrom|beck|marty|martin)\b/i;
+function recapTo(list){ return Array.isArray(TEAM_SET.recap_to)?list.filter(c=>TEAM_SET.recap_to.includes(c.id)):(list.filter(c=>DEF_TO.test(c.full_name||'')).length?list.filter(c=>DEF_TO.test(c.full_name||'')):list); }
+async function recapWhoHTML(){
+  const list=await coachList(), to=recapTo(list).map(c=>c.id);
+  return `<div class="rc-who"><h4>Who gets the Monday notification</h4>
+    <div class="rc-whol">${list.map(c=>`<label><input type="checkbox" data-rcto="${esc(c.id)}" ${to.includes(c.id)?'checked':''}><span>${esc(c.full_name||'Coach')}</span></label>`).join('')||'<p class="hint">No coach accounts found.</p>'}</div>
+    <p class="hint">It goes to each picked coach's phone every Monday at 8:00 AM. Notifications have to be on for this app on that phone (iPhone: open it from the Home Screen once and allow them).</p></div>`;
+}
+async function openRecap(i){
+  showSheet('<div class="rc"><p class="hint">Loading the recap…</p></div>','Weekly recap');
+  await recapLoad();
+  let R; if(i==='preview'||!RECAPS.length){ try{ R=RECAP_PREVIEW=await recapPreview(); }catch(e){ document.getElementById('sheetBody').innerHTML='<div class="rc"><p class="hint">Could not build the preview.</p></div>'; return; } }
+  else { RECAP_I=Math.max(0,Math.min(RECAPS.length-1,i||0)); R=RECAPS[RECAP_I]; }
+  const nav=RECAPS.length?`<div class="rc-nav"><select id="rcWeek" aria-label="Pick a week">${RECAPS.map((x,j)=>`<option value="${j}" ${!R.preview&&j===RECAP_I?'selected':''}>Week of ${md(x.week_start)}</option>`).join('')}<option value="preview" ${R.preview?'selected':''}>Preview: last 7 days so far</option></select></div>`:'';
+  document.getElementById('sheetBody').innerHTML=nav+recapBody(R)+(coachSelf()?await recapWhoHTML():'');
+}
+window.openRecap=openRecap;
+document.addEventListener('change',async e=>{
+  if(e.target.id==='rcWeek'){ const v=e.target.value; openRecap(v==='preview'?'preview':+v); return; }
+  const c=e.target.closest('[data-rcto]'); if(!c) return;
+  const list=await coachList(); const cur=new Set(recapTo(list).map(x=>x.id)); c.checked?cur.add(c.dataset.rcto):cur.delete(c.dataset.rcto);
+  TEAM_SET.recap_to=[...cur]; const r=await saveTeamSet(); toast(r.ok?'Saved: who gets the Monday recap':'Could not save. Try again.'); if(document.getElementById('tab-home')&&!document.getElementById('tab-home').hidden) renderHome();
+});
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-rcopen]'); if(o){ const id=o.dataset.rcopen; if(C.athletes[id]){ closeSheet(); location.hash='coach-view'; setTimeout(()=>openPitcher(id),60); } else toast('Open Coach’s View to see him.'); return; }
+  const b=e.target.closest('[data-recap]'); if(b){ openRecap(b.dataset.recap==='preview'?'preview':+b.dataset.recap); }
+});
+function recapCardHTML(){
+  const R=RECAPS&&RECAPS[0];
+  const nextMon=(()=>{ let d=new Date(todayD); do{ d=addDays(d,1); }while(d.getDay()!==1); return d; })();
+  if(!R) return `<section class="panel rc-card"><div class="lrow"><span class="lbl">📋 Monday recap</span><span class="hint">Every Monday · 8:00 AM</span></div>
+    <p class="hint" style="margin:6px 0 10px">Who logged, everyone's A:C (actual and planned), red flags and recommended changes, sent to your phone. The first one comes out Monday ${nextMon.getMonth()+1}/${nextMon.getDate()}.</p>
+    <div class="row"><button type="button" class="btn sm" data-recap="preview">Preview it now</button><span class="hint" id="rcToLine"></span></div></section>`;
+  const T=R.team, red=R.rows.filter(r=>r.sev==='hi');
+  return `<section class="panel rc-card"><div class="lrow"><span class="lbl">📋 Monday recap · week of ${md(R.week_start)}</span><span class="hint">Next one Monday ${nextMon.getMonth()+1}/${nextMon.getDate()} · 8:00 AM</span></div>
+    <div class="rc-mini"><span><b>${T.logged5}/${T.n}</b> logged 5+ days</span><span class="${T.red?'bad':''}"><b>${T.red}</b> red flags</span><span class="${T.watch?'warn':''}"><b>${T.watch}</b> to watch</span><span>Staff A:C <b>${acTxt(T.avgActual)}</b> / ${acTxt(T.avgPlanned)} planned</span></div>
+    ${red.length?`<p class="rc-names">${red.slice(0,4).map(r=>`<b>${esc(shortName(r.name))}</b> ${esc(r.flags[0].t)}`).join(' · ')}${red.length>4?` · +${red.length-4} more`:''}</p>`:''}
+    <div class="row"><button type="button" class="btn sm" data-recap="0">Open full recap</button><button type="button" class="btn ghost sm" data-recap="preview">This week so far</button><span class="hint" id="rcToLine"></span></div></section>`;
+}
+if(typeof renderHome==='function'){
+  const _rh=renderHome;
+  renderHome=function(){ _rh.apply(this,arguments);
+    if(!(showCoachHome()&&!VIEWING())) return;
+    const el=document.getElementById('homeBody'); if(!el||document.getElementById('tab-home').hidden) return;
+    const put=()=>{ const old=el.querySelector('.rc-card'); if(old) old.remove(); const w=el.querySelector('.welcome');
+      if(w) w.insertAdjacentHTML('afterend',recapCardHTML()); else el.insertAdjacentHTML('afterbegin',recapCardHTML());
+      coachList().then(l=>{ const t=document.getElementById('rcToLine'); if(t){ const to=recapTo(l); t.textContent=to.length?'Goes to '+to.map(c=>cvName(c.full_name)).join(' & '):'No coach picked'; } }); };
+    put(); if(!RECAPS) recapLoad().then(()=>{ if(!document.getElementById('tab-home').hidden) put(); });
+  };
+}
+// opening the notification: index Cleary.html#recap
+function recapFromHash(){
+  if(location.hash!=='#recap') return;
+  history.replaceState(null,'',location.pathname+location.search+'#home');
+  let n=0; (function go(){ const ready=isCoachUser()&&(!window.CLOUD_MODE||cloud()); if(ready){ showTab(); recapLoad(true).then(()=>openRecap(0)); return; } if(++n<60) setTimeout(go,500); })();
+}
+window.addEventListener('hashchange',recapFromHash); recapFromHash();
+
+// ---------------------------------------------------------------------
+// styles
+// ---------------------------------------------------------------------
+const css=document.createElement('style');
+css.textContent=`
+#labBody{display:flex;flex-direction:column;gap:16px}
+.lab-pick{display:flex;gap:6px;flex-wrap:wrap}
+.lab-pick button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-weight:600;cursor:pointer}
+.lab-pick button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#04181A}
+.lab-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;background:linear-gradient(135deg,color-mix(in srgb,#002B5C 70%,var(--surface)),var(--surface) 70%),var(--surface)}
+.lab-hero h2{font:700 34px/1 var(--display);margin:2px 0 4px;text-transform:uppercase;letter-spacing:.5px}
+.lab-line{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.lab-line b{color:var(--ink);font:700 22px/1 var(--display);margin-right:3px}
+.lab-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.lab-tiles.sm{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.lab-tiles.wide{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.lab-t{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;background:color-mix(in srgb,var(--surface) 80%,var(--bg))}
+.lab-t span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.lab-t b{font:700 26px/1.05 var(--display)} .lab-tiles.sm .lab-t b{font-size:21px}
+.lab-t small{font-size:12px;color:var(--muted)}
+.lab-tbl{overflow-x:auto}
+.lab-tbl table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.lab-tbl th{color:var(--muted);font-weight:600;text-align:right;padding:5px 7px;white-space:nowrap}
+.lab-tbl td{text-align:right;padding:7px;border-top:1px solid var(--line);white-space:nowrap}
+.lab-tbl th:first-child,.lab-tbl td:first-child,.lab-tbl td.opp,.lab-tbl th:nth-child(2):not(:only-child){text-align:left}
+.lab-tbl td i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.lab-dev{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:12px}
+.lab-dev li::marker{font-weight:700;color:var(--accent)}
+.lab-ng{font-variant-numeric:tabular-nums;color:var(--muted)} .lab-ng b{color:var(--ink)}
+.lab-bar{position:relative;height:8px;border-radius:99px;background:var(--line);margin:6px 0 4px}
+.lab-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--accent)}
+.lab-bar em{position:absolute;top:-4px;width:3px;height:16px;border-radius:2px;background:var(--ink);transform:translateX(-1px)}
+.lab-dev p{margin:0}
+.lab-spark{width:100%;height:auto}
+.lab-gl summary,.lab-sec summary{cursor:pointer;font-weight:700;padding:6px 0}
+.lab-sec{border-top:1px solid var(--line)} .lab-sec:first-of-type{border-top:0}
+.lab-sec ul{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.lab-sec li{display:grid;grid-template-columns:minmax(120px,34%) 1fr;gap:10px;font-size:14px}
+.lab-sec li span{color:var(--muted)}
+@media (max-width:560px){ .lab-sec li{grid-template-columns:1fr;gap:0} .lab-hero h2{font-size:28px} }
+
+#ppAC,.ac-card{display:flex;flex-direction:column;gap:10px}
+.ac-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ac-side{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.ac-side.act{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.ac-k{font-size:12px;text-transform:uppercase;letter-spacing:.5px;font-weight:700;color:var(--muted)}
+.ac-side b{font:700 40px/1 var(--display)}
+.ac-side small{color:var(--muted);font-size:12.5px;line-height:1.3}
+.ac-gap{font-size:13px;font-weight:700;color:var(--muted)} .ac-gap.ok{color:var(--lt-t)} .ac-gap.warn{color:var(--mo-t)}
+.ac-chart{width:100%;height:auto}
+.ac-chart text{font-size:19px;fill:var(--muted)}
+.sd-more{border:0;background:none;color:var(--accent);font-weight:700;cursor:pointer;padding:3px 6px}
+.ac-chart .ac-a{fill:none;stroke:var(--accent);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.ac-chart .ac-p{fill:none;stroke:var(--muted);stroke-width:2.2;stroke-dasharray:6 5;stroke-linejoin:round}
+.ac-chart .ac-ad{fill:var(--accent)} .ac-chart .ac-pd{fill:var(--muted)}
+.ac-key{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.ac-key i{display:inline-block;width:18px;height:0;border-top:3px solid var(--accent);vertical-align:middle;margin-right:6px}
+.ac-key i.kp{border-top:2px dashed var(--muted)} .ac-key i.kz{height:10px;border:0;background:color-mix(in srgb,var(--lt) 35%,transparent);border-radius:2px}
+.ac-pl{font-size:12.5px;color:var(--muted);margin-top:2px} .ac-pl b{color:var(--ink)}
+@media (max-width:420px){ .ac-side b{font-size:32px} }
+
+.sameday{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.sameday p{margin:0}
+.sd-l{font-size:13.5px;font-weight:600}
+.sd-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sd-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);font-size:13px;font-weight:600}
+.sd-chip i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 10.5px/1 var(--body);font-style:normal;background:var(--accent);color:#04181A}
+
+.rc-card .rc-mini{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 6px;font-size:14px;color:var(--muted)}
+.rc-card .rc-mini b{color:var(--ink);font:700 20px/1 var(--display);margin-right:2px}
+.rc-card .rc-mini .bad b{color:var(--hi-t)} .rc-card .rc-mini .warn b{color:var(--mo-t)}
+.rc-names{margin:0 0 10px;font-size:13.5px;color:var(--muted)} .rc-names b{color:var(--hi-t)}
+.rc{display:flex;flex-direction:column;gap:10px}
+.rc h3{font:700 28px/1.05 var(--display);margin:0;text-transform:uppercase}
+.rc h4{margin:12px 0 0;font:700 18px/1.1 var(--display);text-transform:uppercase;letter-spacing:.4px}
+.rc p{margin:0}
+.rc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.rc-tiles>div{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.rc-tiles b{font:700 26px/1 var(--display)} .rc-tiles small{font-size:14px;color:var(--muted)} .rc-tiles span{font-size:12px;color:var(--muted)}
+.rc-tiles .bad b{color:var(--hi-t)} .rc-tiles .warn b{color:var(--mo-t)}
+.rc-p{border:1px solid var(--line);border-left:4px solid var(--mo);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.rc-p.hi{border-left-color:var(--hi)}
+.rc-n{font-weight:700;font-size:16px}
+.rc-s{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)} .rc-s b{color:var(--ink)}
+.rc-f{margin:0;padding-left:18px;font-size:14px} .rc-f li.hi{color:var(--hi-t)} .rc-f li.mo{color:var(--mo-t)}
+.rc-r{background:color-mix(in srgb,var(--accent) 9%,transparent);border-radius:10px;padding:8px 10px;font-size:13.5px}
+.rc-r ul{margin:4px 0 0;padding-left:18px}
+.rc-ok{color:var(--lt-t);font-weight:700}
+.t-hi{color:var(--hi-t)!important} .t-mo{color:var(--mo-t)!important}
+.sdot2{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--lt)} .sdot2.hi{background:var(--hi)} .sdot2.mo{background:var(--mo)}
+.rc-nav select{width:auto}
+.rc-who{border-top:1px solid var(--line);margin-top:14px;padding-top:4px;display:flex;flex-direction:column;gap:8px}
+.rc-whol{display:flex;flex-wrap:wrap;gap:8px}
+.rc-whol label{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+@media (max-width:760px){ .tabs a[data-tab="lab"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3'/%3E%3Cpath d='M7.5 15h9'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3'/%3E%3Cpath d='M7.5 15h9'/%3E%3C/svg%3E")} }
+`;
+document.head.appendChild(css);
+try{ if(location.hash==='#lab') showTab(); }catch(e){}
+try{ render(); }catch(e){}
 })();
 </script>
 </body>
