@@ -1,4 +1,6 @@
-// Monday 8 AM weekly recap for the Cleary coaches.
+// Monday 8 AM weekly recap for the coaches.
+//   TEAM=cu  (default) Cleary: coaches picked in the Cleary app (default Keegan and Marty)
+//   TEAM=wln Walled Lake Northern: coaches picked in the WLN app (default Keegan)
 // Reads every pitcher's logs + the day board, writes the recap to weekly_recaps (the app shows it),
 // and sends a phone notification to the coaches picked in the app (default: Keegan and Marty).
 import webpush from 'web-push';
@@ -8,7 +10,11 @@ const SUPABASE_SERVICE_KEY = (process.env.SUPABASE_SERVICE_KEY || '').trim();
 const { VAPID_PRIVATE, FORCE = '' } = process.env;
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 const VAPID_PUBLIC = 'BEuAvnEHuSsSpq3n1m63YwofWfNv_S--aQ57pMRvNRH__56iUYRPzqLIic5uJUt9gsA-_CN_FjLnz1lR2PAf51c';
-const PAGE = 'index%20Cleary.html';
+const TEAM = (process.env.TEAM || 'cu').trim() === 'wln' ? 'wln' : 'cu';
+const T = TEAM === 'wln'
+  ? { page: 'index%20WLN.html', settings: 'wln', def: /\b(keegan|beckstrom|beck)\b/i, kinds: { sb: 'short box' } }
+  : { page: 'index%20Cleary.html', settings: 'main', def: /\b(keegan|beckstrom|beck|marty|martin)\b/i, kinds: null };
+const PAGE = T.page;
 if (!SUPABASE_SERVICE_KEY || !VAPID_PRIVATE) { console.log('Secrets not set yet, nothing sent.'); process.exit(0); }
 
 // Supabase (pg_cron) starts this at 7:59 AM Michigan every Monday (push/recap.sql). Anything else is skipped unless forced.
@@ -27,35 +33,35 @@ const get = async (path, what) => {
 
 const weekStart = addDays(today, -7);
 if (!FORCE) {
-  const had = await get(`weekly_recaps?select=week_start&week_start=eq.${weekStart}&team=eq.cu`, 'weekly_recaps');
+  const had = await get(`weekly_recaps?select=week_start&week_start=eq.${weekStart}&team=eq.${TEAM}`, 'weekly_recaps');
   if (had.length) { console.log(`Recap for the week of ${weekStart} already went out. Nothing sent.`); process.exit(0); }
 }
 
 const profiles = await get('profiles?select=id,full_name,role,team', 'profiles');
 const pdata = await get('player_data?select=user_id,settings,logs', 'player_data');
 const since = addDays(today, -40);
-const board = await get(`day_board?select=user_id,day,intensity,kind,label&team=eq.cu&day=gte.${since}&limit=20000`, 'day_board');
-const ts = await get('team_settings?id=eq.main&select=data', 'team_settings');
+const board = await get(`day_board?select=user_id,day,intensity,kind,label&team=eq.${TEAM}&day=gte.${since}&limit=20000`, 'day_board');
+const ts = await get('team_settings?id=eq.${T.settings}&select=data', 'team_settings');
 const TS = (ts[0] && ts[0].data) || {};
 
 const byUser = Object.fromEntries(pdata.map(r => [r.user_id, r]));
 const plans = {}; board.forEach(b => { (plans[b.user_id] = plans[b.user_id] || {})[b.day] = b; });
-const coaches = profiles.filter(x => x.role === 'coach' && (x.team === 'cu' || x.team === 'all'));
-const players = profiles.filter(x => x.role !== 'coach' && (x.team || 'cu') === 'cu').map(x => {
+const coaches = profiles.filter(x => x.role === 'coach' && (x.team === TEAM || x.team === 'all'));
+const players = profiles.filter(x => x.role !== 'coach' && (x.team || 'cu') === TEAM).map(x => {
   const d = byUser[x.id] || {}, st = d.settings || {};
-  if (!st.pid || st.pid === 'test') return null;   // no profile picked yet, or the test profile
+  if (TEAM === 'cu' ? (!st.pid || st.pid === 'test') : st.pid === 'test') return null;   // Cleary: no profile picked yet, or the test profile
   return { id: x.id, name: x.full_name || st.name || 'Pitcher', logs: d.logs || {}, plan: plans[x.id] || {}, program: st.program || null };
 }).filter(Boolean);
 // alert rules: whatever Keegan set in Coach's View (falls back to the app's defaults)
 const ruleSrc = coaches.map(c => byUser[c.id] && byUser[c.id].settings && byUser[c.id].settings.alertRules).find(Boolean);
 
-const recap = buildRecap(players, today, ruleSrc);
-const ins = await fetch(`${SUPABASE_URL}/rest/v1/weekly_recaps?on_conflict=week_start,team`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ week_start: recap.week_start, team: 'cu', data: recap }) });
+const recap = buildRecap(players, today, ruleSrc, T.kinds);
+const ins = await fetch(`${SUPABASE_URL}/rest/v1/weekly_recaps?on_conflict=week_start,team`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ week_start: recap.week_start, team: TEAM, data: recap }) });
 if (!ins.ok) { console.error('Could not save the recap:', ins.status, await ins.text()); process.exit(1); }
 console.log(`Recap saved: ${players.length} pitchers, ${recap.team.red} red, ${recap.team.watch} to watch.`);
 
 // who gets it: the coaches picked in the app; until then Keegan and Marty (by name), else every coach
-const DEF = /\b(keegan|beckstrom|beck|marty|martin)\b/i;
+const DEF = T.def;
 let to = Array.isArray(TS.recap_to) ? coaches.filter(c => TS.recap_to.includes(c.id)) : coaches.filter(c => DEF.test(c.full_name || ''));
 if (!Array.isArray(TS.recap_to) && !to.length) to = coaches;
 if (!to.length) { console.log('No coaches picked for the recap. Saved it, sent nothing.'); process.exit(0); }

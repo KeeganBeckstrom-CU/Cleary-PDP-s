@@ -26,3 +26,11 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           FORCE: ${{ github.event.inputs.force == 'true' && '1' || '' }}
+      # WLN shares this database (team 'wln'), so its recap goes out from here too
+      - run: node recap.mjs
+        if: always()
+        env:
+          TEAM: wln
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          FORCE: ${{ github.event.inputs.force == 'true' && '1' || '' }}
