@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261204180000';
+window.APP_BUILD='20261204213000';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -9342,21 +9342,72 @@ const labPidNow=()=>coachSelf()?labPick:pidOf(S);
 window.labTabOk=()=>coachSelf()||LAB_IDS.includes(pidOf(S));
 function labLoadAll(){
   if(LABX_P) return LABX_P;
-  const files=['staff_pitchers','staff_arsenal','staff_games','adv_dev','adv_projection','adv_cards'];
+  const files=['staff_pitchers','staff_arsenal','staff_games','adv_dev','adv_projection','adv_cards','staff_compare','adv_runvalue','adv_months'];
   LABX_P=Promise.all(files.map(n=>fetch(LAB_DATA+n+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[])))
-    .then(([p,a,g,d,pr,c])=>{ LABX={p,a,g,d,pr,c,err:!p.length}; return LABX; });
+    .then(([p,a,g,d,pr,k,c,rv,mo])=>{ LABX={p,a,g,d,pr,k,c,rv,mo,err:!p.length}; return LABX; });
   return LABX_P;
 }
 const f1=v=>v==null||v===''?'–':(+v).toFixed(1), f2=v=>v==null?'–':(+v).toFixed(2), f3=v=>v==null?'–':(+v).toFixed(3).replace(/^0/,'');
 function labVeloSpark(games){
-  const pts=games.filter(g=>g.fb_velo).map(g=>({k:g.date,v:+g.fb_velo,o:g.opp}));
+  const pts=games.filter(g=>g.fb_velo).map(g=>({k:g.date,v:+g.fb_velo,o:g.opp,n:g.pitches}));
   if(pts.length<2) return '';
   const W=820,H=170,pl=34,pr=12,pt=12,pb=24, lo=Math.floor(Math.min(...pts.map(p=>p.v))-1), hi=Math.ceil(Math.max(...pts.map(p=>p.v))+1);
   const x=i=>pl+i*(W-pl-pr)/(pts.length-1), y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
   let g=''; for(let v=lo;v<=hi;v+=Math.max(1,Math.round((hi-lo)/3))) g+=`<line class="grid" x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
   const path=pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
-  pts.forEach((p,i)=>{ g+=`<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.5" fill="var(--accent)"><title>${md(p.k)} vs ${esc(p.o)}: ${p.v} mph</title></circle>`; if(i===0||i===pts.length-1) g+=`<text x="${x(i).toFixed(1)}" y="${H-6}" text-anchor="${i?'end':'start'}">${md(p.k)}</text>`; });
+  pts.forEach((p,i)=>{ g+=`<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${Math.max(3,Math.min(9,Math.sqrt(p.n||1)))}" fill="var(--accent)" opacity=".9"><title>${md(p.k)} vs ${esc(p.o)}: ${p.v} mph · ${p.n} pitches</title></circle>`; if(i===0||i===pts.length-1) g+=`<text x="${x(i).toFixed(1)}" y="${H-6}" text-anchor="${i?'end':'start'}">${md(p.k)}</text>`; });
   return `<svg class="chart lab-spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Fastball velo by outing">${g}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+}
+// ---- how much data a stat needs before it means something (stabilization points, Baseball Prospectus; "rough" = rough guide) ----
+const STAB={
+  k:{n:70,u:'batters'}, bb:{n:170,u:'batters'}, fp:{n:170,u:'batters'}, kbb:{n:170,u:'batters'}, hbp:{n:640,u:'batters'},
+  gb:{n:70,u:'balls in play'}, ld:{n:650,u:'balls in play'}, babip:{n:2000,u:'balls in play'},
+  whiff:{n:400,u:'pitches'}, csw:{n:400,u:'pitches'}, strike:{n:400,u:'pitches',rough:1}, zone:{n:400,u:'pitches'},
+  fps:{n:170,u:'batters',rough:1}, putaway:{n:150,u:'two-strike pitches',rough:1},
+  avg:{n:630,u:'batters'}, obp:{n:540,u:'batters'}, woba:{n:540,u:'batters',rough:1},
+  fip:{n:170,u:'batters',rough:1}, era:{n:640,u:'batters',rough:1}, velo:{n:50,u:'fastballs',rough:1}, pitch:{n:150,u:'pitches',rough:1}, split:{n:70,u:'batters'}
+};
+function rel(key,sample){
+  const s=STAB[key], pct=s&&sample?sample/s.n*100:0;
+  const v=pct>=100?{k:'trust',t:'Trust it'}:pct>=50?{k:'mid',t:'Getting there'}:{k:'noise',t:'Mostly noise'};
+  return {...v,pct:Math.min(100,pct),sample:sample||0,need:s?s.n:0,unit:s?s.u:'',rough:s&&s.rough};
+}
+const relMeter=r=>`<span class="lx-m ${r.k}" title="${r.sample} of the ~${r.need} ${r.unit} this stat needs${r.rough?' (rough guide)':''}"><i style="width:${r.pct.toFixed(0)}%"></i></span>`;
+const relTag=r=>`<span class="lx-t ${r.k}">${r.t}</span>`;
+const NAIA={k_pct:17.7,bb_pct:11.8,hbp_pct:3.9,k_minus_bb:5.9,babip:.342,era:6.65,fip:6.65};
+// staff average, weighted by batters (or pitches)
+function staffAvg(key,w){ const P=LABX.p.filter(x=>x[key]!=null&&x[w]); const n=P.reduce((s,x)=>s+x[w],0); return n?P.reduce((s,x)=>s+x[key]*x[w],0)/n:null; }
+function staffRank(P,key,hi){ const all=LABX.p.filter(x=>x[key]!=null&&(x.pa||0)>=40); const s=all.slice().sort((a,b)=>hi?b[key]-a[key]:a[key]-b[key]); const i=s.findIndex(x=>x.pitcher===P.pitcher); return i<0?null:{r:i+1,of:s.length}; }
+const ord=n=>n+(['th','st','nd','rd'][((n%100)-20)%10]||['th','st','nd','rd'][n%100]||'th');
+function grade(plus){ if(plus==null) return {g:'–',c:'of'}; return plus>=160?{g:'A+',c:'a'}:plus>=140?{g:'A',c:'a'}:plus>=125?{g:'B+',c:'b'}:plus>=110?{g:'B',c:'b'}:plus>=100?{g:'C+',c:'c'}:plus>=90?{g:'C',c:'c'}:plus>=75?{g:'D',c:'d'}:{g:'F',c:'f'}; }
+const TIER={trust:'Proven',mid:'Trending',noise:'Early read'};
+function labBadges(P,X,A,RV){
+  const B=[], add=(ok,o)=>{ if(ok) B.push(o); };
+  const pa=P.pa||0, bip=P.bip||0, pit=P.pitches||0, two=P.two_strike||0;
+  const rk=(k,hi)=>{ const r=staffRank(P,k,hi); return r?`${ord(r.r)} of ${r.of} on the 2026 staff`:''; };
+  add(P.k_pct>=24,{ic:'🔥',t:'Strikeout Artist',v:`${f1(P.k_pct)}% K`,why:`NAIA average is ${NAIA.k_pct}%. ${rk('k_pct',1)}.`,r:rel('k',pa)});
+  add(P.k_pct>=20&&P.k_pct<24,{ic:'⚡',t:'Punchout Stuff',v:`${f1(P.k_pct)}% K`,why:`Above the ${NAIA.k_pct}% NAIA average. ${rk('k_pct',1)}.`,r:rel('k',pa)});
+  add(P.whiff_pct>=23&&P.whiff_pct<27,{ic:'💨',t:'Bat Misser',v:`${f1(P.whiff_pct)}% whiff`,why:`${rk('whiff_pct',1)}.`,r:rel('whiff',pit)});
+  add(X.o_swing_pct!=null&&X.o_swing_pct>=21,{ic:'🎣',t:'Chase Getter',v:`${f1(X.o_swing_pct)}% chase`,why:'Gets hitters to swing at pitches off the plate.',r:rel('whiff',pit)});
+  add(X.z_contact_pct!=null&&X.z_contact_pct<=82,{ic:'🧲',t:'Hard to Square Up',v:`${f1(X.z_contact_pct)}% zone contact`,why:'Misses bats even in the strike zone.',r:rel('whiff',pit)});
+  add(P.era!=null&&P.fip!=null&&P.era-P.fip>=0.75,{ic:'🍀',t:'Due for Better Luck',v:`ERA ${f2(P.era)} · FIP ${f2(P.fip)}`,why:'Pitched better than his ERA. Expect it to come down if the skills hold.',r:rel('fip',pa)});
+  add(P.whiff_pct>=27,{ic:'🌀',t:'Whiff Machine',v:`${f1(P.whiff_pct)}% whiff`,why:`Misses bats on more than 1 in 4 swings. ${rk('whiff_pct',1)}.`,r:rel('whiff',pit)});
+  add(P.gb_pct>=55,{ic:'🪨',t:'Ground Ball Machine',v:`${f1(P.gb_pct)}% GB`,why:`Keeps the ball on the ground. ${rk('gb_pct',1)}.`,r:rel('gb',bip)});
+  add(P.strike_pct>=60,{ic:'🎯',t:'Strike Thrower',v:`${f1(P.strike_pct)}% strikes`,why:`${rk('strike_pct',1)}.`,r:rel('strike',pit)});
+  add(P.fps_pct>=60,{ic:'☝️',t:'Strike One',v:`${f1(P.fps_pct)}% first-pitch strikes`,why:`Gets ahead early. ${rk('fps_pct',1)}.`,r:rel('fps',pa)});
+  add(P.putaway_pct>=24,{ic:'🔒',t:'Finisher',v:`${f1(P.putaway_pct)}% put-away`,why:'Turns two-strike counts into strikeouts.',r:rel('putaway',two)});
+  add((P.fb_max||0)>=90,{ic:'🚀',t:'Gas',v:`${f1(P.fb_max)} max · ${f1(P.fb_velo)} avg`,why:'Top-end fastball velo.',r:rel('velo',Math.round(pit*(X.fb_use||60)/100))});
+  add((X.heart_pct!=null&&X.heart_pct<=5),{ic:'🖌️',t:'Painter',v:`${f1(X.heart_pct)}% heart of the plate`,why:'Rarely leaves one over the middle.',r:rel('zone',pit)});
+  add(X.pa_vl>=15&&X.woba_vl<=.270,{ic:'🫲',t:'Lefty Killer',v:`.${String(Math.round(X.woba_vl*1000)).padStart(3,'0')} wOBA vs LHH`,why:`${X.pa_vl} lefties faced.`,r:rel('split',X.pa_vl)});
+  add(X.pa_vr>=15&&X.woba_vr<=.280,{ic:'🫱',t:'Righty Killer',v:`.${String(Math.round(X.woba_vr*1000)).padStart(3,'0')} wOBA vs RHH`,why:`${X.pa_vr} righties faced.`,r:rel('split',X.pa_vr)});
+  add(P.ip_n>=30||(X.ip_share||0)>=9,{ic:'🐎',t:'Workhorse',v:`${esc(P.ip)} IP · ${P.gs} starts`,why:`${f1(X.ip_share)}% of the staff's innings.`,r:rel('fip',pa)});
+  add(P.gs>=3&&X.fade_worst!=null&&X.fade_worst>-1.5,{ic:'🔋',t:'Holds His Velo',v:`Worst drop ${f1(Math.abs(X.fade_worst))} mph`,why:'Fastball stays up deep into outings.',r:rel('velo',Math.round(pit*(X.fb_use||60)/100))});
+  { const best=RV.slice().sort((a,b)=>b.runs_saved-a.runs_saved)[0]; add(best&&best.runs_saved>=2,{ic:'💰',t:'Money Pitch',v:`${best?esc(best.pitch):''} +${best?f1(best.runs_saved):''} runs`,why:`${best?best.n:0} thrown. Runs saved vs an average pitch.`,r:rel('pitch',best?best.n:0)}); }
+  // things to work on
+  add(P.free_pass_pct>=18,{ic:'🚨',t:'Free Pass Alert',v:`${f1(P.free_pass_pct)}% BB+HBP`,why:`NAIA average is ${(NAIA.bb_pct+NAIA.hbp_pct).toFixed(1)}%. Fix this first.`,r:rel('fp',pa),neg:1});
+  add(X.tto_pen!=null&&X.tto_pen>=0.08,{ic:'🔁',t:'Second Look Problem',v:`+${Math.round(X.tto_pen*1000)} wOBA 2nd time through`,why:'Hitters do better once they have seen him.',r:rel('split',Math.round(pa/2)),neg:1});
+  add(P.gb_pct<40&&bip>=40,{ic:'🎈',t:'Fly Ball Risk',v:`${f1(P.gb_pct)}% GB`,why:'Lots of balls in the air.',r:rel('gb',bip),neg:1});
+  return B;
 }
 function labHTML(){
   const pid=labPidNow(), r=ROSTER_BY_ID[pid];
@@ -9365,41 +9416,84 @@ function labHTML(){
   if(LABX.err) return `${picker}<section class="panel"><h2 class="h2" style="font-size:20px">Couldn't reach the Pitching Lab</h2><p class="hint">Check your connection and open this tab again. <a href="${LAB_URL}" target="_blank" rel="noopener">Open the Pitching Lab ›</a></p></section>`;
   const nm=String(r?r.n:'').toLowerCase(), P=LABX.p.find(x=>String(x.name).toLowerCase()===nm);
   if(!P) return `${picker}<section class="panel"><p class="hint">No 2026 game data in the Lab for ${esc(r?r.n:'this pitcher')}.</p></section>`;
-  const key=P.pitcher, A=LABX.a.filter(x=>x.pitcher===key).sort((x,y)=>y.usage_pct-x.usage_pct);
-  const G=LABX.g.filter(x=>x.pitcher===key).sort((x,y)=>x.date.localeCompare(y.date));
-  const D=LABX.d.filter(x=>x.pitcher===key).sort((x,y)=>x.rank-y.rank), PR=LABX.pr.find(x=>x.pitcher===key);
-  const CARDS=LABX.c.filter(x=>x.pitcher===key).sort((x,y)=>x.order-y.order), secs=[...new Set(CARDS.map(x=>x.section))];
-  const tile=(l,v,s)=>`<div class="lab-t"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
+  const key=P.pitcher, X=LABX.c.find(x=>x.pitcher===key)||{}, A=LABX.a.filter(x=>x.pitcher===key).sort((x,y)=>y.usage_pct-x.usage_pct);
+  const G=LABX.g.filter(x=>x.pitcher===key).sort((x,y)=>x.date.localeCompare(y.date)), RV=LABX.rv.filter(x=>x.pitcher===key);
+  const D=LABX.d.filter(x=>x.pitcher===key).sort((x,y)=>x.rank-y.rank), PR=LABX.pr.find(x=>x.pitcher===key), MO=LABX.mo.filter(x=>x.pitcher===key).sort((a,b)=>a.m-b.m);
+  const pa=P.pa||0, bip=P.bip||0, pit=P.pitches||0;
+  const gr=grade(P.fip_plus), egr=grade(P.era_plus);
+  const vol=pa>=150?{t:'Solid sample',c:'trust'}:pa>=80?{t:'Decent sample',c:'mid'}:{t:'Small sample',c:'noise'};
+  const badges=labBadges(P,X,A,RV), good=badges.filter(b=>!b.neg), bad=badges.filter(b=>b.neg);
+  const card=b=>`<article class="lab-card ${b.neg?'neg':''} t-${b.r.k}"><span class="lc-ic">${b.ic}</span><b class="lc-t">${b.t}</b><span class="lc-v">${b.v}</span><span class="lc-w">${b.why}</span>
+    <span class="lc-r">${relMeter(b.r)}<em>${b.neg?'':TIER[b.r.k]+' · '}${b.r.sample} ${b.r.unit}</em></span></article>`;
+  // stat rows: value, compared to NAIA/staff, and how much data is behind it
+  const sAvg=(k,w)=>staffAvg(k,w);
+  const row=(lbl,val,cmp,better,r,fmt)=>{ const v=fmt(val), d=cmp==null||val==null?null:(better==='hi'?val-cmp:cmp-val);
+    return `<div class="lx-row"><span class="lx-l">${lbl}</span><b class="lx-v">${v}</b><span class="lx-a">avg ${cmp==null?'–':fmt(cmp)}${d==null?'':` <i class="${d>=0?'up':'dn'}">${d>=0?'▲':'▼'}</i>`}</span>
+      <span class="lx-d">${relMeter(r)}<small>${r.sample} of ~${r.need} ${r.unit}</small>${relTag(r)}</span></div>`; };
+  const F1=v=>v==null?'–':(+v).toFixed(1), F2=v=>v==null?'–':(+v).toFixed(2), F3=v=>v==null?'–':(+v).toFixed(3).replace(/^0/,'');
+  const skill=[
+    row('K%',P.k_pct,NAIA.k_pct,'hi',rel('k',pa),F1), row('Whiff%',P.whiff_pct,sAvg('whiff_pct','pitches'),'hi',rel('whiff',pit),F1),
+    row('CSW%',P.csw_pct,sAvg('csw_pct','pitches'),'hi',rel('csw',pit),F1), row('GB%',P.gb_pct,sAvg('gb_pct','bip'),'hi',rel('gb',bip),F1),
+    row('Strike%',P.strike_pct,sAvg('strike_pct','pitches'),'hi',rel('strike',pit),F1), row('1st-pitch strike%',P.fps_pct,sAvg('fps_pct','pa'),'hi',rel('fps',pa),F1),
+    row('BB%',P.bb_pct,NAIA.bb_pct,'lo',rel('bb',pa),F1), row('K−BB%',P.k_minus_bb,NAIA.k_minus_bb,'hi',rel('kbb',pa),F1)].join('');
+  const result=[
+    row('FIP',P.fip,NAIA.fip,'lo',rel('fip',pa),F2), row('ERA',P.era,NAIA.era,'lo',rel('era',pa),F2),
+    row('Opp AVG',P.avg,sAvg('avg','pa'),'lo',rel('avg',pa),F3), row('wOBA',P.woba,sAvg('woba','pa'),'lo',rel('woba',pa),F3),
+    row('HBP%',P.hbp_pct,NAIA.hbp_pct,'lo',rel('hbp',pa),F1), row('BABIP',P.babip,NAIA.babip,'lo',rel('babip',bip),F3)].join('');
+  // luck check: ERA vs FIP, BABIP vs NAIA
+  const gap=P.era!=null&&P.fip!=null?P.era-P.fip:null, bab=P.babip!=null?P.babip-NAIA.babip:null;
+  const luck=gap==null?'':Math.abs(gap)<0.5?`His ERA (${F2(P.era)}) and FIP (${F2(P.fip)}) agree. His results match how he pitched.`
+    :gap>0?`<b>Unlucky.</b> His ERA (${F2(P.era)}) is ${F2(gap)} higher than his FIP (${F2(P.fip)}). FIP only counts what he controls (K, BB, HBP, HR), so he pitched better than his ERA says. If the skills hold, expect the ERA to come down.`
+    :`<b>Lucky.</b> His ERA (${F2(P.era)}) is ${F2(-gap)} lower than his FIP (${F2(P.fip)}). He gave up fewer runs than his strikeouts and walks predict. Expect the ERA to drift up unless the K and BB numbers improve.`;
+  const babTxt=bab==null?'':`BABIP ${F3(P.babip)} vs ${F3(NAIA.babip)} NAIA average on ${bip} balls in play. BABIP needs about 2,000 balls in play to mean anything, so read it as luck, not skill.`;
+  const lu=gap==null?0:Math.max(-2,Math.min(2,gap));
   return `${picker}
-  <section class="panel lab-hero">
-    <div><p class="ws-eye">Cleary Pitching Lab · 2026 season</p><h2>${esc(P.label||P.name)}</h2>
-      <p class="hint">${esc([P.throws,P.year?P.year+' in 2026':'',P.hometown].filter(Boolean).join(' · '))}</p></div>
-    <div class="lab-line"><span><b>${P.app}</b> G</span><span><b>${P.gs}</b> GS</span><span><b>${P.w}-${P.l}</b> W-L</span><span><b>${esc(P.ip)}</b> IP</span>${P.sv?`<span><b>${P.sv}</b> SV</span>`:''}<span><b>${P.pitches}</b> pitches</span></div>
+  <section class="lab-hero">
+    <div class="lh-num">${esc(String(P.num||''))}</div>
+    <div class="lh-main"><p class="ws-eye">Cleary Pitching Lab · 2026 season</p><h2>${esc(P.name)}</h2>
+      <p class="lh-sub">${esc([P.throws,P.year?P.year+' in 2026':'',P.hometown].filter(Boolean).join(' · '))}</p>
+      <div class="lh-vol"><span class="lx-t ${vol.c}">${vol.t}</span><span><b>${esc(P.ip)}</b> IP</span><span><b>${pa}</b> batters</span><span><b>${pit}</b> pitches</span><span><b>${bip}</b> balls in play</span><span><b>${P.app}</b> G · <b>${P.gs}</b> GS · <b>${P.w}-${P.l}</b></span></div></div>
+    <div class="lh-grades">
+      <div class="lh-g g-${gr.c}"><b>${gr.g}</b><span>Run prevention</span><small>FIP+ ${P.fip_plus??'–'}</small></div>
+      <div class="lh-g sm g-${egr.c}"><b>${P.era_plus??'–'}</b><span>ERA+</span><small>ERA ${F2(P.era)}</small></div>
+    </div>
   </section>
-  <section class="panel stack">
-    <div class="lrow"><span class="lbl">Season line</span><span class="hint">Synergy game data</span></div>
-    <div class="lab-tiles">${tile('ERA',f2(P.era))}${tile('FIP',f2(P.fip),P.fip_plus?'FIP+ '+P.fip_plus:'')}${tile('WHIP',f2(P.whip))}${tile('K/9',f1(P.k9))}${tile('BB/9',f1(P.bb9))}${tile('FB velo',f1(P.fb_velo),P.fb_max?'max '+f1(P.fb_max):'')}</div>
-    <div class="lab-tiles sm">${tile('K%',f1(P.k_pct))}${tile('BB%',f1(P.bb_pct))}${tile('K-BB%',f1(P.k_minus_bb))}${tile('Strike%',f1(P.strike_pct))}${tile('1st-pitch strike%',f1(P.fps_pct))}${tile('CSW%',f1(P.csw_pct))}${tile('Whiff%',f1(P.whiff_pct))}${tile('GB%',f1(P.gb_pct))}${tile('Opp AVG',f3(P.avg))}${tile('wOBA',f3(P.woba))}</div>
+  <section class="panel stack"><div class="lrow"><span class="lbl">${esc(P.name.split(' ')[0])}'s cards</span><span class="hint">Proven = enough data to trust · Early read = could be luck</span></div>
+    <div class="lab-cards">${good.map(card).join('')||'<p class="hint">No cards earned yet. More innings will tell.</p>'}</div>
+    ${bad.length?`<p class="lbl" style="margin-top:6px">Work on</p><div class="lab-cards">${bad.map(card).join('')}</div>`:''}
   </section>
-  ${A.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Arsenal</span><span class="hint">Games, 2026</span></div>
-    <div class="lab-tbl"><table><thead><tr><th>Pitch</th><th>Use%</th><th>Velo</th><th>Max</th><th>Strike%</th><th>Whiff%</th><th>CSW%</th><th>GB%</th><th>AVG</th></tr></thead><tbody>
-    ${A.map(x=>{ const t=LAB_PITCH[x.pitch]||'OT'; return `<tr><td><i style="background:${P_COLOR[t]||'#888'}"></i>${esc(x.pitch)}</td><td>${f1(x.usage_pct)}</td><td>${x.velo?f1(x.velo):'–'}</td><td>${x.vmax?f1(x.vmax):'–'}</td><td>${f1(x.strike_pct)}</td><td>${f1(x.whiff_pct)}</td><td>${f1(x.csw_pct)}</td><td>${f1(x.gb_pct)}</td><td>${f3(x.avg)}</td></tr>`; }).join('')}
+  <section class="panel stack lab-plus"><div class="lrow"><span class="lbl">ERA+ and FIP+</span><span class="hint">100 = NAIA average · higher is better</span></div>
+    <div class="lp-bars">${[['ERA+',P.era_plus,'What actually happened (runs allowed)'],['FIP+',P.fip_plus,'What he controlled (K, BB, HBP, HR)']].map(([l,v,t])=>`<div class="lp-row"><span class="lp-l">${l}<small>${t}</small></span><div class="lp-track"><i class="lp-avg" style="left:${100/2}%"></i><b style="width:${Math.max(2,Math.min(100,(v||0)/2))}%" class="${(v||0)>=100?'ok':'low'}"></b></div><span class="lp-v">${v??'–'}</span></div>`).join('')}</div>
+    <p class="hint">${P.era_plus!=null?`ERA+ ${P.era_plus} means his ERA was ${Math.abs(P.era_plus-100)}% ${P.era_plus>=100?'better':'worse'} than the NAIA average. `:''}ERA needs a lot of innings to settle (it swings with defense and bloopers), so lean on FIP+ with ${pa} batters faced.</p>
+  </section>
+  <section class="panel stack"><div class="lrow"><span class="lbl">Real or lucky?</span><span class="hint">Each stat next to how much data is behind it</span></div>
+    <div class="lab-luck"><div class="ll-scale"><span>Lucky</span><div class="ll-track"><i style="left:${(50+lu*25).toFixed(1)}%"></i></div><span>Unlucky</span></div><p>${luck}</p><p class="hint">${babTxt}</p></div>
+    <div class="lx-grp"><p class="lx-h">Skills <span>settle fast · this is who he is</span></p>${skill}</div>
+    <div class="lx-grp"><p class="lx-h">Results <span>luck-heavy · defense, bloopers and small samples swing these</span></p>${result}</div>
+    <p class="hint">Avg = NAIA average for K%, BB%, K−BB%, HBP%, BABIP, ERA and FIP; 2026 Cleary staff average for the rest. Data = what he has vs. what the stat needs before it reflects skill more than luck (Baseball Prospectus stabilization research; strike%, first-pitch strike%, wOBA, FIP and ERA are rough guides).</p>
+  </section>
+  ${A.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Arsenal</span><span class="hint">Faded rows: too few pitches to trust yet</span></div>
+    <div class="lab-tbl"><table><thead><tr><th>Pitch</th><th>Thrown</th><th>Use%</th><th>Velo</th><th>Max</th><th>Strike%</th><th>Whiff%</th><th>CSW%</th><th>Runs saved</th><th>AVG</th></tr></thead><tbody>
+    ${A.map(x=>{ const t=LAB_PITCH[x.pitch]||'OT', rr=rel('pitch',x.n), rv=RV.find(y=>y.pitch===x.pitch); return `<tr class="rel-${rr.k}"><td><i style="background:${P_COLOR[t]||'#888'}"></i>${esc(x.pitch)}</td><td>${x.n} ${relMeter(rr)}</td><td>${f1(x.usage_pct)}</td><td>${x.velo?f1(x.velo):'–'}</td><td>${x.vmax?f1(x.vmax):'–'}</td><td>${f1(x.strike_pct)}</td><td>${f1(x.whiff_pct)}</td><td>${f1(x.csw_pct)}</td><td class="${rv&&rv.runs_saved>=0?'pos':'negv'}">${rv?(rv.runs_saved>=0?'+':'')+f1(rv.runs_saved):'–'}</td><td>${f3(x.avg)}</td></tr>`; }).join('')}
     </tbody></table></div></section>`:''}
+  ${MO.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Month by month</span><span class="hint">Bar = pitches thrown that month</span></div>
+    <div class="lab-mo">${MO.map(m=>{ const mx=Math.max(...MO.map(z=>z.pitches)); return `<div class="lm"><b>${m.month}</b><div class="lm-bar"><i style="height:${(m.pitches/mx*100).toFixed(0)}%"></i></div><span>${m.pitches}p · ${m.pa} BF</span><span>K−BB <b>${f1(m.k_minus_bb)}</b></span><span>${f1(m.fb_velo)} mph</span>${relTag(rel('split',m.pa))}</div>`; }).join('')}</div></section>`:''}
   ${D.length?`<section class="panel stack"><div class="lrow"><span class="lbl">What to work on for 2027</span><span class="hint">Biggest payoff first</span></div>
     <ol class="lab-dev">${D.map(x=>{ const lowGood=/free pass|walk|bb/i.test(x.target), max=Math.max(x.now,x.goal)*1.15||1;
       return `<li><div class="lrow"><b>${esc(x.target)}</b><span class="lab-ng">${f1(x.now)} → <b>${f1(x.goal)}</b></span></div>
         <div class="lab-bar"><i style="width:${Math.min(100,x.now/max*100).toFixed(1)}%"></i><em style="left:${Math.min(100,x.goal/max*100).toFixed(1)}%" title="Goal"></em></div>
         <p class="hint">${esc(x.how)}${x.runs50?` · worth about ${f1(x.runs50)} runs over 50 innings`:''}${lowGood?' · lower is better':''}</p></li>`; }).join('')}</ol></section>`:''}
   ${PR?`<section class="panel stack"><div class="lrow"><span class="lbl">2027 outlook</span><span class="hint">${esc(PR.next_year||'')} season · ${esc(PR.role||'')}</span></div>
-    <div class="lab-tiles wide">${tile('K% now → proj',`${f1(PR.k_now)} → ${f1(PR.k_proj)}`)}${tile('BB% now → proj',`${f1(PR.bb_now)} → ${f1(PR.bb_proj)}`)}${tile('FIP now → proj',`${f2(PR.fip_now)} → ${f2(PR.fip_proj)}`)}</div>
-    <p class="hint">Projection weights his 2026 numbers ${PR.weight_pct}% and the NAIA average for the rest.</p></section>`:''}
-  ${G.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Game log</span><span class="hint">${G.length} outings · fastball velo by outing</span></div>
+    <div class="lab-tiles wide">${[['K%',PR.k_now,PR.k_proj,1],['BB%',PR.bb_now,PR.bb_proj,1],['FIP',PR.fip_now,PR.fip_proj,2]].map(([l,a,b,d])=>`<div class="lab-t"><span>${l} now → projected</span><b>${d===2?F2(a):F1(a)} → ${d===2?F2(b):F1(b)}</b></div>`).join('')}</div>
+    <p class="hint">The projection trusts his own 2026 numbers ${PR.weight_pct}% and fills the rest with the NAIA average. More batters faced = more weight on him. That's why small samples get pulled toward average.</p></section>`:''}
+  ${G.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Game log</span><span class="hint">${G.length} outings · fastball velo · bigger dot = more pitches</span></div>
     ${labVeloSpark(G)}
-    <details class="lab-gl"><summary>See every outing</summary><div class="lab-tbl"><table><thead><tr><th>Date</th><th>Opponent</th><th>Pitches</th><th>BF</th><th>H</th><th>K</th><th>BB</th><th>Strike%</th><th>Whiff%</th><th>FB</th></tr></thead><tbody>
+    <details class="lab-gl"><summary>See every outing</summary><div class="lab-tbl"><table><thead><tr><th>Date</th><th>Opponent</th><th>Pitches</th><th>BF</th><th>H</th><th>K</th><th>BB+HBP</th><th>Strike%</th><th>Whiff%</th><th>FB</th></tr></thead><tbody>
       ${G.map(x=>`<tr><td>${md(x.date)}</td><td class="opp">${esc(x.opp)}</td><td>${x.pitches}</td><td>${x.pa}</td><td>${x.h}</td><td>${x.k}</td><td>${x.bb+(x.hbp||0)}</td><td>${f1(x.strike_pct)}</td><td>${f1(x.whiff_pct)}</td><td>${x.fb_velo?f1(x.fb_velo):'–'}</td></tr>`).join('')}
-    </tbody></table></div></details></section>`:''}
-  ${secs.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Scouting card</span><span class="hint">From his 2026 pitch data</span></div>
-    ${secs.map((s,i)=>`<details class="lab-sec" ${i<2?'open':''}><summary>${esc(s)}</summary><ul>${CARDS.filter(x=>x.section===s).map(x=>`<li><b>${esc(x.item)}</b><span>${esc(x.text)}</span></li>`).join('')}</ul></details>`).join('')}</section>`:''}
+    </tbody></table></div><p class="hint">One game is about 20 batters, far too few for any stat to mean much. Look at the trend, not one line.</p></details></section>`:''}
+  ${(()=>{ const CARDS=(LABX.k||[]).filter(x=>x.pitcher===key).sort((x,y)=>x.order-y.order), secs=[...new Set(CARDS.map(x=>x.section))];
+    return secs.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Scouting card</span><span class="hint">Counts in each line show how much data is behind it</span></div>
+    ${secs.map((s,i)=>`<details class="lab-sec" ${i<1?'open':''}><summary>${esc(s)}</summary><ul>${CARDS.filter(x=>x.section===s).map(x=>`<li><b>${esc(x.item)}</b><span>${esc(x.text)}</span></li>`).join('')}</ul></details>`).join('')}</section>`:''; })()}
   <p class="hint" style="text-align:center"><a href="${LAB_URL}" target="_blank" rel="noopener">Open the full Cleary Pitching Lab ›</a></p>`;
 }
 window.renderLab=function(){
@@ -9673,10 +9767,68 @@ const css=document.createElement('style');
 css.textContent=`
 #labBody{display:flex;flex-direction:column;gap:16px}
 .lab-pick{display:flex;gap:6px;flex-wrap:wrap}
+.lab-hero{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:18px 20px;border-radius:20px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));
+  background:radial-gradient(120% 140% at 100% 0%,rgba(179,8,56,.45),transparent 55%),linear-gradient(135deg,#002B5C,#001631 70%);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.lab-hero .ws-eye{color:#7FE7EA}
+.lab-hero h2{font:700 36px/1 var(--display);margin:2px 0 4px;text-transform:uppercase;letter-spacing:.5px;color:#fff}
+.lh-num{font:800 72px/1 var(--display);color:transparent;-webkit-text-stroke:2px rgba(255,255,255,.55);min-width:64px;text-align:center}
+.lh-sub{margin:0 0 8px;color:#B9C6DA}
+.lh-vol{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font-size:13.5px;color:#B9C6DA}
+.lh-vol b{color:#fff;font:700 18px/1 var(--display)}
+.lh-grades{display:flex;gap:10px}
+.lh-g{display:flex;flex-direction:column;align-items:center;justify-content:center;width:112px;height:112px;border-radius:18px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.25);text-align:center}
+.lh-g b{font:800 50px/1 var(--display)} .lh-g span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px} .lh-g small{font-size:11.5px;color:#B9C6DA}
+.lh-g.sm{width:92px} .lh-g.sm b{font-size:36px}
+.g-a{border-color:#3FA56C;box-shadow:0 0 18px rgba(63,165,108,.45)} .g-a b{color:#6FD69A}
+.g-b{border-color:#2FD3D9} .g-b b{color:#7FE7EA} .g-c b{color:#F5CC5A} .g-c{border-color:#F0BC2E} .g-d b,.g-f b{color:#FF8A80} .g-d,.g-f{border-color:#E24A40}
+@media (max-width:640px){ .lab-hero{grid-template-columns:1fr auto} .lh-num{display:none} .lh-grades{grid-column:1/-1} .lh-g{flex:1;height:96px;width:auto} .lab-hero h2{font-size:30px} }
+.lab-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.lab-card{position:relative;display:flex;flex-direction:column;gap:3px;padding:12px 12px 10px;border-radius:16px;border:1px solid var(--line);overflow:hidden;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 16%,var(--surface)),var(--surface) 60%)}
+.lab-card.t-trust{border-color:color-mix(in srgb,#E8B10C 70%,transparent);background:linear-gradient(160deg,rgba(232,177,12,.22),var(--surface) 62%)}
+.lab-card.t-mid{border-color:color-mix(in srgb,#A9B4C6 60%,transparent);background:linear-gradient(160deg,rgba(169,180,198,.18),var(--surface) 62%)}
+.lab-card.t-noise{border-style:dashed}
+.lab-card.neg{background:linear-gradient(160deg,rgba(226,74,64,.2),var(--surface) 62%);border-color:color-mix(in srgb,var(--hi) 55%,transparent)}
+.lc-ic{font-size:28px;line-height:1}
+.lc-t{font:700 19px/1.05 var(--display);text-transform:uppercase;letter-spacing:.3px}
+.lc-v{font-weight:700;color:var(--accent)} .lab-card.neg .lc-v{color:var(--hi-t)}
+.lc-w{font-size:12.5px;color:var(--muted);line-height:1.3}
+.lc-r{display:flex;flex-direction:column;gap:3px;margin-top:auto;padding-top:6px} .lc-r em{font-style:normal;font-size:11.5px;color:var(--muted);font-weight:600}
+.lx-m{display:inline-block;width:64px;height:6px;border-radius:99px;background:var(--line);overflow:hidden;vertical-align:middle}
+.lx-m i{display:block;height:100%;border-radius:99px;background:var(--of)}
+.lx-m.trust i{background:var(--lt)} .lx-m.mid i{background:var(--mo)} .lx-m.noise i{background:var(--hi)}
+.lc-r .lx-m{width:100%}
+.lx-t{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.lx-t.trust{background:var(--lt-bg);color:var(--lt-t)} .lx-t.mid{background:var(--mo-bg);color:var(--mo-t)} .lx-t.noise{background:var(--hi-bg);color:var(--hi-t)}
+.lx-grp{display:flex;flex-direction:column}
+.lx-h{margin:8px 0 2px;font:700 16px/1.1 var(--display);text-transform:uppercase;letter-spacing:.4px} .lx-h span{font:500 12px var(--body);text-transform:none;letter-spacing:0;color:var(--muted);margin-left:6px}
+.lx-row{display:grid;grid-template-columns:1fr auto auto;gap:2px 12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+.lx-l{font-weight:600} .lx-v{font:700 22px/1 var(--display);text-align:right} .lx-a{font-size:12.5px;color:var(--muted);min-width:78px;text-align:right}
+.lx-a i{font-style:normal;font-size:10px} .lx-a i.up{color:var(--lt-t)} .lx-a i.dn{color:var(--hi-t)}
+.lx-d{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)} .lx-d .lx-m{flex:1;max-width:220px} .lx-d small{font-size:12px}
+.lab-spark text{font-size:20px}
+.lab-tbl tr.rel-noise td{opacity:.55} .lab-tbl td .lx-m{width:34px;margin-left:4px}
+.lab-tbl td.pos{color:var(--lt-t);font-weight:700} .lab-tbl td.negv{color:var(--hi-t);font-weight:700}
+.lab-luck{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.lab-luck p{margin:0}
+.ll-scale{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;color:var(--muted)}
+.ll-track{position:relative;flex:1;height:10px;border-radius:99px;background:linear-gradient(90deg,var(--mo),var(--line) 50%,var(--accent))}
+.ll-track i{position:absolute;top:-5px;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--ink);transform:translateX(-50%)}
+.lp-bars{display:flex;flex-direction:column;gap:10px}
+.lp-row{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center}
+.lp-l{font-weight:700} .lp-l small{display:block;font-weight:500;font-size:11.5px;color:var(--muted)}
+.lp-track{position:relative;height:16px;border-radius:99px;background:var(--line)}
+.lp-track b{position:absolute;left:0;top:0;bottom:0;border-radius:99px} .lp-track b.ok{background:linear-gradient(90deg,var(--accent),var(--lt))} .lp-track b.low{background:var(--hi)}
+.lp-avg{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);z-index:1}
+.lp-v{font:700 22px/1 var(--display);text-align:right}
+@media (max-width:480px){ .lp-row{grid-template-columns:1fr 44px} .lp-track{grid-column:1/-1;grid-row:2} }
+.lab-mo{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.lm{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted);align-items:flex-start}
+.lm>b{font:700 20px/1 var(--display);color:var(--ink)} .lm span b{color:var(--ink)}
+.lm-bar{width:100%;height:46px;display:flex;align-items:flex-end;border-bottom:1px solid var(--line)} .lm-bar i{width:100%;border-radius:6px 6px 0 0;background:color-mix(in srgb,var(--accent) 70%,transparent)}
+
 .lab-pick button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-weight:600;cursor:pointer}
 .lab-pick button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#04181A}
-.lab-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;background:linear-gradient(135deg,color-mix(in srgb,#002B5C 70%,var(--surface)),var(--surface) 70%),var(--surface)}
-.lab-hero h2{font:700 34px/1 var(--display);margin:2px 0 4px;text-transform:uppercase;letter-spacing:.5px}
 .lab-line{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
 .lab-line b{color:var(--ink);font:700 22px/1 var(--display);margin-right:3px}
 .lab-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
