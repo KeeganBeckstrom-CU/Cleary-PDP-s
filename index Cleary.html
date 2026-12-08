@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261208151446';
+window.APP_BUILD='20261208151938';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -4321,7 +4321,7 @@ const RTT_PHASE=d=>d<=42?1:d<=126?2:d<=147?3:d<=189?4:5;
 const RTT_PHASE_NAME=['','Stretching out and building a base','Extending distance','Pull-downs','Mound ramp-up','Building pitch count'];
 const RTT_MOUND={22:[20,10],23:[20,15],24:[20,20],25:[25,20],26:[30,20],27:[35,20]};
 const RTT_CARE='Recovery Arm Care';
-const NERVE_GLIDES='Nerve Glides', NERVE_PIDS=['knott'];   // nerve glides: every day with work on it (never on an off day)
+const NERVE_GLIDES='Nerve Glides', NERVE_PIDS=[];   // off for now (Dec 8, 2026; was ['knott']). Routine and video stay in the library. Nerve glides: every day with work on it (never on an off day)
 const nerveFor=st=>!!st&&st.track==='rtt'&&NERVE_PIDS.includes(st.pid);
 const STAB='Shoulder Stability', STAB_PIDS=['knott'];   // advanced shoulder stability drills (Fitness Pain Free video): every day with work on it
 const stabFor=st=>!!st&&st.track==='rtt'&&STAB_PIDS.includes(st.pid);
