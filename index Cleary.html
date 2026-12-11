@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261211143451';
+window.APP_BUILD='20261211143747';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -2213,7 +2213,7 @@ body.viewing [data-tab="cheats"]{display:none}
 .x-hit{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .x-tree-svg{display:block;width:78%;margin:0 auto -14%}
 .x-gifts-svg{display:block;width:100%;position:relative}
-.tl{animation:bulb 1.8s ease-in-out infinite;filter:drop-shadow(0 0 3px var(--c))}
+svg .tl{animation:bulb 1.8s ease-in-out infinite;filter:drop-shadow(0 0 3px var(--c))}   /* tree lights only: nav labels also use .tl */
 .x-star{transform-box:fill-box;transform-origin:center;animation:star 2s ease-in-out infinite;filter:drop-shadow(0 0 8px #FFD23F)}
 @keyframes star{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.15) rotate(8deg)}}
 .x-tree.jig .x-hit{animation:jig .5s ease}
@@ -8863,6 +8863,8 @@ window.queueSync=function(){ if(!sb||!ME) return; setSyncState('saving'); clearT
 
 async function loadTeam(){
   const note=document.getElementById('cvNote');
+  try{ if(typeof loadTeamSet==='function') await loadTeamSet(); }catch(e){}
+  const progOn=id=>{ try{ return !!(TEAM_SET&&TEAM_SET['cprog_'+id]); }catch(e){ return false; } };   // coaches given a program in Coach's Cheats
   let q=await sb.from('profiles').select('id,full_name,role,player_data(settings,logs,updated_at,coach_edits)').neq('team','wln').order('full_name');
   if(q.error && /coach_edits/.test(q.error.message||'')){ window.HAS_COACH_COL=false; q=await sb.from('profiles').select('id,full_name,role,player_data(settings,logs,updated_at)').neq('team','wln').order('full_name'); }
   const {data,error}=q;
@@ -8870,10 +8872,10 @@ async function loadTeam(){
   if(error){ note.innerHTML=`<h2 class="h2" style="font-size:20px">Couldn't load the staff</h2><p class="hint">${esc(error.message)}</p>`; return; }
   C.athletes={}; C.examplesRemoved=true;
   if(window.HAS_COACH_COL===false) toast('Coach edits are off until the Supabase setup step is run.');
-  (data||[]).filter(p=>p.role!=='coach').forEach(p=>{
+  (data||[]).filter(p=>p.role!=='coach'||progOn(p.id)).forEach(p=>{
     const pd=Array.isArray(p.player_data)?p.player_data[0]:p.player_data; const st=(pd&&pd.settings)||{};
-    if(!st.pid) return;   // signed up but has not picked a profile yet
-    C.athletes['u-'+p.id]={ ...st, pid:st.pid||null, name:p.full_name||'Unnamed pitcher', role:st.role||'SP', grade:st.grade||null, penDay:(st.penDay==null?null:st.penDay), team:st.team||null, ht:st.ht||null, wt:st.wt||null, velo:st.velo||null, throws:st.throws||null, phone:st.phone||null, arsenal:st.arsenal||[], program:st.program||null, weeks:st.weeks||{}, overrides:st.overrides||{}, coach:(pd&&pd.coach_edits)||{weeks:{},overrides:{}}, logs:(pd&&pd.logs)||{}, sent:pd&&pd.updated_at?pd.updated_at.slice(0,10):null, syncAt:(pd&&pd.updated_at)||null };
+    if(!st.pid&&p.role!=='coach') return;   // signed up but has not picked a profile yet (coaches with a program have no roster profile)
+    C.athletes['u-'+p.id]={ ...st, pid:st.pid||null, name:p.full_name||'Unnamed pitcher', role:st.role||'SP', grade:st.grade||null, penDay:(st.penDay==null?null:st.penDay), team:st.team||null, ht:st.ht||null, wt:st.wt||null, velo:st.velo||null, throws:st.throws||null, phone:st.phone||null, arsenal:st.arsenal||[], program:st.program||null, weeks:st.weeks||{}, overrides:st.overrides||{}, coach:(pd&&pd.coach_edits)||{weeks:{},overrides:{}}, logs:(pd&&pd.logs)||{}, sent:pd&&pd.updated_at?pd.updated_at.slice(0,10):null, syncAt:(pd&&pd.updated_at)||null, ...(p.role==='coach'?{coachProg:true}:{}) };
   });
   const nAcct=Object.keys(C.athletes).length; seedRoster(true);
   note.innerHTML=`<div class="lrow"><div><h2 class="h2" style="font-size:20px">Live staff data</h2><p class="hint">${nAcct} of ${CLEARY_ROSTER.length} pitchers have accounts. The rest show their preloaded profile. Logs show up here as players save them.</p></div><button class="btn ghost sm" type="button" id="cvRefresh">Refresh</button></div>`;
@@ -10172,6 +10174,9 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-cpon]'); 
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(coachPushRecord,1500); });
 (function wait2(n){ if(cloud()&&window.IS_COACH!==undefined){ coachPushRecord(); return; } if(n>0) setTimeout(()=>wait2(n-1),1000); })(30);
 let CH_COACHES=null;
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-cprog]'); if(!b) return; const k='cprog_'+b.dataset.cprog; TEAM_SET[k]=!TEAM_SET[k]; CH_DIRTY=true; CH_OUT=''; renderCheats();
+  const sv=document.getElementById('ctSave'); if(sv&&!sv.dataset.cp){ sv.dataset.cp=1; } });
+{ const _sts=saveTeamSet; saveTeamSet=async function(){ const r=await _sts.apply(this,arguments); try{ if(r&&r.ok&&cloud()&&coachSelf()&&typeof loadTeam==='function'){ const ids=Object.keys(TEAM_SET).filter(k=>k.startsWith('cprog_')).sort().map(k=>k+':'+!!TEAM_SET[k]).join(); if(ids!==saveTeamSet._last){ saveTeamSet._last=ids; loadTeam().catch(()=>{}); } } }catch(e){} return r; }; }
 if(typeof cheatsExtra==='function'){ const _ce=cheatsExtra; cheatsExtra=function(line){
   if(CH_COACHES===null){ CH_COACHES=false; coachList().then(l=>{ CH_COACHES=l||[]; if(typeof renderCheats==='function'&&document.getElementById('cheatsBody')) renderCheats(); }).catch(()=>{ CH_COACHES=[]; }); }
   const list=CH_COACHES||[], to=list.length?recapTo(list).map(c=>c.id):[];
@@ -10182,9 +10187,12 @@ if(typeof cheatsExtra==='function'){ const _ce=cheatsExtra; cheatsExtra=function
   const pad=Math.min(26,Math.max(10,...list.map(c=>String(c.full_name||'Coach').length+2)));
   list.forEach(c=>{ const nm=String(c.full_name||'Coach'), r=TEAM_SET[cpKey(c.id)], st=r?r.st:'none', [lbl,cls]=(CH_STAT[st]||CH_STAT.none);
     const why=st==='allow'?'✓ phone notifications on':st==='none'?'hasn’t opened the new version yet':CH_STAT[st][2].replace('the 9 AM reminder','notifications').replace(/, has to turn it on in iPhone Settings/,'');
-    line(`&nbsp;&nbsp;<span class="ct-s">'${esc(nm)}':</span>${'&nbsp;'.repeat(Math.max(1,pad-nm.length))}<span class="${cls}">${lbl}</span>,<span class="ct-c ct-why">  // ${esc(why)}${r&&r.at&&st!=='none'?' · '+esc(acAgo(r.at)):''} · Monday recap: ${to.includes(c.id)?'yes':'no'}</span>`); });
+    const pg=!!TEAM_SET['cprog_'+c.id];
+    line(`&nbsp;&nbsp;<span class="ct-s">'${esc(nm)}':</span>${'&nbsp;'.repeat(Math.max(1,pad-nm.length))}<span class="${cls}">${lbl}</span>,<span class="ct-c ct-why">  // ${esc(why)}${r&&r.at&&st!=='none'?' · '+esc(acAgo(r.at)):''} · Monday recap: ${to.includes(c.id)?'yes':'no'}</span>`);
+    line(`&nbsp;&nbsp;&nbsp;&nbsp;<span class="ct-v">program</span>: <button type="button" class="ct-tok ${pg?'ct-true':'ct-false'}" data-cprog="${esc(c.id)}" title="Tap to flip, then save()">${pg}</button>,<span class="ct-c ct-why">  // ${pg?'he shows up in Coach\'s View like a pitcher: assign plans, pick him in Pitcher\'s View to see his days':'true = give him a throwing program'}</span>`); });
   line(`};`);
   line(`<span class="ct-c">// a coach turns his phone on from the 📋 Monday recap card on Home › "Turn on"</span>`);
+  line(`<span class="ct-c">// program: true puts a coach on the staff list with his own throwing schedule. Flip it, then run save()</span>`);
   line();
   _ce(line);
 }; }
