@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261211144233';
+window.APP_BUILD='20261211144628';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -10222,14 +10222,15 @@ function accHTML(){
   const teams=all?[['cu','Cleary'],['wln','Northern'],['all','All teams']]:[['cu','Cleary']].filter(([v])=>v===(ACC[0]&&ACC[0].viewer_team)||v==='cu');
   return `<section class="panel acc"><div class="lrow"><span class="lbl">Accounts · master file</span><span class="hint">${ACC.length} accounts · ${n('coach')} coaches · ${n('player')} players</span></div>
     <div class="row acc-tools"><input type="search" id="accQ" placeholder="Search name or email" value="${esc(ACC_Q)}"><button type="button" class="btn ghost sm" data-accload>Reload</button><button type="button" class="btn ghost sm" data-acccsv>Copy as spreadsheet</button></div>
-    <div class="acc-wrap"><table class="acc-t"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Team</th><th>Profile</th><th>Signed up</th><th>Last in</th></tr></thead><tbody>
+    <div class="acc-wrap"><table class="acc-t"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Team</th><th>Profile</th><th>Throwing program</th><th>Signed up</th><th>Last in</th></tr></thead><tbody>
     ${rows.map(a=>`<tr class="${a.role==='coach'?'is-coach':''}"><td><b>${esc(a.full_name||'(no name)')}</b></td><td class="acc-em">${esc(a.email||'')}</td>
       <td><select data-accrole="${esc(a.id)}">${['player','coach'].map(r=>`<option value="${r}" ${a.role===r?'selected':''}>${r==='coach'?'Coach':'Player'}</option>`).join('')}</select></td>
       <td><select data-accteam="${esc(a.id)}" ${all?'':'disabled'}>${(all?teams:[[a.team,a.team==='cu'?'Cleary':a.team==='wln'?'Northern':'All teams']]).map(([v,l])=>`<option value="${v}" ${a.team===v?'selected':''}>${l}</option>`).join('')}</select></td>
       <td>${a.pid?`<span class="chip li">${esc(a.pid)}</span>`:a.role==='coach'?'<span class="hint">coach</span>':'<span class="chip mo">none picked</span>'}</td>
-      <td>${accDate(a.created_at)}</td><td>${accDate(a.last_sign_in_at)}</td></tr>`).join('')||'<tr><td colspan="7" class="hint">No matches</td></tr>'}
+      <td>${a.role==='coach'?`<button type="button" class="btn sm ${TEAM_SET['cprog_'+a.id]?'':'ghost'}" data-accprog="${esc(a.id)}">${TEAM_SET['cprog_'+a.id]?'✓ On · turn off':'+ Give him a program'}</button>`:'<span class="hint">—</span>'}</td>
+      <td>${accDate(a.created_at)}</td><td>${accDate(a.last_sign_in_at)}</td></tr>`).join('')||'<tr><td colspan="8" class="hint">No matches</td></tr>'}
     </tbody></table></div>
-    <p class="hint" style="margin:0">Change a role or team and it saves right away. A new coach gets the coach side the next time he opens the app.${all?'':' Only the main account can move people between teams.'}</p></section>`;
+    <p class="hint" style="margin:0">Give a coach a throwing program and he shows up in Coach's View like a pitcher: assign plans, and pick him in Pitcher's View to see his days. Change a role or team and it saves right away. A new coach gets the coach side the next time he opens the app.${all?'':' Only the main account can move people between teams.'}</p></section>`;
 }
 function accPaint(){ const body=document.getElementById('cheatsBody'); if(!body) return; const old=body.querySelector('.acc'); const h=accHTML();
   if(old){ const f=document.activeElement&&document.activeElement.id==='accQ', pos=f?document.activeElement.selectionStart:0; old.outerHTML=h; if(f){ const i=document.getElementById('accQ'); i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } }
@@ -10247,6 +10248,8 @@ document.addEventListener('change',e=>{ const t=e.target; if(!t.closest||!t.clos
 document.addEventListener('input',e=>{ if(e.target.id==='accQ'){ ACC_Q=e.target.value; accPaint(); } });
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-accload]')){ ACC=null; accPaint(); accLoad(); return; }
+  const pg=e.target.closest('[data-accprog]'); if(pg){ const k='cprog_'+pg.dataset.accprog, a=(ACC||[]).find(x=>x.id===pg.dataset.accprog); TEAM_SET[k]=!TEAM_SET[k]; pg.disabled=true;
+    saveTeamSet().then(r=>{ if(r&&r.ok){ toast(TEAM_SET[k]?`${(a&&a.full_name||'He').split(' ')[0]} has a throwing program. Find him in Coach's View.`:'Program turned off'); } else { TEAM_SET[k]=!TEAM_SET[k]; toast('Could not save. Try again.'); } accPaint(); }); return; }
   if(e.target.closest('[data-acccopy]')){ navigator.clipboard.writeText(ACC_SQL).then(()=>toast('Setup code copied'),()=>toast('Copy blocked. The code is in push/accounts.sql in the repo.')); return; }
   if(e.target.closest('[data-acccsv]')){ const rows=[['Name','Email','Role','Team','Profile','Signed up','Last sign-in'],...(ACC||[]).map(a=>[a.full_name||'',a.email||'',a.role,a.team,a.pid||'',accDate(a.created_at),accDate(a.last_sign_in_at)])];
     navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n')).then(()=>toast('Copied. Paste it into a spreadsheet'),()=>toast('Copy blocked')); }
