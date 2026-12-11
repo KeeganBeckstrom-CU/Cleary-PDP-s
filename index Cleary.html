@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261211143747';
+window.APP_BUILD='20261211143838';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -9912,7 +9912,7 @@ function recapBody(R){
 async function coachList(){
   if(COACHES) return COACHES;
   if(!cloud()){ COACHES=[{id:'me',full_name:'Keegan Beckstrom'},{id:'m',full_name:'Marty'}]; return COACHES; }
-  const r=await sb.from('profiles').select('id,full_name,role').eq('role','coach').order('full_name');
+  const r=await sb.from('profiles').select('id,full_name,role,team').eq('role','coach').neq('team','wln').order('full_name');   // Cleary coaches only (Keegan's main account sees every team)
   COACHES=r.error?[]:(r.data||[]); return COACHES;
 }
 const DEF_TO=/\b(keegan|beckstrom|beck|marty|martin)\b/i;
@@ -10173,7 +10173,7 @@ function coachPushRow(){
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-cpon]'); if(!b) return; b.disabled=true; b.textContent='Turning on…'; coachPushOn().finally(()=>{ if(b.isConnected){ b.disabled=false; b.textContent='Turn on'; } }); });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(coachPushRecord,1500); });
 (function wait2(n){ if(cloud()&&window.IS_COACH!==undefined){ coachPushRecord(); return; } if(n>0) setTimeout(()=>wait2(n-1),1000); })(30);
-let CH_COACHES=null;
+let CH_COACHES=null, CH_LOOSE=null;
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-cprog]'); if(!b) return; const k='cprog_'+b.dataset.cprog; TEAM_SET[k]=!TEAM_SET[k]; CH_DIRTY=true; CH_OUT=''; renderCheats();
   const sv=document.getElementById('ctSave'); if(sv&&!sv.dataset.cp){ sv.dataset.cp=1; } });
 { const _sts=saveTeamSet; saveTeamSet=async function(){ const r=await _sts.apply(this,arguments); try{ if(r&&r.ok&&cloud()&&coachSelf()&&typeof loadTeam==='function'){ const ids=Object.keys(TEAM_SET).filter(k=>k.startsWith('cprog_')).sort().map(k=>k+':'+!!TEAM_SET[k]).join(); if(ids!==saveTeamSet._last){ saveTeamSet._last=ids; loadTeam().catch(()=>{}); } } }catch(e){} return r; }; }
@@ -10192,6 +10192,10 @@ if(typeof cheatsExtra==='function'){ const _ce=cheatsExtra; cheatsExtra=function
     line(`&nbsp;&nbsp;&nbsp;&nbsp;<span class="ct-v">program</span>: <button type="button" class="ct-tok ${pg?'ct-true':'ct-false'}" data-cprog="${esc(c.id)}" title="Tap to flip, then save()">${pg}</button>,<span class="ct-c ct-why">  // ${pg?'he shows up in Coach\'s View like a pitcher: assign plans, pick him in Pitcher\'s View to see his days':'true = give him a throwing program'}</span>`); });
   line(`};`);
   line(`<span class="ct-c">// a coach turns his phone on from the 📋 Monday recap card on Home › "Turn on"</span>`);
+  if(CH_LOOSE===null&&cloud()){ CH_LOOSE=false; sb.from('profiles').select('id,full_name,role,team,player_data(settings)').neq('role','coach').neq('team','wln').order('full_name').then(r=>{ CH_LOOSE=(r.data||[]).filter(p=>{ const pd=Array.isArray(p.player_data)?p.player_data[0]:p.player_data; return !(pd&&pd.settings&&pd.settings.pid); }); renderCheats(); },()=>{ CH_LOOSE=[]; }); }
+  if(CH_LOOSE&&CH_LOOSE.length){ line(`<span class="ct-c">// ── signed up, but not a coach and no pitcher profile picked (${CH_LOOSE.length}) ──</span>`);
+    line(`<span class="ct-c">// a coach missing from the list above is probably here: his account was made as a player</span>`);
+    CH_LOOSE.forEach(p=>line(`&nbsp;&nbsp;<span class="ct-s">'${esc(p.full_name||'No name')}'</span>,<span class="ct-c ct-why">  // role: ${esc(p.role||'player')}</span>`)); line(); }
   line(`<span class="ct-c">// program: true puts a coach on the staff list with his own throwing schedule. Flip it, then run save()</span>`);
   line();
   _ce(line);
