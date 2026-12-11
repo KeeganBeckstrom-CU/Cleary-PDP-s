@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261211161506';
+window.APP_BUILD='20261211164250';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -10227,25 +10227,33 @@ if(typeof cheatsExtra==='function'){ const _ce=cheatsExtra; cheatsExtra=function
 // Every signed-up account on this team: email, sign-up, last sign-in, pitcher profile, and role/team you can change.
 // Needs push/accounts.sql run once in Supabase (list_accounts + set_account).
 const ACC_SQL="-- Accounts master file (Coach's Cheats > Accounts), Dec 2026. Run once: Supabase > SQL Editor > New query > paste > Run.\n-- Coaches can list every account on their own team and change role (player/coach) and team.\n-- Only an 'all' account (Keegan's main) can move people between teams or make an 'all' account.\ncreate or replace function public.list_accounts()\nreturns table(id uuid, email text, full_name text, role text, team text, created_at timestamptz, last_sign_in_at timestamptz, pid text, viewer_team text)\nlanguage sql stable security definer set search_path = public as $$\n  select u.id, u.email::text, p.full_name, coalesce(p.role,'player'), coalesce(p.team,'cu'), u.created_at, u.last_sign_in_at,\n         pd.settings->>'pid', public.my_team()\n  from auth.users u\n  left join public.profiles p on p.id = u.id\n  left join public.player_data pd on pd.user_id = u.id\n  where public.is_coach() and public.team_ok(coalesce(p.team,'cu'))\n  order by coalesce(p.role,'player'), lower(coalesce(p.full_name, u.email))\n$$;\n\ncreate or replace function public.set_account(uid uuid, new_role text, new_team text)\nreturns void language plpgsql security definer set search_path = public as $$\nbegin\n  if not public.is_coach() then raise exception 'Coaches only'; end if;\n  if new_role not in ('player','coach') then raise exception 'Role must be player or coach'; end if;\n  if new_team not in ('cu','wln','all') then raise exception 'Team must be cu, wln or all'; end if;\n  if public.my_team() <> 'all' and (not public.team_ok(public.team_of(uid)) or new_team <> public.my_team()) then\n    raise exception 'Only the main account can move people between teams'; end if;\n  if uid = auth.uid() and new_role <> 'coach' then raise exception 'You cannot take away your own coach role'; end if;\n  update public.profiles set role = new_role, team = new_team where id = uid;\n  if not found then insert into public.profiles (id, full_name, role, team) values (uid, '', new_role, new_team); end if;\nend $$;\n\nrevoke all on function public.list_accounts() from public, anon;\nrevoke all on function public.set_account(uuid, text, text) from public, anon;\ngrant execute on function public.list_accounts() to authenticated;\ngrant execute on function public.set_account(uuid, text, text) to authenticated;\n";
-let ACC=null, ACC_ERR='', ACC_Q='';
+let ACC=null, ACC_ERR='', ACC_Q='', ACC_TEAM='', ACC_TYPE='', LIFTPOS={};
+// Hitter / pitcher / 2-way: the lifting app's roster (same database) has each player's position; a pitching-app profile counts as pitching.
+const accType=a=>{ if(a.role==='coach') return 'coach'; const lp=LIFTPOS[a.id]||'', hit=/hitter|position/i.test(lp), pit=/pitcher/i.test(lp)||!!a.pid||!lp;
+  return /two|2-way/i.test(lp)||(hit&&!!a.pid)?'two':hit?'hitter':pit?'pitcher':'unknown'; };
+const ACC_TYPES={pitcher:'Pitcher',hitter:'Hitter',two:'2-way',coach:'Coach',unknown:'—'};
 const accDate=iso=>{ if(!iso) return '—'; const d=new Date(iso); return `${d.getMonth()+1}/${d.getDate()}/${String(d.getFullYear()).slice(2)}`; };
-async function accLoad(){ ACC_ERR=''; try{ const r=await sb.rpc('list_accounts'); if(r.error){ ACC=[]; ACC_ERR=r.error.message||'error'; } else ACC=r.data||[]; }catch(e){ ACC=[]; ACC_ERR=String(e.message||e); } accPaint(); }
+async function accLoad(){ ACC_ERR=''; try{ const lr=await sb.from('lift_docs').select('id,data').eq('coll','roster'); LIFTPOS={}; (lr.data||[]).forEach(r=>{ if(r.data&&r.data.pos) LIFTPOS[r.id]=r.data.pos; }); }catch(e){}
+  try{ const r=await sb.rpc('list_accounts'); if(r.error){ ACC=[]; ACC_ERR=r.error.message||'error'; } else ACC=r.data||[]; }catch(e){ ACC=[]; ACC_ERR=String(e.message||e); } accPaint(); }
 function accHTML(){
   if(!cloud()) return `<section class="panel acc"><div class="lrow"><span class="lbl">Accounts · master file</span></div><p class="hint">Only works in the live app.</p></section>`;
   if(ACC===null) return `<section class="panel acc"><div class="lrow"><span class="lbl">Accounts · master file</span></div><p class="hint">Loading accounts…</p></section>`;
   if(ACC_ERR) return `<section class="panel acc"><div class="lrow"><span class="lbl">Accounts · master file</span><button type="button" class="btn ghost sm" data-accload>Reload</button></div><p class="hint" style="margin:0">Not connected to the database yet.</p></section>`;
   const all=(ACC[0]&&ACC[0].viewer_team)==='all', q=ACC_Q.trim().toLowerCase();
-  const rows=ACC.filter(a=>!q||[a.full_name,a.email,a.role,a.team].join(' ').toLowerCase().includes(q));
+  const rows=ACC.filter(a=>(!q||[a.full_name,a.email,a.role,a.team].join(' ').toLowerCase().includes(q))&&(!ACC_TEAM||a.team===ACC_TEAM)&&(!ACC_TYPE||accType(a)===ACC_TYPE));
+  const chip=(k,v,l,cur)=>{ const nn=v?ACC.filter(a=>k==='team'?a.team===v:accType(a)===v).length:ACC.length; return `<button type="button" data-acc${k}f="${v}" aria-pressed="${cur===v}">${l} <small>${nn}</small></button>`; };
   const n=k=>ACC.filter(a=>a.role===k).length;
   const teams=all?[['cu','Cleary'],['wln','Northern'],['all','All teams']]:[['cu','Cleary']].filter(([v])=>v===(ACC[0]&&ACC[0].viewer_team)||v==='cu');
   return `<section class="panel acc"><div class="lrow"><span class="lbl">Accounts · master file</span><span class="hint">${ACC.length} accounts · ${n('coach')} coaches · ${n('player')} players</span></div>
     <div class="row acc-tools"><input type="search" id="accQ" placeholder="Search name or email" value="${esc(ACC_Q)}"><button type="button" class="btn ghost sm" data-accload>Reload</button><button type="button" class="btn ghost sm" data-acccsv>Copy as spreadsheet</button></div>
-    <div class="acc-wrap"><table class="acc-t"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Team</th><th>Profile</th><th>Signed up</th><th>Last in</th></tr></thead><tbody>
-    ${rows.map(a=>`<tr class="${a.role==='coach'?'is-coach':''}"><td><b>${esc(a.full_name||'(no name on account)')}</b></td><td class="acc-em">${esc(a.email||'')}</td>
+    <div class="acc-f"><span>Team</span><div class="acc-chips">${chip('team','','All',ACC_TEAM)}${chip('team','cu','Cleary',ACC_TEAM)}${chip('team','wln','Northern',ACC_TEAM)}${ACC.some(a=>a.team==='all')?chip('team','all','All teams',ACC_TEAM):''}</div></div>
+    <div class="acc-f"><span>Type</span><div class="acc-chips">${chip('type','','All',ACC_TYPE)}${chip('type','pitcher','Pitchers',ACC_TYPE)}${chip('type','hitter','Hitters',ACC_TYPE)}${chip('type','two','2-way',ACC_TYPE)}${chip('type','coach','Coaches',ACC_TYPE)}</div></div>
+    <div class="acc-wrap"><table class="acc-t"><thead><tr><th>Name</th><th>Email</th><th>Type</th><th>Role</th><th>Team</th><th>Profile</th><th>Signed up</th><th>Last in</th></tr></thead><tbody>
+    ${rows.map(a=>`<tr class="${a.role==='coach'?'is-coach':''}"><td><b>${esc(a.full_name||'(no name on account)')}</b></td><td class="acc-em">${esc(a.email||'')}</td><td><span class="acc-ty t-${accType(a)}">${ACC_TYPES[accType(a)]}</span></td>
       <td><select data-accrole="${esc(a.id)}">${['player','coach'].map(r=>`<option value="${r}" ${a.role===r?'selected':''}>${r==='coach'?'Coach':'Player'}</option>`).join('')}</select></td>
       <td><select data-accteam="${esc(a.id)}" ${all?'':'disabled'}>${(all?teams:[[a.team,a.team==='cu'?'Cleary':a.team==='wln'?'Northern':'All teams']]).map(([v,l])=>`<option value="${v}" ${a.team===v?'selected':''}>${l}</option>`).join('')}</select></td>
       <td>${a.pid?`<span class="chip li">${esc(a.pid)}</span>`:a.role==='coach'?'<span class="hint">coach</span>':'<span class="chip mo">none picked</span>'}</td>
-      <td>${accDate(a.created_at)}</td><td>${accDate(a.last_sign_in_at)}</td></tr>`).join('')||'<tr><td colspan="7" class="hint">No matches</td></tr>'}
+      <td>${accDate(a.created_at)}</td><td>${accDate(a.last_sign_in_at)}</td></tr>`).join('')||'<tr><td colspan="8" class="hint">No matches</td></tr>'}
     </tbody></table></div>
     <p class="hint" style="margin:0">Change a role or team and it saves right away. A new coach gets the coach side the next time he opens the app.${all?'':' Only the main account can move people between teams.'}</p></section>`;
 }
@@ -10265,7 +10273,9 @@ document.addEventListener('change',e=>{ const t=e.target; if(!t.closest||!t.clos
 document.addEventListener('input',e=>{ if(e.target.id==='accQ'){ ACC_Q=e.target.value; accPaint(); } });
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-accload]')){ ACC=null; accPaint(); accLoad(); return; }
-  if(e.target.closest('[data-acccsv]')){ const rows=[['Name','Email','Role','Team','Profile','Signed up','Last sign-in'],...(ACC||[]).map(a=>[a.full_name||'',a.email||'',a.role,a.team,a.pid||'',accDate(a.created_at),accDate(a.last_sign_in_at)])];
+  const tf=e.target.closest('[data-accteamf]'); if(tf){ ACC_TEAM=tf.dataset.accteamf; accPaint(); return; }
+  const yf=e.target.closest('[data-acctypef]'); if(yf){ ACC_TYPE=yf.dataset.acctypef; accPaint(); return; }
+  if(e.target.closest('[data-acccsv]')){ const rows=[['Name','Email','Type','Role','Team','Profile','Signed up','Last sign-in'],...(ACC||[]).map(a=>[a.full_name||'',a.email||'',ACC_TYPES[accType(a)],a.role,a.team,a.pid||'',accDate(a.created_at),accDate(a.last_sign_in_at)])];
     navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n')).then(()=>toast('Copied. Paste it into a spreadsheet'),()=>toast('Copy blocked')); }
 });
 if(typeof cheatsBind==='function'){ const _cbA=cheatsBind; cheatsBind=function(body){ _cbA(body); if(!coachSelf()) return; body.insertAdjacentHTML('afterbegin',accHTML()); if(ACC===null&&cloud()) accLoad(); }; }
@@ -10276,7 +10286,11 @@ if(typeof cheatsBind==='function'){ const _cbA=cheatsBind; cheatsBind=function(b
 .acc-t th{font:600 11px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);position:sticky;top:0;background:var(--surface,#0f1828)}
 .acc-t tr.is-coach td:first-child b{color:var(--accent)} .acc-em{color:var(--muted)}
 .acc-t select{padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:inherit;font:600 13px var(--body)} .acc-t select option{color:#111}
-.acc-steps{margin:0;padding-left:20px;line-height:1.6}`; document.head.appendChild(st); })();
+.acc-steps{margin:0;padding-left:20px;line-height:1.6}
+.acc-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap} .acc-f>span{font:600 11px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);min-width:42px}
+.acc-chips{display:flex;gap:6px;flex-wrap:wrap} .acc-chips button{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:600 13px var(--body);cursor:pointer}
+.acc-chips button small{opacity:.65;margin-left:3px} .acc-chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#04121F}
+.acc-ty{display:inline-block;padding:2px 9px;border-radius:999px;font:700 11px var(--body);border:1px solid var(--line)} .acc-ty.t-pitcher{color:#8FD3FF;border-color:#2F6E9A} .acc-ty.t-hitter{color:#FFCF70;border-color:#8A6A20} .acc-ty.t-two{color:#C9A6FF;border-color:#6A4CA8} .acc-ty.t-coach{color:#7EE0B0;border-color:#2E7D5B}`; document.head.appendChild(st); })();
 
 // ===== Everyone on notifications (Dec 11, 2026) =====
 // A phone can't be forced to allow notifications, so a pitcher who isn't on gets a banner on Home that never goes away
