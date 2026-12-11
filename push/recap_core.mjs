@@ -5,7 +5,7 @@
 export const PLAN_THROWS = { high: 85, mod: 60, light: 35, none: 0, off: 0 };
 const RANK = { off: 0, none: 0, light: 1, mod: 2, high: 3 };
 const RULE_DEF = { caution: 1.3, spike: 1.5, armFloor: 5, armDrop: 1.5, painOn: 1, moundOn: 1 };
-const MOUND = new Set(['pen', 'sb', 'live']);
+const MOUND = new Set(['pen', 'live']);   // short boxes are not flagged (Keegan, Dec 11 2026)
 const KIND_DEF = { pen: 'bullpen', sb: 'Marty’s Short Box', live: 'live' };
 const PAIN_NAME = { elbow: 'elbow', shoulder: 'shoulder', forearm: 'forearm', bicep: 'bicep', back: 'back', other: 'other' };
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -87,14 +87,15 @@ export function buildRecap(players, today, rulesIn, kindNames) {
       flags.push({ sev: 'mo', type: 'armdrop', t: `Arm feel down: ${arm.toFixed(1)} this week, was ${armBase.toFixed(1)}` });
       recs.push('Keep an eye on his arm feel. A lighter day could help.');
     }
-    if (missedMound.length && logged.length && R.moundOn !== 0) {   // a week with no logs at all gets one flag, not two
+    if (missedMound.length && R.moundOn !== 0) {   // a week with no logs at all gets one flag, not two
       flags.push({ sev: 'hi', type: 'mound', t: `Missed ${missedMound.map(x => `${KIND_NAME[x.kind]} ${dow(x.day)}`).join(', ')} (no log)` });
       recs.push('Make sure he threw it. His pitch-count build-up counts on it; if he missed it, repeat that count instead of moving up.');
     }
-    if (!logged.length) {
+    // Missed days are not flagged (Keegan, Dec 11 2026): no "nothing logged" / "only X of Y days" flags.
+    if (false && !logged.length) {
       flags.push({ sev: 'hi', type: 'nolog', t: lastLog ? `Nothing logged last week (last log ${md(lastLog)})` : 'Nothing logged yet' });
       recs.push('Text him to log. Without logs there is no workload to check.');
-    } else if (due.length && loggedDue <= Math.min(3, due.length - 1)) {
+    } else if (false && due.length && loggedDue <= Math.min(3, due.length - 1)) {
       flags.push({ sev: 'mo', type: 'fewlogs', t: `Only ${loggedDue} of ${due.length} days logged` });
       recs.push('Remind him to log every day, off days included.');
     }

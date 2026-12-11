@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261211142201';
+window.APP_BUILD='20261211143451';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -1793,20 +1793,20 @@ body[data-tab="chat"]:not(.on-club){background:radial-gradient(90% 80% at 50% 40
 }
 
 /* ===================== COACH'S VIEW: the coach's clipboard ===================== */
-body[data-tab="coach-view"]:not(.on-club){background:radial-gradient(100% 80% at 50% 20%,rgba(0,0,0,0),rgba(0,0,0,.6)),url(tex/wood.jpg) center/cover fixed,#2A1A0E}
-#tab-coach-view .content{position:relative;margin:40px auto 60px;padding:62px 22px 26px;border-radius:18px;background:linear-gradient(160deg,#8B5E34,#5C3B1E);box-shadow:0 30px 60px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,255,255,.08)}
-#tab-coach-view .content::before{content:"";position:absolute;top:-18px;left:50%;width:220px;height:70px;margin-left:-110px;border-radius:14px 14px 10px 10px;background:linear-gradient(180deg,#F1F3F6,#9DA3AC 55%,#C9CDD3);box-shadow:0 8px 14px rgba(0,0,0,.45),inset 0 -4px 0 rgba(0,0,0,.18);z-index:2}
-#tab-coach-view .content::after{content:"COACH'S CLIPBOARD";position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;font:700 13px var(--display);letter-spacing:.2em;color:#2A2F38}
-#tab-coach-view .content>*{position:relative}
-#tab-coach-view .content{--surface:#FBFAF5;--bg:#F1EFE6;--ink:#14213D;--muted:#4A5568;--line:rgba(20,33,61,.16);color:var(--ink);color-scheme:light}
-#tab-coach-view .panel{background:#FBFAF5;box-shadow:0 1px 0 #E4E1D6,0 2px 0 #D9D5C8,0 8px 16px rgba(0,0,0,.25)}
-#tab-coach-view .h2{color:#0B2A5B}
+body[data-tab="coach-view"][data-lk="clipboard"]:not(.on-club){background:radial-gradient(100% 80% at 50% 20%,rgba(0,0,0,0),rgba(0,0,0,.6)),url(tex/wood.jpg) center/cover fixed,#2A1A0E}
+#tab-coach-view.lk-clipboard .content{position:relative;margin:40px auto 60px;padding:62px 22px 26px;border-radius:18px;background:linear-gradient(160deg,#8B5E34,#5C3B1E);box-shadow:0 30px 60px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,255,255,.08)}
+#tab-coach-view.lk-clipboard .content::before{content:"";position:absolute;top:-18px;left:50%;width:220px;height:70px;margin-left:-110px;border-radius:14px 14px 10px 10px;background:linear-gradient(180deg,#F1F3F6,#9DA3AC 55%,#C9CDD3);box-shadow:0 8px 14px rgba(0,0,0,.45),inset 0 -4px 0 rgba(0,0,0,.18);z-index:2}
+#tab-coach-view.lk-clipboard .content::after{content:"COACH'S CLIPBOARD";position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;font:700 13px var(--display);letter-spacing:.2em;color:#2A2F38}
+#tab-coach-view.lk-clipboard .content>*{position:relative}
+#tab-coach-view.lk-clipboard .content{--surface:#FBFAF5;--bg:#F1EFE6;--ink:#14213D;--muted:#4A5568;--line:rgba(20,33,61,.16);color:var(--ink);color-scheme:light}
+#tab-coach-view.lk-clipboard .panel{background:#FBFAF5;box-shadow:0 1px 0 #E4E1D6,0 2px 0 #D9D5C8,0 8px 16px rgba(0,0,0,.25)}
+#tab-coach-view.lk-clipboard .h2{color:#0B2A5B}
 /* Staff report sits on the whiteboard, like My Week */
 #tab-report .content{position:relative;margin-top:22px;margin-bottom:70px;padding:34px 30px 50px;border-radius:6px;
   background:linear-gradient(rgba(250,251,253,.62),rgba(250,251,253,.62)),url(tex/whiteboard.jpg) center/100% 100%,#F2F1EC;border:14px solid transparent;border-image:linear-gradient(180deg,#E6E8EC,#9EA4AE 40%,#C9CDD4 60%,#80868F) 1;box-shadow:0 30px 60px rgba(0,0,0,.55);
   --surface:rgba(255,255,255,.62);--bg:rgba(255,255,255,.5);--ink:#14213D;--muted:#4A5568;--line:rgba(20,33,61,.22);color:var(--ink);color-scheme:light}
 #tab-report .h2{font-family:var(--hand)!important;font-weight:400!important;color:#0B2A5B}
-@media (max-width:760px){ #tab-coach-view .content{margin:30px 4px 60px;padding:56px 8px 16px} #tab-coach-view .content::before{width:170px;margin-left:-85px;height:56px} #tab-coach-view .content::after{white-space:nowrap;font-size:10px;letter-spacing:.14em;top:4px} #tab-report .content{margin:14px 6px 60px;padding:24px 10px 30px;border-width:9px} }
+@media (max-width:760px){ #tab-coach-view.lk-clipboard .content{margin:30px 4px 60px;padding:56px 8px 16px} #tab-coach-view.lk-clipboard .content::before{width:170px;margin-left:-85px;height:56px} #tab-coach-view.lk-clipboard .content::after{white-space:nowrap;font-size:10px;letter-spacing:.14em;top:4px} #tab-report .content{margin:14px 6px 60px;padding:24px 10px 30px;border-width:9px} }
 
 /* ===================== back to the clubhouse, from anywhere ===================== */
 .to-club{position:fixed;z-index:60;left:18px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:8px 18px 8px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.25);
@@ -2306,7 +2306,7 @@ body.xmas .club-card{box-shadow:0 0 0 2px #C8102E,0 0 18px rgba(255,210,63,.35)}
 }
 
 /* ===== realistic coach's clipboard ===== */
-#tab-coach-view .content{border-radius:26px;padding-top:74px;
+#tab-coach-view.lk-clipboard .content{border-radius:26px;padding-top:74px;
   background:
     radial-gradient(120% 60% at 30% 0%,rgba(255,255,255,.10),transparent 60%),
     repeating-linear-gradient(92deg,rgba(0,0,0,.05) 0 2px,transparent 2px 7px),
@@ -2316,13 +2316,13 @@ body.xmas .club-card{box-shadow:0 0 0 2px #C8102E,0 0 18px rgba(255,210,63,.35)}
     linear-gradient(165deg,#8A5A2E 0%,#74491F 45%,#5E3A18 100%);
   box-shadow:0 34px 60px rgba(0,0,0,.65),0 6px 12px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,230,190,.18),inset 0 -6px 14px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.35)}
 /* paper stack under the sheets */
-#tab-coach-view .content{--paper:#F8F6EE}
-#tab-coach-view .content>.panel:first-of-type,#tab-coach-view #cvBody{position:relative;z-index:1}
-#tab-coach-view #cvBody::before,#tab-coach-view #cvBody::after{content:"";position:absolute;z-index:-1;left:-6px;right:-6px;top:-10px;bottom:-8px;border-radius:3px;background:#EFEBDF;box-shadow:0 2px 4px rgba(0,0,0,.25);transform:rotate(-.6deg)}
-#tab-coach-view #cvBody::after{background:#F4F1E7;transform:rotate(.45deg);left:-3px;right:-3px;top:-6px;bottom:-5px}
-#tab-coach-view .panel{border-radius:3px;background:var(--paper);background-image:linear-gradient(180deg,rgba(0,0,0,.035),transparent 18px);box-shadow:0 1px 1px rgba(0,0,0,.18),0 6px 12px rgba(0,0,0,.18)}
+#tab-coach-view.lk-clipboard .content{--paper:#F8F6EE}
+#tab-coach-view.lk-clipboard .content>.panel:first-of-type,#tab-coach-view.lk-clipboard #cvBody{position:relative;z-index:1}
+#tab-coach-view.lk-clipboard #cvBody::before,#tab-coach-view.lk-clipboard #cvBody::after{content:"";position:absolute;z-index:-1;left:-6px;right:-6px;top:-10px;bottom:-8px;border-radius:3px;background:#EFEBDF;box-shadow:0 2px 4px rgba(0,0,0,.25);transform:rotate(-.6deg)}
+#tab-coach-view.lk-clipboard #cvBody::after{background:#F4F1E7;transform:rotate(.45deg);left:-3px;right:-3px;top:-6px;bottom:-5px}
+#tab-coach-view.lk-clipboard .panel{border-radius:3px;background:var(--paper);background-image:linear-gradient(180deg,rgba(0,0,0,.035),transparent 18px);box-shadow:0 1px 1px rgba(0,0,0,.18),0 6px 12px rgba(0,0,0,.18)}
 /* the metal clip: plate, rivets, lever */
-#tab-coach-view .content::before{top:-22px;width:260px;height:86px;margin-left:-130px;border-radius:16px 16px 26px 26px;z-index:4;
+#tab-coach-view.lk-clipboard .content::before{top:-22px;width:260px;height:86px;margin-left:-130px;border-radius:16px 16px 26px 26px;z-index:4;
   background:
     radial-gradient(circle at 34px 58px,#E9ECF0 0 3px,#7D838C 4px,#B9BEC6 6px,transparent 7px),
     radial-gradient(circle at calc(100% - 34px) 58px,#E9ECF0 0 3px,#7D838C 4px,#B9BEC6 6px,transparent 7px),
@@ -2330,10 +2330,10 @@ body.xmas .club-card{box-shadow:0 0 0 2px #C8102E,0 0 18px rgba(255,210,63,.35)}
     repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.04) 1px 3px),
     linear-gradient(180deg,#F7F8FA 0%,#C9CED5 22%,#8E959F 48%,#B8BDC5 62%,#6E747D 100%);
   box-shadow:0 10px 16px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 3px rgba(0,0,0,.35)}
-#tab-coach-view .content::after{top:8px;z-index:5;font:800 12px var(--display);letter-spacing:.24em;color:#3E444D;text-shadow:0 1px 0 rgba(255,255,255,.7),0 -1px 0 rgba(0,0,0,.25)}
+#tab-coach-view.lk-clipboard .content::after{top:8px;z-index:5;font:800 12px var(--display);letter-spacing:.24em;color:#3E444D;text-shadow:0 1px 0 rgba(255,255,255,.7),0 -1px 0 rgba(0,0,0,.25)}
 /* wire lever on top of the clip */
 #tab-coach-view .toolbar .cvnav{position:relative}
-@media (max-width:760px){ #tab-coach-view .content{padding-top:66px} #tab-coach-view .content::before{width:190px;margin-left:-95px;height:68px;top:-18px} }
+@media (max-width:760px){ #tab-coach-view.lk-clipboard .content{padding-top:66px} #tab-coach-view.lk-clipboard .content::before{width:190px;margin-left:-95px;height:68px;top:-18px} }
 
 /* Today: checked off but no throwing log */
 .td-chk{margin-top:6px;padding:6px 9px;border-radius:8px;background:rgba(46,160,67,.10);border:1px dashed rgba(31,122,58,.45);color:#1F5E31;font:600 12.5px var(--body);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
@@ -2391,29 +2391,29 @@ body.egg-8bit *{font-family:"Courier New",monospace!important;letter-spacing:.06
 .ct-run2{background:#79c0ff;box-shadow:0 0 14px rgba(121,192,255,.45)}
 .ct-tier{font-weight:700}
 /* ===== v11: clipboard rebuilt with real hardboard + metal clip ===== */
-#tab-coach-view .content{border-radius:24px;padding:92px 34px 34px;
+#tab-coach-view.lk-clipboard .content{border-radius:24px;padding:92px 34px 34px;
   background:radial-gradient(130% 90% at 50% 0%,rgba(255,235,200,.10),transparent 55%),radial-gradient(120% 120% at 50% 50%,transparent 60%,rgba(0,0,0,.28)),url(tex/hardboard.jpg) 0 0/300px repeat,#9A6B3E;
   box-shadow:0 40px 70px rgba(0,0,0,.6),0 8px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,235,200,.35),inset 0 -3px 0 rgba(0,0,0,.25),inset 0 0 0 1px rgba(60,35,12,.6)}
 /* the clip */
-#tab-coach-view .content::before{all:unset;content:"";position:absolute;z-index:6;top:-46px;left:50%;width:320px;height:157px;transform:translateX(-50%);
+#tab-coach-view.lk-clipboard .content::before{all:unset;content:"";position:absolute;z-index:6;top:-46px;left:50%;width:320px;height:157px;transform:translateX(-50%);
   background:url(fest/clip.webp) center/contain no-repeat;filter:drop-shadow(0 12px 10px rgba(0,0,0,.55)) drop-shadow(0 3px 2px rgba(0,0,0,.45));pointer-events:none}
 /* the paper sheet (with a second sheet peeking out under it) */
-#tab-coach-view .content::after{all:unset;content:"";position:absolute;z-index:0;left:20px;right:20px;top:64px;bottom:20px;border-radius:2px;
+#tab-coach-view.lk-clipboard .content::after{all:unset;content:"";position:absolute;z-index:0;left:20px;right:20px;top:64px;bottom:20px;border-radius:2px;
   background:linear-gradient(180deg,rgba(0,0,0,.10),transparent 26px),repeating-linear-gradient(0deg,rgba(0,0,0,.012) 0 1px,transparent 1px 3px),#FAF8F1;
   box-shadow:0 1px 2px rgba(0,0,0,.35),4px 5px 0 -1px #ECE7D8,4px 5px 3px -1px rgba(0,0,0,.35),8px 9px 0 -2px #E4DECC,8px 9px 3px -2px rgba(0,0,0,.3)}
-#tab-coach-view .content>*{position:relative;z-index:1}
-#tab-coach-view #cvBody::before,#tab-coach-view #cvBody::after{display:none!important}
+#tab-coach-view.lk-clipboard .content>*{position:relative;z-index:1}
+#tab-coach-view.lk-clipboard #cvBody::before,#tab-coach-view.lk-clipboard #cvBody::after{display:none!important}
 /* sections print on the sheet instead of floating as cards */
-#tab-coach-view .content>.panel:first-of-type{background:none;box-shadow:none;border:0;border-bottom:2px solid rgba(11,42,91,.85);border-radius:0;margin:0 6px 14px;padding-left:4px;padding-right:4px}
-#tab-coach-view #cvBody>.panel{background:none;box-shadow:none;border:0;border-bottom:1px solid rgba(20,33,61,.14);border-radius:0;margin-left:6px;margin-right:6px}
-#tab-coach-view .kpi,#tab-coach-view .board .col{background:#FFFDF7;border:1px solid rgba(20,33,61,.14);box-shadow:0 1px 0 rgba(0,0,0,.04)}
-#tab-coach-view .board .col.flag{background:rgba(214,38,61,.05);border-color:rgba(214,38,61,.45)}
-#tab-coach-view .pc-card{box-shadow:0 1px 2px rgba(0,0,0,.08)}
-#tab-coach-view .h2,#tab-coach-view h2{color:#0B2A5B}
+#tab-coach-view.lk-clipboard .content>.panel:first-of-type{background:none;box-shadow:none;border:0;border-bottom:2px solid rgba(11,42,91,.85);border-radius:0;margin:0 6px 14px;padding-left:4px;padding-right:4px}
+#tab-coach-view.lk-clipboard #cvBody>.panel{background:none;box-shadow:none;border:0;border-bottom:1px solid rgba(20,33,61,.14);border-radius:0;margin-left:6px;margin-right:6px}
+#tab-coach-view.lk-clipboard .kpi,#tab-coach-view.lk-clipboard .board .col{background:#FFFDF7;border:1px solid rgba(20,33,61,.14);box-shadow:0 1px 0 rgba(0,0,0,.04)}
+#tab-coach-view.lk-clipboard .board .col.flag{background:rgba(214,38,61,.05);border-color:rgba(214,38,61,.45)}
+#tab-coach-view.lk-clipboard .pc-card{box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#tab-coach-view.lk-clipboard .h2,#tab-coach-view.lk-clipboard h2{color:#0B2A5B}
 @media (max-width:760px){
-  #tab-coach-view .content{padding:70px 14px 20px;border-radius:18px;margin:44px 2px 60px}
-  #tab-coach-view .content::before{width:230px;height:113px;top:-36px}
-  #tab-coach-view .content::after{left:9px;right:9px;top:48px;bottom:10px}
+  #tab-coach-view.lk-clipboard .content{padding:70px 14px 20px;border-radius:18px;margin:44px 2px 60px}
+  #tab-coach-view.lk-clipboard .content::before{width:230px;height:113px;top:-36px}
+  #tab-coach-view.lk-clipboard .content::after{left:9px;right:9px;top:48px;bottom:10px}
 }
 @media (max-width:760px){
   #tab-coach-view .cvnav{display:grid!important;grid-template-columns:1fr 1fr;gap:4px;width:100%}
@@ -4047,7 +4047,7 @@ document.addEventListener('change',e=>{ const t=e.target; if(t&&t.dataset&&t.dat
 // Any log for the day clears it. The card tells him he has until the end of the next day.
 // It never changes his plan: no reshuffle, his bullpen day stays where it is. Workload math already treats it as zero throws.
 let NOLOG_FROM='2026-11-12';   // nothing before this date (the day this shipped) counts, so old history isn't flooded
-const NL_MOUND=p=>!!p&&(['pen','sb','live'].includes(p.kind)||!!p.pl);
+const NL_MOUND=p=>!!p&&(['pen','live'].includes(p.kind)||!!p.pl);   // short boxes not flagged (Keegan, Dec 11 2026)
 const nlLogs=a=>(a===S?LOG.entries:(a&&a.logs))||{};
 function nlStart(a){ let st=NOLOG_FROM; const pa=a&&a.pickAt?String(a.pickAt).slice(0,10):''; return pa>st?pa:st; }
 function nlEligible(a,k){ if(!a||a.ex||(a.pre&&window.CLOUD_MODE)) return false; if(k<nlStart(a)||k>=TODAY||HOLIDAY_OFF[k]) return false; const p=planFor(a,k); return !!p&&p.kind!=='off'; }
@@ -6625,17 +6625,15 @@ function cvM(a,end){
   return m;
 }
 const RULE_DEF={caution:1.3,spike:1.5,armFloor:5,armDrop:1.5,gap:3,above:2,nolog:2,painOn:1,moundOn:1};
-const RULE_UI=[['caution','Workload caution over',1.1,1.6,.05,v=>v.toFixed(2)],['spike','Workload spike over',1.3,2.2,.05,v=>v.toFixed(2)],['armFloor','Arm feel at or below',3,7,1,v=>v+' / 10'],['armDrop','Arm feel drop of',1,3,.5,v=>v+' pts'],['gap','No log for',2,7,1,v=>v+' days'],['nolog','No-log days in a row',2,7,1,v=>v+' days'],['above','Days above plan in a week',1,4,1,v=>String(v)]];
+const RULE_UI=[['caution','Workload caution over',1.1,1.6,.05,v=>v.toFixed(2)],['spike','Workload spike over',1.3,2.2,.05,v=>v.toFixed(2)],['armFloor','Arm feel at or below',3,7,1,v=>v+' / 10'],['armDrop','Arm feel drop of',1,3,.5,v=>v+' pts'],['above','Days above plan in a week',1,4,1,v=>String(v)]];
 const rules=()=>({...RULE_DEF,...(S.alertRules||{})});
-const RULE_TOG=[['painOn','Pain reported in a log'],['moundOn','Missed mound day (bullpen, short box or live with no log)']];
+const RULE_TOG=[['painOn','Pain reported in a log'],['moundOn','Missed mound day (bullpen or live with no log)']];
 // Plain-language list of what puts a pitcher in Flagged, using the coach's current settings
 function flagRulesHTML(){ const R=rules(), on=k=>R[k]!==0&&R[k]!==false;
   const li=[on('painOn')?['hi',`He reports pain in a log (last 3 days).`]:null,
     ['hi',`Workload spike: his workload ratio is over ${R.spike.toFixed(2)}.`],['mo',`Workload climbing: ratio over ${R.caution.toFixed(2)}.`],
     ['hi',`Arm feel ${R.armFloor}/10 or lower in a log from the last 2 days.`],['mo',`Arm feel ${R.armDrop} points below his 3-week average.`],
-    on('moundOn')?['hi',`A bullpen, short box or live day in the last week has no log.`]:null,
-    ['mo',`${R.nolog} no-log days in a row (red at 4). Off days and holidays don't count.`],
-    ['of',`No log of any kind for ${R.gap} days (hidden when the no-log streak alert shows).`],
+    on('moundOn')?['hi',`A bullpen or live day in the last week has no log (short boxes don't count).`]:null,
     ['mo',`${R.above} or more days in a week logged harder than the plan.`]].filter(Boolean);
   return `<ul class="flagrules">${li.map(([c,t])=>`<li><span class="dot ${c}"></span>${esc(t)}</li>`).join('')}</ul><p class="hint" style="margin:6px 0 0">Workload ratio = throws in the last 7 days ÷ his weekly average over 28 days (needs 14 logged days). Mark an alert handled and it stays hidden until something new happens, it gets worse, or 7 days pass.</p><button type="button" class="btn ghost sm" id="tdRules" style="margin-top:8px">Change alert rules</button>`; }
 function alertsFor(a,m,end){
@@ -6651,8 +6649,8 @@ function alertsFor(a,m,end){
     const mk=dayKeysBack(addDays(end,-1),7).reverse().find(k=>isNoLog(a,k)&&!lg[k]&&NL_MOUND(planFor(a,k)));
     if(mk&&R.moundOn!==0){ const p=planFor(a,mk), pc=pitchesOf(p); out.push({type:'nlmound',sig:'nlmound:'+mk,sev:'hi',title:`Missed ${label(p)} · no log`,detail:`${cvFmt(mk)} was a ${lcLabel(label(p))}${pc?' ('+pc+' pitches)':''}. His pitch-count buildup counts on it. Check whether he threw it.`}); }
     const run=[], past=ymd(end)<TODAY; if(past||!lg[ymd(end)]){ for(let i=past?0:1;i<=28;i++){ const k=ymd(addDays(end,-i)); if(k<nlStart(a)) break; if(!nlEligible(a,k)) continue; if(isNoLog(a,k)) run.push(k); else break; } }
-    if(run.length>=R.nolog) out.push({type:'nolog',sig:'nolog:'+run[run.length-1],sev:run.length>=4?'hi':'mo',title:`${run.length} no-log days in a row`,detail:`${run.slice().reverse().map(cvFmt).join(', ')}. Off days and holidays don't count.`}); }
-  if(m.daysSince>=R.gap&&!out.some(x=>x.type==='nolog')) out.push({type:'gap',sig:'gap:'+(m.last||'none'),sev:'of',title:m.daysSince>=99?'No logs yet':`No log in ${m.daysSince} days`,detail:m.last?`Last log ${cvFmt(m.last)}`:'Nothing logged in the last 4 weeks'});
+    if(false&&run.length>=R.nolog) out.push({type:'nolog',sig:'nolog:'+run[run.length-1],sev:run.length>=4?'hi':'mo',title:`${run.length} no-log days in a row`,detail:`${run.slice().reverse().map(cvFmt).join(', ')}. Off days and holidays don't count.`}); }
+  if(false&&m.daysSince>=R.gap&&!out.some(x=>x.type==='nolog')) out.push({type:'gap',sig:'gap:'+(m.last||'none'),sev:'of',title:m.daysSince>=99?'No logs yet':`No log in ${m.daysSince} days`,detail:m.last?`Last log ${cvFmt(m.last)}`:'Nothing logged in the last 4 weeks'});
   if(m.above7>=R.above) out.push({type:'above',sig:'above',sev:'mo',title:'Throwing above the plan',detail:`${m.above7} days this week logged harder than Cleary's Plan`});
   return out;
 }
@@ -9006,7 +9004,8 @@ setInterval(()=>{ const now=new Date(); now.setHours(0,0,0,0); if(ymd(now)!==TOD
   box-shadow:0 10px 26px rgba(0,0,0,.5);cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .lk-btn i{font-style:normal;font-size:17px;letter-spacing:0}
 .lk-btn:hover{border-color:var(--lk-T)}
-body[data-tab="clubhouse"] .lk-btn,body[data-tab="home"] .lk-btn,body[data-tab="daily-work"] .lk-btn,body[data-tab="personal-plan"] .lk-btn,body[data-tab="leaders"] .lk-btn{display:flex}
+body[data-tab="clubhouse"] .lk-btn,body[data-tab="home"] .lk-btn,body[data-tab="daily-work"] .lk-btn,body[data-tab="personal-plan"] .lk-btn,body[data-tab="leaders"] .lk-btn,body[data-tab="coach-view"] .lk-btn{display:flex}
+.lk-sw.s-clipboard{background:radial-gradient(130% 90% at 50% 0%,rgba(255,235,200,.12),transparent 60%),linear-gradient(160deg,#8A5A2E,#5E3B1C);color:#F4E9D2;font-size:30px;outline:2px solid rgba(255,255,255,.18);outline-offset:-8px}
 body.on-club .lk-btn{left:14px;right:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
 @media (max-width:760px){
   .lk-btn{right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;justify-content:center;border-radius:50%}
@@ -9299,7 +9298,7 @@ body[data-tab="clubhouse"]:not(.on-club) .to-club{display:none!important}
 // SCREEN LOOKS: Set My Schedule, Daily Work, Log and Leaderboards each pick their own look (🎨 button, saved on this device)
 // =====================================================================
 (function(){
-  const SCR={clubhouse:'Home screen',home:'Set My Schedule','daily-work':'Daily Work','personal-plan':'Log',leaders:'Leaderboards'};
+  const SCR={clubhouse:'Home screen',home:'Set My Schedule','daily-work':'Daily Work','personal-plan':'Log',leaders:'Leaderboards','coach-view':"Coach's View"};
   const LOOKS=[
     {k:'standard',  n:'Standard',          d:'The clubhouse navy look the app has now.'},
     {k:'notebook',  n:'Notebook',          d:'The yellow legal pad from the Log, pencil and all.'},
@@ -9311,10 +9310,11 @@ body[data-tab="clubhouse"]:not(.on-club) .to-club{display:none!important}
   ];
   const SW={standard:'CLEARY',notebook:'Log',chalk:'Today',scoreboard:'0 1 2',pinstripe:'CLEARY',glove:'Gamer',field:'Field'};
   const SHOW={k:'show',n:'MLB the Show',d:'The clubhouse: player card, TV and hotspots you tap.'};
-  const looksFor=s=>s==='clubhouse'?[SHOW,...LOOKS]:LOOKS;
-  SW.show='The Show';
-  const DEF={clubhouse:'show',home:'standard','daily-work':'standard','personal-plan':'notebook',leaders:'standard'};
-  const TITLE={clubhouse:'CLEARY PITCHING · HOME',home:'CLEARY PITCHING · MY WEEK','daily-work':"CLEARY PITCHING · TODAY'S WORK",'personal-plan':'CLEARY PITCHING · DAILY LOG',leaders:'CLEARY PITCHING · LEADERBOARDS'};
+  const CLIP={k:'clipboard',n:"Coach's Clipboard",d:'Hardboard and metal clip on the wood desk. The original.'};
+  const looksFor=s=>s==='clubhouse'?[SHOW,...LOOKS]:s==='coach-view'?[CLIP,...LOOKS.filter(x=>x.k!=='notebook')]:LOOKS;
+  SW.show='The Show'; SW.clipboard='📋';
+  const DEF={clubhouse:'show',home:'standard','daily-work':'standard','personal-plan':'notebook',leaders:'standard','coach-view':'clipboard'};
+  const TITLE={'coach-view':"CLEARY PITCHING · COACH'S VIEW",clubhouse:'CLEARY PITCHING · HOME',home:'CLEARY PITCHING · MY WEEK','daily-work':"CLEARY PITCHING · TODAY'S WORK",'personal-plan':'CLEARY PITCHING · DAILY LOG',leaders:'CLEARY PITCHING · LEADERBOARDS'};
   const KEY='lkLooks1';
   let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ L={}; }
   const look=s=>looksFor(s).some(x=>x.k===L[s])?L[s]:DEF[s];
@@ -9327,7 +9327,7 @@ body[data-tab="clubhouse"]:not(.on-club) .to-club{display:none!important}
     for(const s in SCR){
       const m=document.getElementById('tab-'+s); if(!m) continue;
       [...m.classList].filter(c=>c.indexOf('lk-')===0).forEach(c=>m.classList.remove(c));
-      const k=look(s); m.classList.add('lk-'+k); if(k!=='standard'&&k!=='notebook'&&k!=='show') m.classList.add('lk-skin');
+      const k=look(s); m.classList.add('lk-'+k); if(k!=='standard'&&k!=='notebook'&&k!=='show'&&k!=='clipboard') m.classList.add('lk-skin');
       const c=m.querySelector(':scope>.content'); if(c) c.dataset.lkt=TITLE[s];
     }
     const t=document.body.dataset.tab;
@@ -9338,12 +9338,13 @@ body[data-tab="clubhouse"]:not(.on-club) .to-club{display:none!important}
     if(s==='clubhouse') return 'Home screen';
     return SCR[s];
   }
+  const allName=k=>(LOOKS.find(o=>o.k===k)||(k==='clipboard'?CLIP:{})).n;
   function pickHTML(s){
     const cur=look(s);
     return `<div class="lk-pick"><h3>${screenName(s)} look</h3><p class="lk-sub">Pick how this screen looks. It only changes the look, not your plan or your logs. Saved on this device.</p>
       <div class="lk-grid">${looksFor(s).map(o=>`<button type="button" class="lk-opt" data-lkpick="${o.k}" aria-pressed="${o.k===cur}">
         <span class="lk-sw s-${o.k}">${SW[o.k]}</span>${o.nw?'<span class="lk-new">NEW</span>':''}<b>${o.n}</b><small>${o.d}</small></button>`).join('')}</div>
-      <div class="lk-all"><span>${cur==='show'?'MLB the Show is only for the home screen.':`Like it? Use <b>${(LOOKS.find(o=>o.k===cur)||{}).n}</b> on every screen.`}</span>${cur==='show'?'':'<button type="button" data-lkall="1">Use on every screen</button>'}<button type="button" data-lkreset="1">Reset all to default</button></div></div>`;
+      <div class="lk-all"><span>${cur==='show'?'MLB the Show is only for the home screen.':cur==='clipboard'?"The clipboard is only for Coach's View.":`Like it? Use <b>${allName(cur)}</b> on every screen.`}</span>${cur==='show'||cur==='clipboard'?'':'<button type="button" data-lkall="1">Use on every screen</button>'}<button type="button" data-lkreset="1">Reset all to default</button></div></div>`;
   }
   let pickFor=null;
   function openPick(){
