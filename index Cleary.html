@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261211144628';
+window.APP_BUILD='20261211144957';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -9042,14 +9042,14 @@ body.on-club .lk-btn{left:14px;right:auto;bottom:calc(14px + env(safe-area-inset
 /* =====================================================================
    shared skin for the five new looks (vars set per look below)
    ===================================================================== */
-:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin{
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders,#tab-coach-view).lk-skin{
   --surface:var(--lk-panel);--bg:var(--lk-panel2);--line:var(--lk-line);--ink:var(--lk-ink);--muted:var(--lk-muted);--accent:var(--lk-accent,var(--lk-acc));color:var(--lk-ink)}
-:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin>.content{position:relative;max-width:1120px;margin:30px auto 70px;padding:34px 30px 34px;background:var(--lk-frame);border:var(--lk-frame-bd,0);border-radius:var(--lk-frame-r,12px);box-shadow:var(--lk-frame-sh,0 26px 60px rgba(0,0,0,.6))}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders,#tab-coach-view).lk-skin>.content{position:relative;max-width:1120px;margin:30px auto 70px;padding:34px 30px 34px;background:var(--lk-frame);border:var(--lk-frame-bd,0);border-radius:var(--lk-frame-r,12px);box-shadow:var(--lk-frame-sh,0 26px 60px rgba(0,0,0,.6))}
 #tab-personal-plan.lk-skin>.content{max-width:920px}
-:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin .panel{background:var(--lk-card);border:var(--lk-card-bd);border-radius:var(--lk-card-r,10px);box-shadow:var(--lk-card-sh,none)}
-:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin :is(.h2,h2,h3,.ss-head h2,.ld-date,.stephead b,.lstep h3){font-family:var(--lk-hf)!important;color:var(--lk-head)!important;text-shadow:var(--lk-hsh,none)}
-:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin :is(.ws-eye,.eyebrow3,.lbl){color:var(--lk-eye)!important}
-:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin :is(.ws-sub,.hint,.whyw){color:var(--lk-muted)}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders,#tab-coach-view).lk-skin .panel{background:var(--lk-card);border:var(--lk-card-bd);border-radius:var(--lk-card-r,10px);box-shadow:var(--lk-card-sh,none)}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders,#tab-coach-view).lk-skin :is(.h2,h2,h3,.ss-head h2,.ld-date,.stephead b,.lstep h3){font-family:var(--lk-hf)!important;color:var(--lk-head)!important;text-shadow:var(--lk-hsh,none)}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders,#tab-coach-view).lk-skin :is(.ws-eye,.eyebrow3,.lbl){color:var(--lk-eye)!important}
+:is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders,#tab-coach-view).lk-skin :is(.ws-sub,.hint,.whyw){color:var(--lk-muted)}
 /* Set My Schedule */
 #tab-home.lk-skin .hweekp{background:var(--lk-card)!important;border:var(--lk-card-bd)!important;box-shadow:var(--lk-card-sh,none)!important}
 #tab-home.lk-skin .ss-head h2{font-size:44px}
@@ -9080,6 +9080,15 @@ body.on-club .lk-btn{left:14px;right:auto;bottom:calc(14px + env(safe-area-inset
 #tab-leaders.lk-skin .lb-foot{color:var(--lk-muted)}
 #tab-leaders.lk-skin>.content{padding:22px}
 
+/* Coach's View in the skin looks (Dec 11, 2026): tiles, board columns and pitcher cards take the look's surface */
+#tab-coach-view.lk-skin :is(.kpi,.board .col,.pc-card,details.flagwhy,.cvnav){background:var(--lk-card2,rgba(255,255,255,.04))!important;border-color:var(--lk-line)!important;color:var(--lk-ink);box-shadow:none!important}
+#tab-coach-view.lk-skin .board .col{border:var(--lk-card-bd)!important}
+#tab-coach-view.lk-skin .pc-card{background:var(--lk-row,rgba(255,255,255,.05))!important;border:1px solid var(--lk-line)!important}
+#tab-coach-view.lk-skin .pc-card:hover{background:var(--lk-rowh,rgba(255,255,255,.1))!important}
+#tab-coach-view.lk-skin :is(.kpi .k,.kpi .s,.pc-card small,.col .hint){color:var(--lk-muted)!important}
+#tab-coach-view.lk-skin :is(.pc-card b,.col h3,.col b){color:var(--lk-ink)}
+#tab-coach-view.lk-skin .cvnav button[aria-pressed="true"]{background:var(--lk-acc)!important;color:var(--lk-acc-t,#111)!important}
+#tab-coach-view.lk-skin .btn:not(.ghost){background:var(--lk-btn,var(--lk-acc));border:var(--lk-btn-bd,0);color:var(--lk-btn-t,#fff)}
 /* ---------- 1. DUGOUT CHALKBOARD ---------- */
 body[data-lk="chalk"]:not(.on-club){background:radial-gradient(110% 90% at 50% 0%,rgba(0,0,0,.15),rgba(0,0,0,.75)),url(tex/brick.jpg) center/cover fixed,#2A1A14}
 .lk-chalk{--lk-panel:rgba(255,255,255,.04);--lk-panel2:rgba(0,0,0,.18);--lk-line:rgba(242,240,230,.28);--lk-ink:#F2F0E6;--lk-muted:#C9CFC6;--lk-acc:#8FE8EA;--lk-acc-t:#10201C;--lk-eye:#FFB3BF;--lk-head:#F7F5EC;
@@ -9228,7 +9237,7 @@ body[data-lk="field"]:not(.on-club){background:radial-gradient(35% 25% at 15% 0%
 #tab-leaders.lk-notebook .lb-hero{transform:rotate(-.8deg);margin:0 6px 14px;border-radius:4px;box-shadow:0 8px 16px rgba(0,0,0,.25)}
 #tab-leaders.lk-notebook>.content{padding-left:80px}
 @media (max-width:760px){
-  :is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders).lk-skin>.content{margin:14px 6px 60px;padding:24px 14px 26px!important}
+  :is(#tab-clubhouse,#tab-home,#tab-daily-work,#tab-personal-plan,#tab-leaders,#tab-coach-view).lk-skin>.content{margin:14px 6px 60px;padding:24px 14px 26px!important}
   .lk-chalk>.content{border-width:9px!important}
   .lk-glove>.content::after{right:10px;width:10px}
   .lk-pinstripe>.content::before{display:none}
@@ -10212,10 +10221,7 @@ async function accLoad(){ ACC_ERR=''; try{ const r=await sb.rpc('list_accounts')
 function accHTML(){
   if(!cloud()) return `<section class="panel acc"><div class="lrow"><span class="lbl">Accounts · master file</span></div><p class="hint">Only works in the live app.</p></section>`;
   if(ACC===null) return `<section class="panel acc"><div class="lrow"><span class="lbl">Accounts · master file</span></div><p class="hint">Loading accounts…</p></section>`;
-  if(ACC_ERR) return `<section class="panel acc"><div class="lrow"><span class="lbl">Accounts · master file</span></div>
-    <p class="hint">One-time setup needed (${/list_accounts|function/i.test(ACC_ERR)?'the accounts function is not in the database yet':esc(ACC_ERR)}).</p>
-    <ol class="acc-steps"><li>Tap <b>Copy setup code</b>.</li><li>Supabase › SQL Editor › New query › paste › <b>Run</b>.</li><li>Come back and tap <b>Reload</b>.</li></ol>
-    <div class="row"><button type="button" class="btn sm" data-acccopy>Copy setup code</button><button type="button" class="btn ghost sm" data-accload>Reload</button></div></section>`;
+  if(ACC_ERR) return `<section class="panel acc"><div class="lrow"><span class="lbl">Accounts · master file</span><button type="button" class="btn ghost sm" data-accload>Reload</button></div><p class="hint" style="margin:0">Not connected to the database yet.</p></section>`;
   const all=(ACC[0]&&ACC[0].viewer_team)==='all', q=ACC_Q.trim().toLowerCase();
   const rows=ACC.filter(a=>!q||[a.full_name,a.email,a.role,a.team].join(' ').toLowerCase().includes(q));
   const n=k=>ACC.filter(a=>a.role===k).length;
@@ -10250,7 +10256,6 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-accload]')){ ACC=null; accPaint(); accLoad(); return; }
   const pg=e.target.closest('[data-accprog]'); if(pg){ const k='cprog_'+pg.dataset.accprog, a=(ACC||[]).find(x=>x.id===pg.dataset.accprog); TEAM_SET[k]=!TEAM_SET[k]; pg.disabled=true;
     saveTeamSet().then(r=>{ if(r&&r.ok){ toast(TEAM_SET[k]?`${(a&&a.full_name||'He').split(' ')[0]} has a throwing program. Find him in Coach's View.`:'Program turned off'); } else { TEAM_SET[k]=!TEAM_SET[k]; toast('Could not save. Try again.'); } accPaint(); }); return; }
-  if(e.target.closest('[data-acccopy]')){ navigator.clipboard.writeText(ACC_SQL).then(()=>toast('Setup code copied'),()=>toast('Copy blocked. The code is in push/accounts.sql in the repo.')); return; }
   if(e.target.closest('[data-acccsv]')){ const rows=[['Name','Email','Role','Team','Profile','Signed up','Last sign-in'],...(ACC||[]).map(a=>[a.full_name||'',a.email||'',a.role,a.team,a.pid||'',accDate(a.created_at),accDate(a.last_sign_in_at)])];
     navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n')).then(()=>toast('Copied. Paste it into a spreadsheet'),()=>toast('Copy blocked')); }
 });
