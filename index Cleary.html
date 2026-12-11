@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261211144957';
+window.APP_BUILD='20261211161343';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -10194,7 +10194,7 @@ if(typeof cheatsExtra==='function'){ const _ce=cheatsExtra; cheatsExtra=function
   if(!CH_COACHES) line(`&nbsp;&nbsp;<span class="ct-c">// loading…</span>`);
   else if(!list.length) line(`&nbsp;&nbsp;<span class="ct-c">// no coach accounts found</span>`);
   const pad=Math.min(26,Math.max(10,...list.map(c=>String(c.full_name||'Coach').length+2)));
-  list.forEach(c=>{ const nm=String(c.full_name||'Coach'), r=TEAM_SET[cpKey(c.id)], st=r?r.st:'none', [lbl,cls]=(CH_STAT[st]||CH_STAT.none);
+  list.forEach(c=>{ const nm=String(c.full_name||((typeof ACC!=='undefined'&&ACC||[]).find(x=>x.id===c.id)||{}).email||'Coach (no name)'), r=TEAM_SET[cpKey(c.id)], st=r?r.st:'none', [lbl,cls]=(CH_STAT[st]||CH_STAT.none);
     const why=st==='allow'?'✓ phone notifications on':st==='none'?'hasn’t opened the new version yet':CH_STAT[st][2].replace('the 9 AM reminder','notifications').replace(/, has to turn it on in iPhone Settings/,'');
     const pg=!!TEAM_SET['cprog_'+c.id];
     line(`&nbsp;&nbsp;<span class="ct-s">'${esc(nm)}':</span>${'&nbsp;'.repeat(Math.max(1,pad-nm.length))}<span class="${cls}">${lbl}</span>,<span class="ct-c ct-why">  // ${esc(why)}${r&&r.at&&st!=='none'?' · '+esc(acAgo(r.at)):''} · Monday recap: ${to.includes(c.id)?'yes':'no'}</span>`);
@@ -10229,7 +10229,7 @@ function accHTML(){
   return `<section class="panel acc"><div class="lrow"><span class="lbl">Accounts · master file</span><span class="hint">${ACC.length} accounts · ${n('coach')} coaches · ${n('player')} players</span></div>
     <div class="row acc-tools"><input type="search" id="accQ" placeholder="Search name or email" value="${esc(ACC_Q)}"><button type="button" class="btn ghost sm" data-accload>Reload</button><button type="button" class="btn ghost sm" data-acccsv>Copy as spreadsheet</button></div>
     <div class="acc-wrap"><table class="acc-t"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Team</th><th>Profile</th><th>Throwing program</th><th>Signed up</th><th>Last in</th></tr></thead><tbody>
-    ${rows.map(a=>`<tr class="${a.role==='coach'?'is-coach':''}"><td><b>${esc(a.full_name||'(no name)')}</b></td><td class="acc-em">${esc(a.email||'')}</td>
+    ${rows.map(a=>`<tr class="${a.role==='coach'?'is-coach':''}"><td><b>${esc(a.full_name||'(no name on account)')}</b></td><td class="acc-em">${esc(a.email||'')}</td>
       <td><select data-accrole="${esc(a.id)}">${['player','coach'].map(r=>`<option value="${r}" ${a.role===r?'selected':''}>${r==='coach'?'Coach':'Player'}</option>`).join('')}</select></td>
       <td><select data-accteam="${esc(a.id)}" ${all?'':'disabled'}>${(all?teams:[[a.team,a.team==='cu'?'Cleary':a.team==='wln'?'Northern':'All teams']]).map(([v,l])=>`<option value="${v}" ${a.team===v?'selected':''}>${l}</option>`).join('')}</select></td>
       <td>${a.pid?`<span class="chip li">${esc(a.pid)}</span>`:a.role==='coach'?'<span class="hint">coach</span>':'<span class="chip mo">none picked</span>'}</td>
