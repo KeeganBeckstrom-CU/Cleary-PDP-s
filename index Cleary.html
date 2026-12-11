@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261211164250';
+window.APP_BUILD='20261211165719';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -10291,6 +10291,20 @@ if(typeof cheatsBind==='function'){ const _cbA=cheatsBind; cheatsBind=function(b
 .acc-chips{display:flex;gap:6px;flex-wrap:wrap} .acc-chips button{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:600 13px var(--body);cursor:pointer}
 .acc-chips button small{opacity:.65;margin-left:3px} .acc-chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#04121F}
 .acc-ty{display:inline-block;padding:2px 9px;border-radius:999px;font:700 11px var(--body);border:1px solid var(--line)} .acc-ty.t-pitcher{color:#8FD3FF;border-color:#2F6E9A} .acc-ty.t-hitter{color:#FFCF70;border-color:#8A6A20} .acc-ty.t-two{color:#C9A6FF;border-color:#6A4CA8} .acc-ty.t-coach{color:#7EE0B0;border-color:#2E7D5B}`; document.head.appendChild(st); })();
+
+// ===== Coach's View stays current (Dec 11, 2026) =====
+// Team data used to load only at sign-in, so a coach with the app left open saw old checks and logs.
+// Now it reloads when the app comes back to the screen, and every 2 minutes while it is open.
+let TEAM_AT=0, TEAM_BUSY=false;
+if(typeof loadTeam==='function'){ const _lt=loadTeam; loadTeam=async function(){ const r=await _lt.apply(this,arguments); TEAM_AT=Date.now(); return r; }; }
+async function teamFresh(force){
+  try{ if(TEAM_BUSY||!cloud()||!coachSelf()||document.visibilityState!=='visible') return; if(!force&&Date.now()-TEAM_AT<60e3) return;
+    TEAM_BUSY=true; await loadTeam(); const t=document.body.dataset.tab;
+    if(t==='coach-view'&&!document.querySelector('#sheet.on')&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) renderCoach();
+  }catch(e){} finally{ TEAM_BUSY=false; }
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(()=>teamFresh(false),800); });
+setInterval(()=>teamFresh(true),120e3);
 
 // ===== Everyone on notifications (Dec 11, 2026) =====
 // A phone can't be forced to allow notifications, so a pitcher who isn't on gets a banner on Home that never goes away
