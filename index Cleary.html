@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261211174850';
+window.APP_BUILD='20261211185637';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -3378,7 +3378,7 @@ function renderToday(){
       ${!r.x&&r.chk?`<div class="td-chk">✓ Checked off daily work (${r.chk.n}${r.chk.of?'/'+r.chk.of:''})<b>No throwing log</b></div>`:''}${r.why.map(w=>`<div class="why ${w[0]==='mo'?'mo':''}">${esc(w[1])}</div>`).join('')}${r.why.length?`<span class="cardchat" role="button" tabindex="0" data-chat="${r.id}">💬 Message ${esc(cvName(r.a.name))}</span>`:''}
       ${r.x&&r.x.pn==='y'&&!r.why.some(w=>/^Pain/.test(w[1]))?`<div class="why">Pain: ${esc(painWhere(r.x.pa)||'yes')}</div>`:''}
       ${r.x&&r.x.n?`<div class="sub2">“${esc(r.x.n)}”</div>`:''}${vidCardHTML(r.id,r.a,k)}
-      ${r.done?`<div class="sub2">✓ ${r.done} handled</div>`:''}</button>`; };
+      ${typeof window.penDayChip==='function'?window.penDayChip(r.id,k):''}${r.done?`<div class="sub2">✓ ${r.done} handled</div>`:''}</button>`; };
   const sel=tdCat&&cats[tdCat]?cats[tdCat]:null;
   document.getElementById('cvBody').innerHTML=`
     <section class="panel"><div class="toolbar"><div class="datebar"><div class="nav"><button type="button" id="tdPrev" aria-label="Previous day" ${tdOff>=13?'disabled':''}>‹</button><button type="button" id="tdNext" aria-label="Next day" ${tdOff===0?'disabled':''}>›</button></div><h2>${isToday?'Today · ':''}${DOWL[parse(k).getDay()]} ${cvFmtS(k)}</h2></div>
@@ -6812,7 +6812,7 @@ function renderTodayWLN(){
       ${r.why.map(w=>`<div class="why ${w[0]==='mo'?'mo':''}">${esc(w[1])}</div>`).join('')}${r.why.length?`<span class="cardchat" role="button" tabindex="0" data-chat="${r.id}">💬 Message ${esc(cvName(r.a.name))}</span>`:''}
       ${r.x&&r.x.pn==='y'&&!r.why.some(w=>/^Pain/.test(w[1]))?`<div class="why">Pain: ${esc(painWhere(r.x.pa)||'yes')}</div>`:''}
       ${r.x&&r.x.n?`<div class="sub2">“${esc(r.x.n)}”</div>`:''}
-      ${r.done?`<div class="sub2">✓ ${r.done} handled</div>`:''}</button>`; };
+      ${typeof window.penDayChip==='function'?window.penDayChip(r.id,k):''}${r.done?`<div class="sub2">✓ ${r.done} handled</div>`:''}</button>`; };
   document.getElementById('cvBody').innerHTML=`
     <section class="panel"><div class="toolbar"><div class="datebar"><div class="nav"><button type="button" id="tdPrev" aria-label="Previous day" ${tdOff>=13?'disabled':''}>‹</button><button type="button" id="tdNext" aria-label="Next day" ${tdOff===0?'disabled':''}>›</button></div><h2>${isToday?'Today · ':''}${DOWL[parse(k).getDay()]} ${cvFmtS(k)}</h2></div>
       <button class="btn ghost sm" type="button" id="tdRemind" ${waiting.length?'':'disabled'}>Copy reminder (${waiting.length})</button></div></section>
@@ -10473,75 +10473,111 @@ document.head.appendChild(css);
 </script>
 <script>
 // ===== Bullpens: coaches chart bullpens pitch by pitch (Dec 11, 2026) =====
-// Coaches only (its own nav link). One or two pitchers at a time. For each pitch: pick the pitch type, tap one or more
-// target spots, then tap where it ended up. Zone is the catcher's view; the middle 3x3 is the strike zone.
-// A bullpen script (Bullpen Script 1-4 from the PDPs, or one a coach builds) fills in the pitch and target for each pitch;
-// the coach can change either at any point. No pitch cap: the coach taps Finish.
-// Saved to the coaches-only pen_sessions table (push/pens.sql); coach-built scripts live in team settings (pen_scripts).
+// Coaches only. One or two pitchers at a time. Zone is the PITCHER'S view (righty: glove side = left, arm side = right;
+// a lefty is mirrored). Two modes per lane: 🎯 Target (tap or drag over squares) and ⚾ Landed (tap where it ended up).
+// Targets carry over to the next pitch until changed. Scripts (Bullpen Script 1-4 from the PDPs, or coach-built ones with
+// an optional count per pitch) fill in each pitch and target; anything can be changed mid-pen. At-bats mode keeps a live
+// count with ball/strike/whiff/foul/in-play. No pitch cap: the coach taps Finish.
+// Charted pens show on the pitcher's day for coaches (Today board + his Daily Work), with miss tendencies, pen compare,
+// and a recap the coach can send to the pitcher's chat. Data: coaches-only pen_sessions table (push/pens.sql);
+// coach-built scripts in team settings (pen_scripts).
 (function(){
 const Z=5, inZone=i=>{ const r=Math.floor(i/Z), c=i%Z; return r>=1&&r<=3&&c>=1&&c<=3; };
 const adj=(a,b)=>Math.abs(Math.floor(a/Z)-Math.floor(b/Z))<=1&&Math.abs(a%Z-b%Z)<=1;
 const tg=p=>p.g==null?[]:Array.isArray(p.g)?p.g:[p.g];
 const isHit=p=>tg(p).includes(p.a), isNear=p=>!isHit(p)&&tg(p).some(c=>adj(c,p.a));
 const cloudOn=()=>!!(window.CLOUD_MODE&&typeof sb!=='undefined'&&sb);
-const TYPES=[['FB','Fastball'],['SI','Sinker'],['CT','Cutter'],['SL','Slider'],['SW','Sweeper'],['CB','Curveball'],['CH','Changeup'],['SPL','Splitter']];
+const TYPES=[['FB','Fastball'],['SNK','Sinker'],['CT','Cutter'],['SL','Slider'],['SW','Sweeper'],['CB','Curveball'],['CH','Changeup'],['SPL','Splitter']];
 const TNAME=Object.fromEntries(TYPES);
-const LOCS=['Gloveside strike','Armside strike','Middle','Up','Down','Up/middle','Down/gloveside','Gloveside off','Dirt','Pitcher Choice'];
+const normT=t=>t==='SI'||t==='2S'?'SNK':t==='SP'?'SPL':t;
+const LOCS=['Gloveside strike','Armside strike','Middle','Up','Down','Up/middle','Down/gloveside','Down/armside','Gloveside off','Armside off','Dirt','Pitcher Choice'];
 const SETS=['Windup','Stretch','Slide step','No runner'];
-// RHP, catcher's view: glove side = right column of the zone. A lefty is mirrored.
-const LOC_CELLS={'gloveside strike':[8,13,18],'gloveside':[8,13,18],'armside strike':[6,11,16],'armside':[6,11,16],'middle':[12],'up':[6,7,8],'down':[16,17,18],
-  'up/middle':[7],'down/gloveside':[18],'gloveside off':[9,14,19],'off/gloveside':[9,14,19],'dirt':[21,22,23]};
+const COUNTS=['','0-0','0-1','0-2','1-0','1-1','1-2','2-0','2-1','2-2','3-0','3-1','3-2'];
+// Righty, pitcher's view: glove side = left column of the zone. A lefty is mirrored.
+const LOC_CELLS={'gloveside strike':[6,11,16],'gloveside':[6,11,16],'armside strike':[8,13,18],'armside':[8,13,18],'middle':[12],'up':[6,7,8],'down':[16,17,18],
+  'up/middle':[7],'down/gloveside':[16],'down/armside':[18],'gloveside off':[5,10,15],'off/gloveside':[5,10,15],'armside off':[9,14,19],'dirt':[21,22,23]};
 const mirror=c=>Math.floor(c/Z)*Z+(Z-1-c%Z);
-const cellsFor=(loc,lefty)=>{ const x=LOC_CELLS[String(loc||'').toLowerCase()]||[]; return lefty?x.map(mirror):x.slice(); };
-let PEN_DAY=null, PEN_TWO=true, LANES=[null,null], PEN_HIST=null, PEN_HWHO='', PEN_OPEN=null, SAVE_T={}, SC_ED=null;
+const cellsFor=(loc,lf)=>{ const x=LOC_CELLS[String(loc||'').toLowerCase()]||[]; return lf?x.map(mirror):x.slice(); };
+const RES=[['b','Ball'],['k','Called K'],['sm','Whiff'],['f','Foul'],['ip','In play']];
+let PEN_DAY=null, PEN_TWO=true, LANES=[null,null], PEN_HIST=null, PEN_LOADING=false, PEN_HWHO='', PEN_OPEN=null, PEN_CMP=[], PEN_SEND=null, SAVE_T={}, SC_ED=null, DRAG=null;
 const ath=id=>(C.athletes||{})[id];
 const lefty=a=>!!a&&a.throws==='L';
-const arsenalT=a=>((a&&a.arsenal)||[]).map(x=>x.t==='2S'?'SI':x.t==='SP'?'SPL':x.t).filter(t=>TNAME[t]);
-// Script pitch codes -> this pitcher's pitch.
-function typeFor(code,a){ const ars=arsenalT(a), c=String(code||'').toUpperCase();
-  if(c==='FB') return 'FB'; if(c==='CH') return ars.includes('CH')||!ars.includes('SPL')?'CH':'SPL';
-  if(c==='BB'||c==='CB/SL'){ return ['SL','CB','SW','CT'].find(t=>ars.includes(t))||'SL'; }
+const arsenalT=a=>((a&&a.arsenal)||[]).map(x=>normT(x.t)).filter(t=>TNAME[t]);
+function typeFor(code,a){ const ars=arsenalT(a), c=normT(String(code||'').toUpperCase());
+  if(c==='CH') return ars.includes('CH')||!ars.includes('SPL')?'CH':'SPL';
+  if(c==='BB'||c==='CB/SL') return ['SL','CB','SW','CT'].find(t=>ars.includes(t))||'SL';
   return TNAME[c]?c:'FB'; }
 // ---------- scripts ----------
 const builtIn=()=>(typeof SCRIPTS!=='undefined'?SCRIPTS:[]).map((rows,i)=>({id:'pdp'+i,name:'Bullpen Script '+(i+1),rows,pdp:true}));
 const custom=()=>{ try{ return Array.isArray(TEAM_SET.pen_scripts)?TEAM_SET.pen_scripts:[]; }catch(e){ return []; } };
 const allScripts=()=>[...builtIn(),...custom()];
 const scriptById=id=>allScripts().find(s=>s.id===id)||null;
-// ---------- lanes ----------
-const newLane=id=>({id, sid:`${PEN_DAY}_${id}_${Date.now().toString(36)}`, type:null, tgt:[], stage:'tgt', pitches:[], velo:'', script:null, rows:null, edited:false});
-function loadRow(L){ // set up the current pitch from the script
-  const a=ath(L.id), r=L.rows&&L.rows[L.pitches.length];
-  if(!r){ L.tgt=[]; L.stage='tgt'; return; }
-  L.type=typeFor(r[0],a); const cells=cellsFor(r[1],lefty(a)); L.tgt=cells; L.stage=cells.length?'act':'tgt'; }
+// ---------- counts / at-bats ----------
+function replay(ps){ // per pitch: count before it, at-bat number, result of the at-bat it ended (if any)
+  let b=0,s=0,ab=1; const out=[]; const abs=[]; let cur={n:1,pitches:0,first:null,two:false,end:null};
+  ps.forEach((p,i)=>{ const r=p.r||(inZone(p.a)?'k':'b'); const c=`${b}-${s}`; out.push({c,ab,r});
+    cur.pitches++; if(cur.first===null) cur.first=r!=='b'; if(s===2) cur.two=true;
+    if(r==='b') b++; else if(r==='k'||r==='sm') s++; else if(r==='f'){ if(s<2) s++; } 
+    let end=null; if(r==='ip') end='IP'; else if(b>=4) end='BB'; else if(s>=3) end='K';
+    if(end){ cur.end=end; abs.push(cur); ab++; b=0; s=0; cur={n:ab,pitches:0,first:null,two:false,end:null}; } });
+  if(cur.pitches) abs.push(cur);
+  return {per:out, abs, count:`${b}-${s}`, ab}; }
+function abStats(ps){ const {abs}=replay(ps), done=abs.filter(a=>a.end); const two=done.filter(a=>a.two);
+  return {ab:done.length, k:done.filter(a=>a.end==='K').length, bb:done.filter(a=>a.end==='BB').length, ip:done.filter(a=>a.end==='IP').length,
+    fps:abs.length?Math.round(abs.filter(a=>a.first).length/abs.length*100):null, ppa:done.length?(done.reduce((x,a)=>x+a.pitches,0)/done.length).toFixed(1):null,
+    put:two.length?Math.round(two.filter(a=>a.end==='K').length/two.length*100):null}; }
+// ---------- stats ----------
 const stats=ps=>{ const n=ps.length, k=ps.filter(p=>inZone(p.a)).length, t=ps.filter(p=>tg(p).length), hit=t.filter(isHit).length, cl=t.filter(isNear).length;
   const v=ps.map(p=>+p.v).filter(x=>x>0); return {n,k,kp:n?Math.round(k/n*100):0,tn:t.length,hp:t.length?Math.round(hit/t.length*100):null,cp:t.length?Math.round((hit+cl)/t.length*100):null,vmax:v.length?Math.max(...v):null,vavg:v.length?(v.reduce((s,x)=>s+x,0)/v.length).toFixed(1):null}; };
-const byType=ps=>{ const o={}; ps.forEach(p=>{ (o[p.t]=o[p.t]||[]).push(p); }); return o; };
+const byType=ps=>{ const o={}; ps.forEach(p=>{ const t=normT(p.t); (o[t]=o[t]||[]).push(p); }); return o; };
+// Miss tendencies: average miss from the middle of the target, in the pitcher's view.
+function missesFor(ps,lf){ const out=[];
+  Object.entries(byType(ps)).forEach(([t,x])=>{ const m=x.filter(p=>tg(p).length&&!isHit(p)); if(m.length<2) return;
+    let dx=0,dy=0; m.forEach(p=>{ const g=tg(p), cr=g.reduce((s,c)=>s+Math.floor(c/Z),0)/g.length, cc=g.reduce((s,c)=>s+c%Z,0)/g.length; dx+=p.a%Z-cc; dy+=Math.floor(p.a/Z)-cr; });
+    dx/=m.length; dy/=m.length; const v=dy<-.35?'up':dy>.35?'down':'', hs=Math.abs(dx)>.35?((dx<0)!==lf?'glove side':'arm side'):'';
+    const words=[hs,v].filter(Boolean).join(' & ')||'all around the target';
+    const arrow=(dy<-.35?'↑':dy>.35?'↓':'')+(dx<-.35?'←':dx>.35?'→':''); const arr={'↑':'↑','↓':'↓','←':'←','→':'→','↑←':'↖','↑→':'↗','↓←':'↙','↓→':'↘'}[arrow]||'•';
+    out.push({t,n:m.length,of:x.filter(p=>tg(p).length).length,words,arr}); });
+  return out.sort((a,b)=>b.n-a.n); }
+const missHTML=(ps,lf,lim)=>{ const m=missesFor(ps,lf).slice(0,lim||8); return m.length?`<div class="pl-miss">${m.map(x=>`<span><b class="ar">${x.arr}</b><b>${esc(x.t)}</b> misses ${esc(x.words)} <small>${x.n} of ${x.of}</small></span>`).join('')}</div>`:''; };
 // ---------- storage ----------
 const LS='cu_pens_local';
 const lsAll=()=>{ try{ return JSON.parse(localStorage.getItem(LS)||'{}'); }catch(e){ return {}; } };
 const meName=()=>(typeof ME!=='undefined'&&ME&&ME.full_name)||'';
 async function saveLane(L,done){ const a=ath(L.id);
   if(!L.pitches.length) return delRow(L.sid);
-  const row={id:L.sid, team:'cu', day:PEN_DAY, pitcher_id:L.id, pitcher_name:(a&&a.name)||'', data:{pitches:L.pitches, by:meName(), script:L.script?(scriptById(L.script)||{}).name||null:null, rows:L.rows||null, done:!!done}, updated_at:new Date().toISOString()};
+  const row={id:L.sid, team:'cu', day:PEN_DAY, pitcher_id:L.id, pitcher_name:(a&&a.name)||'', data:{pitches:L.pitches, mode:L.mode, lefty:lefty(a), by:meName(), script:L.script?(scriptById(L.script)||{}).name||null:null, rows:L.rows||null, done:!!done}, updated_at:new Date().toISOString()};
   if(cloudOn()){ const r=await sb.from('pen_sessions').upsert(row); if(r.error){ toast('Bullpen not saved: '+r.error.message); return false; } }
   else { const all=lsAll(); all[L.sid]=row; localStorage.setItem(LS,JSON.stringify(all)); }
-  PEN_HIST=null; return true; }
-async function delRow(id){ if(cloudOn()) await sb.from('pen_sessions').delete().eq('id',id); else { const all=lsAll(); delete all[id]; localStorage.setItem(LS,JSON.stringify(all)); } PEN_HIST=null; }
+  if(PEN_HIST){ PEN_HIST=[row,...PEN_HIST.filter(x=>x.id!==row.id)].sort((x,y)=>y.day.localeCompare(x.day)||String(y.updated_at).localeCompare(String(x.updated_at))); }
+  return true; }
+async function delRow(id){ if(cloudOn()) await sb.from('pen_sessions').delete().eq('id',id); else { const all=lsAll(); delete all[id]; localStorage.setItem(LS,JSON.stringify(all)); } if(PEN_HIST) PEN_HIST=PEN_HIST.filter(x=>x.id!==id); }
 function queueSave(i){ clearTimeout(SAVE_T[i]); SAVE_T[i]=setTimeout(()=>{ const L=LANES[i]; if(L) saveLane(L); },700); }
-async function loadHist(){ const since=ymd(addDays(todayD,-60)); let rows=[];
-  if(cloudOn()){ const r=await sb.from('pen_sessions').select('*').gte('day',since).order('day',{ascending:false}).limit(400); rows=r.data||[]; if(r.error) toast('Could not load bullpens: '+r.error.message); }
-  else rows=Object.values(lsAll()).filter(x=>x.day>=since).sort((x,y)=>y.day.localeCompare(x.day)||y.updated_at.localeCompare(x.updated_at));
-  PEN_HIST=rows; if(document.body.dataset.tab==='pens') renderPens(); }
+async function loadHist(){ if(PEN_LOADING) return; PEN_LOADING=true; const since=ymd(addDays(todayD,-90)); let rows=[];
+  try{ if(cloudOn()){ const r=await sb.from('pen_sessions').select('*').gte('day',since).order('day',{ascending:false}).limit(600); rows=r.data||[]; if(r.error) toast('Could not load bullpens: '+r.error.message); }
+    else rows=Object.values(lsAll()).filter(x=>x.day>=since).sort((x,y)=>y.day.localeCompare(x.day)||String(y.updated_at).localeCompare(String(x.updated_at))); }catch(e){}
+  PEN_HIST=rows; PEN_LOADING=false; const t=document.body.dataset.tab;
+  if(t==='pens') renderPens(); else if(t==='coach-view'&&typeof renderCoach==='function') renderCoach(); else if(t==='daily-work'&&window.VIEW_AS&&typeof render==='function') render(); }
+window.reloadPens=()=>{ PEN_HIST=null; loadHist(); };
+// ---------- lanes ----------
+const newLane=id=>({id, sid:`${PEN_DAY}_${id}_${Date.now().toString(36)}`, mode:'pen', type:null, tgt:[], phase:'tgt', pitches:[], velo:'', script:null, rows:null, edited:false, bs:'R'});
+function loadRow(L){ const a=ath(L.id), r=L.rows&&L.rows[L.pitches.length];
+  if(!r) return; L.type=typeFor(r[0],a); const cells=cellsFor(r[1],lefty(a)); L.tgt=cells; L.phase=cells.length?'act':'tgt'; }
 // ---------- drawing ----------
-function zoneHTML(L,i){ const last=L.pitches[L.pitches.length-1], lf=lefty(ath(L.id));
-  let h=`<div class="pz-wrap"><div class="pz-side"><span>${lf?'Glove':'Arm'}</span><span>${lf?'Arm':'Glove'}</span></div><div class="pz" data-lane="${i}">`;
-  for(let c=0;c<Z*Z;c++){ const isT=L.tgt.includes(c), isLast=last&&last.a===c&&L.stage==='tgt'&&!L.tgt.length, n=L.pitches.filter(p=>p.a===c).length;
-    h+=`<button type="button" class="pzc ${inZone(c)?'in':'out'} ${isT?'tgt':''} ${isLast?'last':''}" data-pz="${c}" aria-label="Spot ${c+1}">${n?`<i style="--n:${Math.min(n,6)}">${n}</i>`:''}</button>`; }
-  return h+`</div><div class="pz-plate"></div><p class="pz-cap">Catcher's view</p></div>`; }
+function zoneHTML(L,i){ const last=L.pitches[L.pitches.length-1], lf=lefty(ath(L.id)), mode=L.phase;
+  let h=`<div class="pz-wrap m-${mode}"><div class="pz-side"><span>${lf?'Arm side':'Glove side'}</span><span>${lf?'Glove side':'Arm side'}</span></div><div class="pz" data-lane="${i}">`;
+  for(let c=0;c<Z*Z;c++){ const isT=L.tgt.includes(c), isLast=last&&last.a===c, n=L.pitches.filter(p=>p.a===c).length;
+    h+=`<div class="pzc ${inZone(c)?'in':'out'} ${isT?'tgt':''} ${isLast?'last':''}" data-pz="${c}" role="button" aria-label="Spot ${c+1}">${isLast?'<span class="ball">⚾</span>':''}${n?`<i style="--n:${Math.min(n,6)}">${n}</i>`:''}</div>`; }
+  return h+`</div><div class="pz-plate"></div><p class="pz-cap">Pitcher's view · ${lf?'LHP':'RHP'}</p></div>`; }
+function countHTML(L){ if(L.mode!=='ab') return ''; const R=replay(L.pitches), last=L.pitches[L.pitches.length-1], lr=last?R.per[R.per.length-1].r:null, st=abStats(L.pitches);
+  const [b,s]=R.count.split('-');
+  return `<div class="pl-ab"><div class="pl-cnt"><span>AB ${R.ab}</span><b>${b}<small>B</small> – ${s}<small>S</small></b><div class="pl-bs">${['R','L'].map(x=>`<button type="button" data-penbs="${L._i}" data-v="${x}" aria-pressed="${L.bs===x}">vs ${x}HH</button>`).join('')}</div></div>
+    ${last?`<div class="pl-res"><span>Last pitch:</span>${RES.map(([v,n])=>`<button type="button" data-penres="${L._i}" data-v="${v}" aria-pressed="${lr===v}">${n}</button>`).join('')}</div>`:''}
+    <div class="pl-stats"><span><b>${st.ab}</b> AB</span><span><b>${st.k}</b> K</span><span><b>${st.bb}</b> BB</span><span><b>${st.ip}</b> in play</span><span><b>${st.fps==null?'—':st.fps+'%'}</b> 1st-pitch K</span>${st.put!=null?`<span><b>${st.put}%</b> 2-strike put-away</span>`:''}</div></div>`; }
 function scriptListHTML(L,i){ if(!L.rows) return ''; const cur=L.pitches.length, a=ath(L.id);
-  const rows=L.rows.map((r,j)=>{ const p=L.pitches[j], st=j<cur?'done':j===cur?'cur':'next';
-    const body=j<cur?`<b>${esc(p.t)}</b><span>${esc(r[1])}</span><em class="${inZone(p.a)?'k':'b'}">${isHit(p)?'Hit spot':inZone(p.a)?'Strike':'Ball'}</em>`
-      :`<select data-scrow="${i}" data-j="${j}" data-f="0">${TYPES.map(([t,n])=>`<option value="${t}" ${typeFor(r[0],a)===t?'selected':''}>${t}</option>`).join('')}</select><select data-scrow="${i}" data-j="${j}" data-f="1">${[...new Set([...LOCS,r[1]])].map(l=>`<option ${l===r[1]?'selected':''}>${esc(l)}</option>`).join('')}</select><span class="pl-set">${esc(r[2]||'')}</span>`;
+  const rows=L.rows.map((r,j)=>{ const p=L.pitches[j], st=j<cur?'done':j===cur?'cur':'next', cnt=r[3]?`<span class="pl-cc">${esc(r[3])}</span>`:'';
+    const body=j<cur?`<b>${esc(normT(p.t))}</b><span>${esc(r[1])}</span>${cnt}<em class="${inZone(p.a)?'k':'b'}">${isHit(p)?'Hit spot':inZone(p.a)?'Strike':'Ball'}</em>`
+      :`<select data-scrow="${i}" data-j="${j}" data-f="0">${TYPES.map(([t])=>`<option value="${t}" ${typeFor(r[0],a)===t?'selected':''}>${t}</option>`).join('')}</select><select data-scrow="${i}" data-j="${j}" data-f="1">${[...new Set([...LOCS,r[1]])].map(l=>`<option ${l===r[1]?'selected':''}>${esc(l)}</option>`).join('')}</select>${cnt}<span class="pl-set">${esc(r[2]||'')}</span>`;
     return `<div class="pl-sr ${st}"><span class="n">${j+1}</span>${body}</div>`; }).join('');
   const left=Math.max(0,L.rows.length-cur);
   return `<details class="pl-script" ${L.openScript!==false?'open':''} data-scopen="${i}"><summary><span>📋 ${esc((scriptById(L.script)||{}).name||'Script')}</span><small>${left?`${left} scripted pitch${left===1?'':'es'} left`:'Script done · keep going or finish'}</small></summary>
@@ -10552,74 +10588,126 @@ function laneHTML(L,i){
   const opts=[...list.filter(x=>mound(x.id)),...list.filter(x=>!mound(x.id))];
   const sel=`<select data-penwho="${i}"><option value="">Pick a pitcher…</option>${opts.map(({id,a})=>`<option value="${esc(id)}" ${L&&L.id===id?'selected':''}>${esc(a.name)}${mound(id)?' · mound day':''}</option>`).join('')}</select>`;
   if(!L) return `<section class="panel pl-lane empty"><span class="lbl">Pitcher ${i+1}</span>${sel}<p class="hint">Mound-day pitchers are listed first.</p></section>`;
-  const a=ath(L.id), st=stats(L.pitches), ars=arsenalT(a);
+  L._i=i; const a=ath(L.id), st=stats(L.pitches), ars=arsenalT(a);
   if(!L.type) L.type=ars[0]||'FB';
   const scSel=`<select data-penscript="${i}"><option value="">No script</option>${allScripts().map(s=>`<option value="${esc(s.id)}" ${L.script===s.id?'selected':''}>${esc(s.name)} · ${s.rows.length}</option>`).join('')}</select>`;
+  const curRow=L.rows&&L.rows[L.pitches.length];
   return `<section class="panel pl-lane"><div class="pl-top">${sel}<button type="button" class="btn sm pl-fin" data-penclear="${i}">Finish</button></div>
-    <div class="pl-meta"><div class="pl-count"><b>${st.n}</b><span>pitch${st.n===1?'':'es'}</span></div><label class="pl-sc">Script ${scSel}</label></div>
+    <div class="pl-meta"><div class="pl-count"><b>${st.n}</b><span>pitch${st.n===1?'':'es'}</span></div><div class="seg3 pl-mode"><button type="button" data-penmode="${i}" data-v="pen" aria-pressed="${L.mode==='pen'}">Bullpen</button><button type="button" data-penmode="${i}" data-v="ab" aria-pressed="${L.mode==='ab'}">At-bats</button></div></div>
+    <label class="pl-sc">Script ${scSel}</label>
+    ${countHTML(L)}
     <div class="pl-types">${TYPES.map(([t,n])=>`<button type="button" data-pent="${i}" data-t="${t}" aria-pressed="${L.type===t}" class="${ars.includes(t)?'has':''}" title="${n}">${t}</button>`).join('')}</div>
-    <p class="pl-step">${L.stage==='tgt'?`<b>1.</b> Tap the target${L.tgt.length?'s':''} <span class="hint">(one or more)</span>`:'<b>2.</b> Tap where it landed'}</p>
-    <div class="pl-stepbtns">${L.stage==='tgt'?`<button type="button" class="btn sm" data-pengo="${i}" ${L.tgt.length?'':'disabled'}>Target set ✓</button><button type="button" class="btn ghost sm" data-pennotgt="${i}">No target</button>`:`<button type="button" class="btn ghost sm" data-pencancel="${i}">Change target</button>`}</div>
+    ${curRow&&curRow[3]?`<p class="pl-step">Scripted count: <b>${esc(curRow[3])}</b></p>`:''}
+    <div class="pl-phase"><button type="button" data-penphase="${i}" data-v="tgt" aria-pressed="${L.phase==='tgt'}" class="ph-t">🎯 Target</button><button type="button" data-penphase="${i}" data-v="act" aria-pressed="${L.phase==='act'}" class="ph-a">⚾ Landed</button></div>
+    <p class="pl-step">${L.phase==='tgt'?`Tap or drag over the target square${L.tgt.length?'s':''}. Then switch to <b>⚾ Landed</b>.${L.tgt.length?` <button type="button" class="linkbtn" data-penclr="${i}">Clear</button>`:''}`:`Tap where it landed.${L.tgt.length?' Target stays the same until you change it.':' No target set.'}`}</p>
     ${zoneHTML(L,i)}
     <div class="pl-row"><label class="pl-velo">Velo <input type="number" inputmode="decimal" min="40" max="105" step="0.1" data-penv="${i}" value="${esc(L.velo)}" placeholder="opt."></label><button type="button" class="btn ghost sm" data-penundo="${i}" ${L.pitches.length?'':'disabled'}>Undo</button></div>
     <div class="pl-stats"><span><b>${st.kp}%</b> strikes</span><span><b>${st.hp==null?'—':st.hp+'%'}</b> hit spot</span><span><b>${st.cp==null?'—':st.cp+'%'}</b> on/near</span>${st.vmax?`<span><b>${st.vmax}</b> top velo</span>`:''}</div>
-    ${!L.rows&&L.pitches.length?`<div class="pl-seq">${L.pitches.slice().reverse().slice(0,12).map((p,j)=>`<span class="${inZone(p.a)?'k':'b'} ${isHit(p)?'hit':''}">${L.pitches.length-j}. ${p.t}${p.v?' '+p.v:''}</span>`).join('')}</div>`:''}
+    ${missHTML(L.pitches,lefty(a),3)}
+    ${!L.rows&&L.pitches.length?`<div class="pl-seq">${L.pitches.slice().reverse().slice(0,12).map((p,j)=>`<span class="${inZone(p.a)?'k':'b'} ${isHit(p)?'hit':''}">${L.pitches.length-j}. ${normT(p.t)}${p.v?' '+p.v:''}</span>`).join('')}</div>`:''}
     ${scriptListHTML(L,i)}
   </section>`;
 }
 function heatHTML(ps){ const n=Array(Z*Z).fill(0); ps.forEach(p=>n[p.a]++); const mx=Math.max(1,...n);
   return `<div class="pz mini">${n.map((v,c)=>`<span class="pzc ${inZone(c)?'in':'out'}" style="--h:${(v/mx).toFixed(2)}">${v||''}</span>`).join('')}</div>`; }
+function penSummaryHTML(r,opt){ const d=r.data||{}, ps=d.pitches||[], s=stats(ps), lf=!!d.lefty, ab=d.mode==='ab'?abStats(ps):null;
+  return `<div class="pl-sum">${heatHTML(ps)}<div class="pl-sum-r"><div class="pl-stats big"><span><b>${s.n}</b> pitches</span><span><b>${s.kp}%</b> strikes</span><span><b>${s.hp==null?'—':s.hp+'%'}</b> hit spot</span><span><b>${s.cp==null?'—':s.cp+'%'}</b> on/near</span>${s.vmax?`<span><b>${s.vmax}</b> top velo</span>`:''}</div>
+    ${ab?`<div class="pl-stats"><span><b>${ab.ab}</b> AB</span><span><b>${ab.k}</b> K</span><span><b>${ab.bb}</b> BB</span><span><b>${ab.fps==null?'—':ab.fps+'%'}</b> 1st-pitch K</span>${ab.put!=null?`<span><b>${ab.put}%</b> put-away</span>`:''}</div>`:''}
+    <table class="pl-tt"><thead><tr><th>Pitch</th><th>#</th><th>Strike</th><th>Hit spot</th><th>On/near</th><th>Velo</th></tr></thead><tbody>${Object.entries(byType(ps)).map(([t,x])=>{ const q=stats(x); return `<tr><td>${esc(TNAME[t]||t)}</td><td>${q.n}</td><td>${q.kp}%</td><td>${q.hp==null?'—':q.hp+'%'}</td><td>${q.cp==null?'—':q.cp+'%'}</td><td>${q.vavg?q.vavg+' · '+q.vmax+' top':'—'}</td></tr>`; }).join('')}</tbody></table>
+    ${missHTML(ps,lf)}${opt&&opt.by&&d.by?`<span class="hint">Charted by ${esc(d.by)}${d.script?' · '+esc(d.script):''}</span>`:''}</div></div>`; }
+function recapText(r){ const d=r.data||{}, ps=d.pitches||[], s=stats(ps), bt=Object.entries(byType(ps)).map(([t,x])=>[t,stats(x)]).filter(([,q])=>q.n>=3);
+  const best=bt.filter(([,q])=>q.hp!=null).sort((a,b)=>b[1].hp-a[1].hp)[0], miss=missesFor(ps,!!d.lefty)[0], ab=d.mode==='ab'?abStats(ps):null;
+  return [`Bullpen recap · ${sFmt(r.day)}`,`${s.n} pitches · ${s.kp}% strikes${s.hp!=null?` · ${s.hp}% hit spot`:''}${s.vmax?` · ${s.vmax} top velo`:''}`,
+    ab?`At-bats: ${ab.ab} · ${ab.k} K · ${ab.bb} BB${ab.fps!=null?` · ${ab.fps}% first-pitch strikes`:''}`:'',
+    best?`Best pitch: ${TNAME[best[0]]||best[0]} (${best[1].hp}% hit spot)`:'', miss?`Work on: ${TNAME[miss.t]||miss.t} misses ${miss.words}`:''].filter(Boolean).join('\n'); }
+function cmpHTML(){ const rs=PEN_CMP.map(id=>(PEN_HIST||[]).find(x=>x.id===id)).filter(Boolean); if(rs.length<2) return '';
+  const S=rs.map(r=>stats((r.data||{}).pitches||[])); const dlt=(k)=>{ const a=S[0][k], b=S[1][k]; if(a==null||b==null) return ''; const d=b-a; return d?`<em class="${d>0?'up':'dn'}">${d>0?'+':''}${d}${k==='n'?'':'%'}</em>`:''; };
+  return `<section class="pl-cmp"><div class="lrow"><span class="lbl">Pen compare</span><button type="button" class="linkbtn" data-cmpx>Clear</button></div>
+    <div class="pl-cmp-g">${rs.map((r,j)=>`<div><b>${esc(r.pitcher_name||'')}</b> <span class="hint">${sFmt(r.day)}</span>${penSummaryHTML(r)}</div>`).join('')}</div>
+    <p class="pl-stats">Change (right vs left): <span>pitches ${dlt('n')||'—'}</span><span>strikes ${dlt('kp')||'—'}</span><span>hit spot ${dlt('hp')||'—'}</span><span>on/near ${dlt('cp')||'—'}</span></p></section>`; }
 function histHTML(){
   if(PEN_HIST===null){ loadHist(); return `<p class="hint">Loading bullpens…</p>`; }
   if(!PEN_HIST.length) return `<p class="hint">No bullpens charted yet. Pick a pitcher above and start tapping.</p>`;
   const rows=PEN_HIST.filter(r=>!PEN_HWHO||r.pitcher_id===PEN_HWHO), who=[...new Map(PEN_HIST.map(r=>[r.pitcher_id,r.pitcher_name])).entries()];
-  return `<div class="row" style="gap:8px;align-items:center"><select id="penHWho"><option value="">Everyone</option>${who.map(([id,n])=>`<option value="${esc(id)}" ${PEN_HWHO===id?'selected':''}>${esc(n||id)}</option>`).join('')}</select><span class="hint">Last 60 days · ${rows.length} bullpens</span></div>
-    <div class="pl-hist">${rows.map(r=>{ const d=r.data||{}, ps=d.pitches||[], s=stats(ps), open=PEN_OPEN===r.id;
-      return `<div class="pl-h ${open?'open':''}"><button type="button" class="pl-hrow" data-penopen="${esc(r.id)}"><b>${esc(r.pitcher_name||'')}</b><span>${sFmt(r.day)}</span><span>${s.n} pitches</span><span>${s.kp}% K</span><span>${s.hp==null?'—':s.hp+'%'} spot</span>${s.vmax?`<span>${s.vmax} top</span>`:''}${d.script?`<span class="pl-tag">${esc(d.script)}</span>`:''}</button>
-        ${open?`<div class="pl-hbody">${heatHTML(ps)}<table class="pl-tt"><thead><tr><th>Pitch</th><th>#</th><th>Strike</th><th>Hit spot</th><th>On/near</th><th>Velo</th></tr></thead><tbody>${Object.entries(byType(ps)).map(([t,x])=>{ const q=stats(x); return `<tr><td>${esc(TNAME[t]||t)}</td><td>${q.n}</td><td>${q.kp}%</td><td>${q.hp==null?'—':q.hp+'%'}</td><td>${q.cp==null?'—':q.cp+'%'}</td><td>${q.vavg?q.vavg+' avg · '+q.vmax+' top':'—'}</td></tr>`; }).join('')}</tbody></table>
-          <div class="row" style="gap:8px"><span class="hint">${d.by?'Charted by '+esc(d.by):''}</span><button type="button" class="btn ghost sm" data-penresume="${esc(r.id)}">Keep charting</button><button type="button" class="btn ghost sm" data-pendel="${esc(r.id)}">Delete</button></div></div>`:''}</div>`; }).join('')}</div>`;
+  return `${cmpHTML()}<div class="row" style="gap:8px;align-items:center"><select id="penHWho"><option value="">Everyone</option>${who.map(([id,n])=>`<option value="${esc(id)}" ${PEN_HWHO===id?'selected':''}>${esc(n||id)}</option>`).join('')}</select><span class="hint">Last 90 days · ${rows.length} bullpens · tick two to compare</span></div>
+    <div class="pl-hist">${rows.map(r=>{ const d=r.data||{}, ps=d.pitches||[], s=stats(ps), open=PEN_OPEN===r.id, on=PEN_CMP.includes(r.id);
+      return `<div class="pl-h ${open?'open':''}"><div class="pl-hrow"><button type="button" class="pl-cmpb" data-cmp="${esc(r.id)}" aria-pressed="${on}" title="Compare">${on?'✓':''}</button><button type="button" class="pl-hopen" data-penopen="${esc(r.id)}"><b>${esc(r.pitcher_name||'')}</b><span>${sFmt(r.day)}</span><span>${s.n} pitches</span><span>${s.kp}% K</span><span>${s.hp==null?'—':s.hp+'%'} spot</span>${s.vmax?`<span>${s.vmax} top</span>`:''}${d.mode==='ab'?'<span class="pl-tag">At-bats</span>':''}${d.script?`<span class="pl-tag">${esc(d.script)}</span>`:''}${d.sent?'<span class="pl-tag sent">Recap sent</span>':''}</button></div>
+        ${open?`<div class="pl-hbody">${penSummaryHTML(r,{by:1})}
+          ${PEN_SEND===r.id?`<div class="pl-send"><span class="lbl">Recap to ${esc(cvName(r.pitcher_name||''))} · goes to his chat</span><textarea id="penSendT" rows="5">${esc(recapText(r))}</textarea><div class="row" style="gap:8px"><button type="button" class="btn sm" data-sendgo="${esc(r.id)}">Send</button><button type="button" class="btn ghost sm" data-sendx>Cancel</button></div></div>`:''}
+          <div class="row" style="gap:8px"><button type="button" class="btn sm" data-sendopen="${esc(r.id)}">Send recap to player</button><button type="button" class="btn ghost sm" data-penresume="${esc(r.id)}">Keep charting</button><button type="button" class="btn ghost sm" data-pendel="${esc(r.id)}">Delete</button></div></div>`:''}</div>`; }).join('')}</div>`;
 }
 function scriptsHTML(){ const cs=custom();
   if(SC_ED) return `<section class="panel stack pl-sced" style="gap:10px"><div class="lrow"><h2 class="h2" style="font-size:19px">${SC_ED.id?'Edit script':'New script'}</h2><button type="button" class="linkbtn" data-scx>Cancel</button></div>
     <label class="pl-scname"><span class="lbl">Name</span><input type="text" id="scName" value="${esc(SC_ED.name||'')}" placeholder="e.g. Command day · 25"></label>
-    <div class="pl-srs ed">${SC_ED.rows.map((r,j)=>`<div class="pl-sr"><span class="n">${j+1}</span><select data-sce="${j}" data-f="0">${TYPES.map(([t])=>`<option ${r[0]===t?'selected':''}>${t}</option>`).join('')}</select><select data-sce="${j}" data-f="1">${LOCS.map(l=>`<option ${r[1]===l?'selected':''}>${esc(l)}</option>`).join('')}</select><select data-sce="${j}" data-f="2">${SETS.map(l=>`<option ${r[2]===l?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="linkbtn" data-scdup="${j}">Copy</button><button type="button" class="linkbtn" data-scrm="${j}">✕</button></div>`).join('')}</div>
+    <p class="hint" style="margin:0">Count is optional. Leave it blank, or set it on the pitches where the count matters.</p>
+    <div class="pl-srs ed"><div class="pl-sr hd"><span class="n">#</span><span>Pitch</span><span>Location</span><span>Set</span><span>Count</span></div>${SC_ED.rows.map((r,j)=>`<div class="pl-sr"><span class="n">${j+1}</span><select data-sce="${j}" data-f="0">${TYPES.map(([t])=>`<option ${normT(r[0])===t?'selected':''}>${t}</option>`).join('')}</select><select data-sce="${j}" data-f="1">${LOCS.map(l=>`<option ${r[1]===l?'selected':''}>${esc(l)}</option>`).join('')}</select><select data-sce="${j}" data-f="2">${SETS.map(l=>`<option ${r[2]===l?'selected':''}>${l}</option>`).join('')}</select><select data-sce="${j}" data-f="3">${COUNTS.map(l=>`<option value="${l}" ${(r[3]||'')===l?'selected':''}>${l||'—'}</option>`).join('')}</select><button type="button" class="linkbtn" data-scdup="${j}">Copy</button><button type="button" class="linkbtn" data-scrm="${j}">✕</button></div>`).join('')}</div>
     <div class="row" style="gap:8px"><button type="button" class="btn ghost sm" data-scnew1>+ Add a pitch</button><span class="hint">${SC_ED.rows.length} pitches</span><span style="flex:1"></span>${SC_ED.id?'<button type="button" class="btn ghost sm" data-scdel>Delete script</button>':''}<button type="button" class="btn sm" data-scsave>Save script</button></div></section>`;
   return `<section class="panel stack" style="gap:8px"><div class="lrow"><h2 class="h2" style="font-size:19px">Bullpen scripts</h2><button type="button" class="btn sm" data-scnew>+ New script</button></div>
-    <p class="hint" style="margin:0">Bullpen Scripts 1–4 come from the PDPs. Build your own here; pick any script in a pitcher's lane and every pitch and target fills in.</p>
+    <p class="hint" style="margin:0">Bullpen Scripts 1–4 come from the PDPs. Build your own here, with a count on any pitch if you want; pick a script in a pitcher's lane and every pitch and target fills in.</p>
     <div class="chips">${builtIn().map(s=>`<span class="pill">${esc(s.name)} · ${s.rows.length}</span>`).join('')}${cs.map(s=>`<button type="button" class="pill" data-scedit="${esc(s.id)}" style="cursor:pointer">✎ ${esc(s.name)} · ${s.rows.length}</button>`).join('')}</div></section>`; }
 window.renderPens=function(){ const el=document.getElementById('pensBody'); if(!el) return; if(!PEN_DAY) PEN_DAY=TODAY;
   if(!isCoachUser()){ el.innerHTML='<section class="panel"><p class="hint">Coaches only.</p></section>'; return; }
-  el.innerHTML=`<section class="pl-hero"><img src="cu-logo.svg" alt="Cleary"><div><small>Cleary Cougars · Coaches only</small><h2>Bullpens</h2><p>Pick the pitch, tap the target spot(s), then tap where it landed. Saves after every pitch.</p></div>
+  el.innerHTML=`<section class="pl-hero"><img src="cu-logo.svg" alt="Cleary"><div><small>Cleary Cougars · Coaches only</small><h2>Bullpens</h2><p>🎯 Target: tap or drag the spot. ⚾ Landed: tap where it ended up. Saves after every pitch.</p></div>
       <div class="pl-ctl"><input type="date" id="penDay" value="${PEN_DAY}"><div class="seg3" id="penMode"><button type="button" data-n="1" aria-pressed="${!PEN_TWO}">1 pitcher</button><button type="button" data-n="2" aria-pressed="${PEN_TWO}">2 at a time</button></div></div></section>
     <div class="pl-lanes ${PEN_TWO?'two':''}">${laneHTML(LANES[0],0)}${PEN_TWO?laneHTML(LANES[1],1):''}</div>
     ${scriptsHTML()}
     <section class="panel stack" style="gap:10px"><h2 class="h2" style="font-size:19px">Bullpen history</h2>${histHTML()}</section>`;
 };
-function tapZone(i,c){ const L=LANES[i]; if(!L) return;
-  if(L.stage==='tgt'){ const k=L.tgt.indexOf(c); if(k>=0) L.tgt.splice(k,1); else L.tgt.push(c); renderPens(); return; }
-  L.pitches.push({t:L.type, g:L.tgt.slice(), a:c, ...(L.velo?{v:+L.velo}:{}), at:Date.now()}); L.velo='';
-  if(L.rows) loadRow(L); else { L.tgt=[]; L.stage='tgt'; }
+// ---------- on the pitcher's day (coaches only) ----------
+const pensOn=(id,k)=>(PEN_HIST||[]).filter(r=>r.pitcher_id===id&&r.day===k);
+window.penDayChip=function(id,k){ if(!isCoachUser()) return ''; if(PEN_HIST===null){ loadHist(); return ''; }
+  const rs=pensOn(id,k); if(!rs.length) return ''; const ps=rs.flatMap(r=>(r.data&&r.data.pitches)||[]), s=stats(ps);
+  return `<div class="pl-chip">⚾ Pen charted · ${s.n} · ${s.kp}% K${s.hp!=null?' · '+s.hp+'% spot':''}</div>`; };
+if(typeof dayStepsCore==='function'){ const _dsc=dayStepsCore; dayStepsCore=function(p,k){ const h=_dsc.apply(this,arguments);
+  try{ if(!isCoachUser()||!window.VIEW_AS) return h; if(PEN_HIST===null){ loadHist(); return h; } const rs=pensOn(window.VIEW_AS,k); if(!rs.length) return h;
+    return `<section class="pl-day"><div class="lrow"><span class="lbl">⚾ Charted bullpen · coaches only</span><button type="button" class="linkbtn" onclick="location.hash='pens'">Open Bullpens</button></div>${rs.map(r=>penSummaryHTML(r,{by:1})).join('')}</section>`+h; }catch(e){ return h; } }; }
+// ---------- input ----------
+function record(i,c){ const L=LANES[i]; if(!L) return;
+  const p={t:L.type, g:L.tgt.slice(), a:c, ...(L.velo?{v:+L.velo}:{}), at:Date.now()};
+  if(L.mode==='ab'){ p.r=inZone(c)?'k':'b'; p.bs=L.bs; }
+  L.pitches.push(p); L.velo='';
+  if(L.rows&&L.rows[L.pitches.length]) loadRow(L); // otherwise keep the same target and stay on Landed
   if(navigator.vibrate) try{ navigator.vibrate(12); }catch(e){}
   renderPens(); queueSave(i); }
+// Drag to pick targets (pointer), tap to log where it landed.
+document.addEventListener('pointerdown',e=>{ const cell=e.target.closest&&e.target.closest('#pensBody .pz[data-lane] [data-pz]'); if(!cell) return;
+  const i=+cell.closest('.pz').dataset.lane, L=LANES[i]; if(!L||L.phase!=='tgt') return; e.preventDefault();
+  const c=+cell.dataset.pz, add=!L.tgt.includes(c); DRAG={i,add,seen:new Set()}; apply(cell,c); 
+  function apply(el,c){ if(DRAG.seen.has(c)) return; DRAG.seen.add(c); const k=L.tgt.indexOf(c); if(DRAG.add&&k<0) L.tgt.push(c); if(!DRAG.add&&k>=0) L.tgt.splice(k,1); el.classList.toggle('tgt',DRAG.add); }
+  DRAG.apply=apply; });
+document.addEventListener('pointermove',e=>{ if(!DRAG) return; const el=document.elementFromPoint(e.clientX,e.clientY); const cell=el&&el.closest&&el.closest('.pz[data-lane] [data-pz]'); if(!cell||+cell.closest('.pz').dataset.lane!==DRAG.i) return; DRAG.apply(cell,+cell.dataset.pz); });
+document.addEventListener('pointerup',()=>{ if(!DRAG) return; DRAG=null; renderPens(); });
+document.addEventListener('pointercancel',()=>{ if(!DRAG) return; DRAG=null; renderPens(); });
 document.addEventListener('click',e=>{ const t=e.target; if(!t.closest||!t.closest('#pensBody')) return;
-  const z=t.closest('[data-pz]'); if(z&&z.closest('.pz[data-lane]')){ tapZone(+z.closest('.pz').dataset.lane,+z.dataset.pz); return; }
+  const z=t.closest('.pz[data-lane] [data-pz]'); if(z){ const i=+z.closest('.pz').dataset.lane, L=LANES[i]; if(L&&L.phase==='act') record(i,+z.dataset.pz); return; }
+  const ph=t.closest('[data-penphase]'); if(ph){ LANES[+ph.dataset.penphase].phase=ph.dataset.v; renderPens(); return; }
+  const cl=t.closest('[data-penclr]'); if(cl){ LANES[+cl.dataset.penclr].tgt=[]; renderPens(); return; }
   const ty=t.closest('[data-pent]'); if(ty){ LANES[+ty.dataset.pent].type=ty.dataset.t; renderPens(); return; }
-  const go=t.closest('[data-pengo]'); if(go){ const L=LANES[+go.dataset.pengo]; if(L.tgt.length){ L.stage='act'; renderPens(); } return; }
-  const nt=t.closest('[data-pennotgt]'); if(nt){ const L=LANES[+nt.dataset.pennotgt]; L.tgt=[]; L.stage='act'; renderPens(); return; }
-  const cc=t.closest('[data-pencancel]'); if(cc){ const L=LANES[+cc.dataset.pencancel]; L.stage='tgt'; renderPens(); return; }
-  const u=t.closest('[data-penundo]'); if(u){ const i=+u.dataset.penundo, L=LANES[i]; const p=L.pitches.pop(); if(L.rows) loadRow(L); else { L.tgt=[]; L.stage='tgt'; } if(p&&!L.rows) L.type=p.t; renderPens(); queueSave(i); return; }
-  const d=t.closest('[data-penclear]'); if(d){ const i=+d.dataset.penclear; clearTimeout(SAVE_T[i]); const L=LANES[i]; if(L) saveLane(L,true).then(()=>{ if(L.pitches.length) toast(`${cvName((ath(L.id)||{}).name||'')}: ${L.pitches.length} pitches saved`); }); LANES[i]=null; renderPens(); return; }
+  const md=t.closest('[data-penmode]'); if(md){ const L=LANES[+md.dataset.penmode]; L.mode=md.dataset.v; if(L.mode==='ab') L.pitches.forEach(p=>{ if(!p.r) p.r=inZone(p.a)?'k':'b'; if(!p.bs) p.bs=L.bs; }); renderPens(); queueSave(+md.dataset.penmode); return; }
+  const bs=t.closest('[data-penbs]'); if(bs){ LANES[+bs.dataset.penbs].bs=bs.dataset.v; renderPens(); return; }
+  const rr=t.closest('[data-penres]'); if(rr){ const i=+rr.dataset.penres, L=LANES[i], p=L.pitches[L.pitches.length-1]; if(p){ p.r=rr.dataset.v; renderPens(); queueSave(i); } return; }
+  const u=t.closest('[data-penundo]'); if(u){ const i=+u.dataset.penundo, L=LANES[i]; const p=L.pitches.pop(); if(p){ L.type=normT(p.t); L.tgt=tg(p).slice(); L.phase='act'; } renderPens(); queueSave(i); return; }
+  const d=t.closest('[data-penclear]'); if(d){ const i=+d.dataset.penclear; clearTimeout(SAVE_T[i]); const L=LANES[i]; if(L&&L.pitches.length){ saveLane(L,true).then(()=>{ toast(`${cvName((ath(L.id)||{}).name||'')}: ${L.pitches.length} pitches saved`); PEN_OPEN=L.sid; renderPens(); }); } LANES[i]=null; renderPens(); return; }
   const m=t.closest('#penMode button'); if(m){ PEN_TWO=m.dataset.n==='2'; if(!PEN_TWO&&LANES[1]){ saveLane(LANES[1]); LANES[1]=null; } renderPens(); return; }
-  const add=t.closest('[data-scadd]'); if(add){ const L=LANES[+add.dataset.scadd]; L.rows.push(['FB','Pitcher Choice','Stretch']); L.edited=true; if(L.pitches.length===L.rows.length-1) loadRow(L); renderPens(); return; }
-  const o=t.closest('[data-penopen]'); if(o){ PEN_OPEN=PEN_OPEN===o.dataset.penopen?null:o.dataset.penopen; renderPens(); return; }
-  const rs=t.closest('[data-penresume]'); if(rs){ const r=(PEN_HIST||[]).find(x=>x.id===rs.dataset.penresume); if(!r) return; const i=!LANES[0]?0:(PEN_TWO&&!LANES[1]?1:0);
-    PEN_DAY=r.day; const L={...newLane(r.pitcher_id), sid:r.id, pitches:((r.data&&r.data.pitches)||[]).slice(), rows:(r.data&&r.data.rows)||null}; if(L.rows){ L.script=(allScripts().find(s=>s.name===r.data.script)||{}).id||null; loadRow(L); } LANES[i]=L; renderPens(); window.scrollTo(0,0); return; }
-  const dl=t.closest('[data-pendel]'); if(dl){ if(dl.dataset.sure!=='1'){ dl.dataset.sure='1'; dl.textContent='Tap again to delete'; return; } delRow(dl.dataset.pendel).then(()=>{ toast('Bullpen deleted'); loadHist(); }); return; }
-  // script builder
-  if(t.closest('[data-scnew]')){ SC_ED={id:null,name:'',rows:[['FB','Gloveside strike','Windup']]}; renderPens(); return; }
+  const add=t.closest('[data-scadd]'); if(add){ const L=LANES[+add.dataset.scadd]; L.rows.push(['FB','Pitcher Choice','Stretch','']); L.edited=true; if(L.pitches.length===L.rows.length-1) loadRow(L); renderPens(); return; }
+  const o=t.closest('[data-penopen]'); if(o){ PEN_OPEN=PEN_OPEN===o.dataset.penopen?null:o.dataset.penopen; PEN_SEND=null; renderPens(); return; }
+  const cp=t.closest('[data-cmp]'); if(cp){ const id=cp.dataset.cmp; PEN_CMP=PEN_CMP.includes(id)?PEN_CMP.filter(x=>x!==id):[...PEN_CMP,id].slice(-2); renderPens(); return; }
+  if(t.closest('[data-cmpx]')){ PEN_CMP=[]; renderPens(); return; }
+  const so=t.closest('[data-sendopen]'); if(so){ PEN_SEND=so.dataset.sendopen; renderPens(); const ta=document.getElementById('penSendT'); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); } return; }
+  if(t.closest('[data-sendx]')){ PEN_SEND=null; renderPens(); return; }
+  const sg=t.closest('[data-sendgo]'); if(sg){ const r=(PEN_HIST||[]).find(x=>x.id===sg.dataset.sendgo), a=r&&ath(r.pitcher_id), txt=String((document.getElementById('penSendT')||{}).value||'').trim();
+    if(!r||!a||!txt){ toast(a?'Write something first':'That pitcher is not on the staff list'); return; }
+    a.coach=a.coach||{weeks:{},overrides:{}}; a.coach.msgs=[...(a.coach.msgs||[]),{t:txt,at:isoNow(),by:coachBy()}].slice(-100); coachChanged(r.pitcher_id);
+    r.data={...(r.data||{}),sent:isoNow()}; if(cloudOn()) sb.from('pen_sessions').update({data:r.data}).eq('id',r.id); else { const all=lsAll(); if(all[r.id]){ all[r.id].data=r.data; localStorage.setItem(LS,JSON.stringify(all)); } }
+    PEN_SEND=null; toast(`Recap sent to ${cvName(a.name)}`); renderPens(); return; }
+  const rs=t.closest('[data-penresume]'); if(rs){ const r=(PEN_HIST||[]).find(x=>x.id===rs.dataset.penresume); if(!r) return; const i=!LANES[0]?0:(PEN_TWO&&!LANES[1]?1:0), d=r.data||{};
+    PEN_DAY=r.day; const L={...newLane(r.pitcher_id), sid:r.id, mode:d.mode||'pen', pitches:(d.pitches||[]).slice(), rows:d.rows||null}; const last=L.pitches[L.pitches.length-1]; if(last){ L.type=normT(last.t); L.tgt=tg(last).slice(); L.phase='act'; }
+    if(L.rows){ L.script=(allScripts().find(s=>s.name===d.script)||{}).id||null; loadRow(L); } LANES[i]=L; renderPens(); window.scrollTo(0,0); return; }
+  const dl=t.closest('[data-pendel]'); if(dl){ if(dl.dataset.sure!=='1'){ dl.dataset.sure='1'; dl.textContent='Tap again to delete'; return; } delRow(dl.dataset.pendel).then(()=>{ toast('Bullpen deleted'); renderPens(); }); return; }
+  if(t.closest('[data-scnew]')){ SC_ED={id:null,name:'',rows:[['FB','Gloveside strike','Windup','']]}; renderPens(); return; }
   const se=t.closest('[data-scedit]'); if(se){ const s=custom().find(x=>x.id===se.dataset.scedit); if(s){ SC_ED=JSON.parse(JSON.stringify(s)); renderPens(); } return; }
   if(t.closest('[data-scx]')){ SC_ED=null; renderPens(); return; }
-  if(t.closest('[data-scnew1]')){ const last=SC_ED.rows[SC_ED.rows.length-1]||['FB','Gloveside strike','Windup']; SC_ED.rows.push(last.slice()); renderPens(); return; }
+  if(t.closest('[data-scnew1]')){ const last=SC_ED.rows[SC_ED.rows.length-1]||['FB','Gloveside strike','Windup','']; SC_ED.rows.push([last[0],last[1],last[2],'']); renderPens(); return; }
   const sd=t.closest('[data-scdup]'); if(sd){ const j=+sd.dataset.scdup; SC_ED.rows.splice(j+1,0,SC_ED.rows[j].slice()); renderPens(); return; }
   const sr=t.closest('[data-scrm]'); if(sr){ SC_ED.rows.splice(+sr.dataset.scrm,1); renderPens(); return; }
   if(t.closest('[data-scsave]')||t.closest('[data-scdel]')){ const del=!!t.closest('[data-scdel]'), name=String(SC_ED.name||'').trim();
@@ -10633,7 +10721,7 @@ document.addEventListener('change',e=>{ const t=e.target; if(!t.closest||!t.clos
     if(t.value&&other&&other.id===t.value){ toast('He is already in the other lane'); renderPens(); return; }
     LANES[i]=t.value?newLane(t.value):null; renderPens(); return; }
   if(t.dataset.penscript!=null){ const L=LANES[+t.dataset.penscript], s=scriptById(t.value);
-    L.script=s?s.id:null; L.rows=s?JSON.parse(JSON.stringify(s.rows)):null; L.edited=false; loadRow(L); renderPens(); return; }
+    L.script=s?s.id:null; L.rows=s?JSON.parse(JSON.stringify(s.rows)):null; L.edited=false; if(L.rows) loadRow(L); renderPens(); return; }
   if(t.dataset.scrow!=null){ const L=LANES[+t.dataset.scrow], j=+t.dataset.j, f=+t.dataset.f; L.rows[j][f]=t.value; L.edited=true; if(j===L.pitches.length) loadRow(L); renderPens(); return; }
   if(t.dataset.sce!=null){ SC_ED.rows[+t.dataset.sce][+t.dataset.f]=t.value; return; }
   if(t.id==='penDay'){ LANES.forEach(L=>{ if(L&&L.pitches.length) saveLane(L); }); PEN_DAY=t.value||TODAY; LANES=LANES.map(L=>L&&newLane(L.id)); renderPens(); return; }
@@ -10643,7 +10731,7 @@ document.addEventListener('toggle',e=>{ const d=e.target; if(d.dataset&&d.datase
 document.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.penv!=null){ const L=LANES[+t.dataset.penv]; if(L) L.velo=t.value; } if(t.id==='scName'&&SC_ED) SC_ED.name=t.value; });
 window.addEventListener('pagehide',()=>{ LANES.forEach(L=>{ if(L&&L.pitches.length) saveLane(L); }); });
 const st=document.createElement('style'); st.textContent=`
-#tab-pens{--cu-navy:#002B5C;--cu-navy2:#06203F;--cu-red:#C8102E;--cu-teal:#2FD3D9}
+#tab-pens{--cu-teal:#2FD3D9}
 #tab-pens .panel{background:linear-gradient(180deg,rgba(0,43,92,.55),rgba(6,22,44,.75));border:1px solid rgba(47,211,217,.18)}
 .pl-hero{position:relative;display:flex;flex-wrap:wrap;gap:14px 18px;align-items:center;padding:18px 20px 22px;border-radius:16px;overflow:hidden;
   background:radial-gradient(120% 140% at 0% 0%,rgba(47,211,217,.14),transparent 55%),linear-gradient(135deg,#002B5C,#06203F 60%);border:1px solid rgba(47,211,217,.25);box-shadow:0 18px 40px rgba(0,0,0,.45)}
@@ -10654,7 +10742,7 @@ const st=document.createElement('style'); st.textContent=`
 .pl-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #penDay,.pl-lane select,#penHWho,.pl-sced input,.pl-sced select,.pl-script select{padding:8px 10px;border-radius:10px;border:1px solid rgba(47,211,217,.25);background:rgba(0,20,45,.6);color:#fff;font:600 14px var(--body);min-width:0;max-width:100%;width:auto!important}
 #tab-pens select option{color:#111}
-#penMode{display:inline-flex;width:auto!important;flex:none} #penMode button{white-space:nowrap;padding:8px 14px}
+#penMode,.pl-mode{display:inline-flex;width:auto!important;flex:none} #penMode button,.pl-mode button{white-space:nowrap;padding:7px 12px}
 #tab-pens [aria-pressed="true"]{background:var(--cu-teal)!important;border-color:var(--cu-teal)!important;color:#04121F!important}
 .pl-lanes{display:grid;gap:12px;margin:12px 0;align-items:start} .pl-lanes.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pl-lane{display:flex;flex-direction:column;gap:10px;min-width:0;position:relative;overflow:hidden} .pl-lane::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#C8102E,#8E0A30)}
@@ -10662,46 +10750,63 @@ const st=document.createElement('style'); st.textContent=`
 .pl-fin{background:#C8102E!important;border-color:#C8102E!important;color:#fff!important}
 .pl-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
 .pl-count{display:flex;align-items:baseline;gap:6px} .pl-count b{font:800 34px var(--display);line-height:1;color:#fff} .pl-count span{color:#9FB0C6}
-.pl-sc{display:flex;align-items:center;gap:6px;font:700 11px var(--display);letter-spacing:.08em;text-transform:uppercase;color:#9FB0C6}
+.pl-sc{display:flex;align-items:center;gap:6px;font:700 11px var(--display);letter-spacing:.08em;text-transform:uppercase;color:#9FB0C6} .pl-sc select{flex:1}
 .pl-types{display:grid;grid-template-columns:repeat(4,1fr);gap:5px} .pl-types button{position:relative;padding:8px 2px;border-radius:9px;border:1px solid rgba(47,211,217,.2);background:rgba(0,20,45,.55);color:#C9D6E6;font:800 13px var(--display);cursor:pointer}
 .pl-types button.has{color:#fff;border-color:rgba(47,211,217,.45)} .pl-types button.has::after{content:"";position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--cu-teal)}
+.pl-phase{display:grid;grid-template-columns:1fr 1fr;gap:6px} .pl-phase button{padding:11px 6px;border-radius:11px;border:2px solid rgba(255,255,255,.12);background:rgba(0,20,45,.55);color:#C9D6E6;font:800 15px var(--display);letter-spacing:.04em;cursor:pointer}
+#tab-pens .pl-phase .ph-t[aria-pressed="true"]{background:#C8102E!important;border-color:#FF4D6A!important;color:#fff!important}
+#tab-pens .pl-phase .ph-a[aria-pressed="true"]{background:var(--cu-teal)!important;border-color:var(--cu-teal)!important;color:#04121F!important}
 .pl-step{margin:0;font:600 13px var(--body);color:#9FB0C6} .pl-step b{color:#fff}
-.pl-stepbtns{display:flex;gap:6px;flex-wrap:wrap}
 .pz-wrap{position:relative;max-width:300px;width:100%;margin:0 auto}
 .pz-side{display:flex;justify-content:space-between;font:700 10px var(--display);letter-spacing:.1em;text-transform:uppercase;color:#7F93AD;padding:0 6px 4px}
-.pz{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:3px;aspect-ratio:5/6;width:100%;padding:6px;border-radius:12px;
-  position:relative;background:linear-gradient(180deg,#0A2B52,#041a33);box-shadow:inset 0 0 0 1px rgba(47,211,217,.22),inset 0 0 30px rgba(0,0,0,.5)}
+.pz{position:relative;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:3px;aspect-ratio:5/6;width:100%;padding:6px;border-radius:12px;user-select:none;-webkit-user-select:none;
+  background:linear-gradient(180deg,#0A2B52,#041a33);box-shadow:inset 0 0 0 1px rgba(47,211,217,.22),inset 0 0 30px rgba(0,0,0,.5)}
+.m-tgt .pz{box-shadow:0 0 0 3px #C8102E,inset 0 0 30px rgba(0,0,0,.5);touch-action:none} .m-act .pz{box-shadow:0 0 0 3px var(--cu-teal),inset 0 0 30px rgba(0,0,0,.5)}
 .pz:not(.mini)::before{content:"";position:absolute;inset:0;background:url(cu-logo.svg) center 50%/44% auto no-repeat;opacity:.12;pointer-events:none}
-.pzc{z-index:1}
-.pzc{position:relative;border:0;border-radius:6px;cursor:pointer;background:rgba(4,18,40,.62);color:#fff;font:700 12px var(--body);display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+.pzc{position:relative;z-index:1;border:0;border-radius:6px;cursor:pointer;background:rgba(4,18,40,.62);color:#fff;font:700 12px var(--body);display:flex;align-items:center;justify-content:center;touch-action:manipulation}
 .pzc.in{background:rgba(0,43,92,.55);box-shadow:inset 0 0 0 1px rgba(47,211,217,.4)}
-.pz:not(.mini) .pzc:active{transform:scale(.94)} .pzc.tgt{background:rgba(200,16,46,.55)!important;box-shadow:inset 0 0 0 2px #FF4D6A!important} .pzc.tgt::after{content:"◎";font-size:18px;color:#fff;position:absolute;opacity:.85}
-.pzc.last{box-shadow:inset 0 0 0 2px var(--cu-teal)!important}
-.pzc i{position:relative;z-index:1;font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;border-radius:999px;background:rgba(47,211,217,calc(.25 + var(--n)*.12));color:#04121F;font-size:11px;font-weight:800}
-.pz-plate{width:36%;height:16px;margin:6px auto 0;background:linear-gradient(180deg,#3A4B63,#24324A);clip-path:polygon(0 0,100% 0,100% 45%,50% 100%,0 45%)}
+.pz:not(.mini) .pzc:active{transform:scale(.94)} .pzc.tgt{background:rgba(200,16,46,.55)!important;box-shadow:inset 0 0 0 2px #FF4D6A!important} .pzc.tgt::after{content:"◎";font-size:18px;color:#fff;position:absolute;opacity:.55}
+.pzc.last{box-shadow:inset 0 0 0 3px var(--cu-teal)!important} .pzc .ball{position:absolute;top:2px;left:4px;font-size:13px;z-index:2}
+.pzc i{position:relative;z-index:1;font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;border-radius:999px;background:rgba(47,211,217,calc(.35 + var(--n)*.1));color:#04121F;font-size:11px;font-weight:800}
+.pz-plate{width:36%;height:16px;margin:6px auto 0;background:linear-gradient(180deg,#3A4B63,#24324A);clip-path:polygon(0 55%,50% 0,100% 55%,100% 100%,0 100%)}
 .pz-cap{margin:2px 0 0;text-align:center;font:600 10px var(--body);color:#6F839E;letter-spacing:.06em;text-transform:uppercase}
-.pz.mini{max-width:150px;aspect-ratio:5/6;pointer-events:none;background:linear-gradient(180deg,#0A2B52,#041a33)} .pz.mini .pzc{cursor:default;font-size:10px;background:linear-gradient(rgba(200,16,46,var(--h)),rgba(200,16,46,var(--h))),rgba(4,18,40,.6)} .pz.mini .pzc.in{box-shadow:inset 0 0 0 1px rgba(47,211,217,.45)}
+.pz.mini{max-width:150px;min-width:120px;aspect-ratio:5/6;pointer-events:none;background:linear-gradient(180deg,#0A2B52,#041a33)} .pz.mini .pzc{cursor:default;font-size:10px;background:linear-gradient(rgba(200,16,46,var(--h)),rgba(200,16,46,var(--h))),rgba(4,18,40,.6)} .pz.mini .pzc.in{box-shadow:inset 0 0 0 1px rgba(47,211,217,.45)}
+.pl-ab{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:rgba(0,20,45,.5);border:1px solid rgba(47,211,217,.22)}
+.pl-cnt{display:flex;align-items:center;gap:10px;flex-wrap:wrap} .pl-cnt>span{font:700 11px var(--display);letter-spacing:.1em;color:#9FB0C6;text-transform:uppercase} .pl-cnt>b{font:800 28px var(--display);color:#fff;line-height:1} .pl-cnt b small{font-size:12px;color:#9FB0C6;margin-left:1px}
+.pl-bs{display:flex;gap:4px;margin-left:auto} .pl-bs button,.pl-res button{padding:5px 9px;border-radius:999px;border:1px solid rgba(47,211,217,.3);background:transparent;color:#C9D6E6;font:700 12px var(--body);cursor:pointer}
+.pl-res{display:flex;flex-wrap:wrap;gap:4px;align-items:center} .pl-res>span{font:600 12px var(--body);color:#9FB0C6;margin-right:2px}
 .pl-row{display:flex;gap:10px;align-items:center;justify-content:space-between} .pl-velo{display:flex;align-items:center;gap:6px;font:600 12px var(--body);color:#9FB0C6} .pl-velo input{width:78px;padding:7px 8px;border-radius:8px;border:1px solid rgba(47,211,217,.25);background:rgba(0,20,45,.6);color:#fff;font:600 14px var(--body)}
-.pl-stats{display:flex;flex-wrap:wrap;gap:6px 12px;font:500 12px var(--body);color:#9FB0C6} .pl-stats b{color:#fff;font-size:15px}
+.pl-stats{display:flex;flex-wrap:wrap;gap:6px 12px;font:500 12px var(--body);color:#9FB0C6;margin:0} .pl-stats b{color:#fff;font-size:15px} .pl-stats.big b{font-size:18px}
+.pl-stats em{font-style:normal;font-weight:800;margin-left:3px} .pl-stats em.up{color:#7EE0B0} .pl-stats em.dn{color:#FF8DA0}
+.pl-miss{display:flex;flex-direction:column;gap:3px;font:500 12.5px var(--body);color:#C9D6E6} .pl-miss b{color:#fff;margin-right:4px} .pl-miss .ar{color:#FF8DA0;font-size:15px} .pl-miss small{color:#7F93AD;margin-left:4px}
 .pl-seq{display:flex;flex-wrap:wrap;gap:4px} .pl-seq span{font:600 11px var(--body);padding:3px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.15);color:#C9D6E6} .pl-seq .k{border-color:rgba(47,211,217,.55)} .pl-seq .b{opacity:.7} .pl-seq .hit{background:rgba(200,16,46,.3);border-color:#FF4D6A}
 .pl-script{border:1px solid rgba(47,211,217,.25);border-radius:12px;background:rgba(0,20,45,.45)} .pl-script summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:9px 12px;font:700 13px var(--body);color:#fff} .pl-script summary small{color:#9FB0C6;font-weight:500}
 .pl-srs{display:flex;flex-direction:column;gap:3px;padding:0 8px 8px;max-height:320px;overflow:auto} .pl-srs.ed{max-height:none;padding:0}
-.pl-sr{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;font:500 12.5px var(--body);color:#C9D6E6;flex-wrap:wrap}
+.pl-sr{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;font:500 12.5px var(--body);color:#C9D6E6;flex-wrap:wrap} .pl-sr.hd{font:700 10px var(--display);letter-spacing:.08em;text-transform:uppercase;color:#7F93AD} .pl-sr.hd span:not(.n){min-width:70px}
 .pl-sr .n{width:22px;text-align:right;color:#7F93AD;font-weight:700} .pl-sr select{padding:4px 6px!important;font-size:12.5px!important}
 .pl-sr.done{opacity:.55} .pl-sr.cur{background:rgba(200,16,46,.22);box-shadow:inset 3px 0 0 #C8102E} .pl-sr em{font-style:normal;font-weight:700;margin-left:auto} .pl-sr em.k{color:var(--cu-teal)} .pl-sr em.b{color:#FF8DA0}
+.pl-cc{padding:1px 7px;border-radius:999px;background:rgba(245,200,60,.18);color:#F5C83C;font:700 11px var(--body)}
 .pl-set{color:#7F93AD;font-size:11px}
 .pl-scname{display:flex;flex-direction:column;gap:4px;max-width:360px}
 .pl-hist{display:flex;flex-direction:column;gap:6px} .pl-h{border:1px solid rgba(47,211,217,.2);border-radius:10px;overflow:hidden;background:rgba(0,20,45,.35)}
-.pl-hrow{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 14px;padding:9px 12px;font:500 13px var(--body);color:#fff} .pl-hrow b{min-width:130px} .pl-hrow span{color:#9FB0C6}
-.pl-tag{color:#FF8DA0!important;font-weight:700}
-.pl-hbody{display:flex;flex-wrap:wrap;gap:14px;padding:10px 12px 12px;border-top:1px solid rgba(47,211,217,.2);align-items:flex-start} .pl-hbody .row{flex-basis:100%}
-.pl-tt{border-collapse:collapse;font:500 13px var(--body);flex:1;min-width:260px;color:#E6EDF6} .pl-tt th,.pl-tt td{padding:5px 8px;border-bottom:1px solid rgba(47,211,217,.15);text-align:left} .pl-tt th{font:600 11px var(--display);text-transform:uppercase;letter-spacing:.06em;color:#7F93AD}
+.pl-hrow{display:flex;align-items:stretch} .pl-cmpb{flex:none;width:38px;border:0;border-right:1px solid rgba(47,211,217,.2);background:transparent;color:#fff;font:800 15px var(--body);cursor:pointer}
+.pl-hopen{all:unset;box-sizing:border-box;flex:1;cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 14px;padding:9px 12px;font:500 13px var(--body);color:#fff} .pl-hopen b{min-width:130px} .pl-hopen span{color:#9FB0C6}
+.pl-tag{color:#FF8DA0!important;font-weight:700} .pl-tag.sent{color:#7EE0B0!important}
+.pl-hbody{display:flex;flex-direction:column;gap:12px;padding:10px 12px 12px;border-top:1px solid rgba(47,211,217,.2)}
+.pl-sum{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start} .pl-sum-r{flex:1;min-width:250px;display:flex;flex-direction:column;gap:8px}
+.pl-tt{border-collapse:collapse;font:500 13px var(--body);width:100%;color:#E6EDF6} .pl-tt th,.pl-tt td{padding:5px 8px;border-bottom:1px solid rgba(47,211,217,.15);text-align:left} .pl-tt th{font:600 11px var(--display);text-transform:uppercase;letter-spacing:.06em;color:#7F93AD}
+.pl-send{display:flex;flex-direction:column;gap:6px} .pl-send textarea{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(47,211,217,.3);background:rgba(0,20,45,.6);color:#fff;font:500 14px var(--body);resize:vertical}
+.pl-cmp{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;border:1px solid rgba(200,16,46,.45);background:rgba(200,16,46,.08)} .pl-cmp-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px} .pl-cmp-g>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pl-chip{margin-top:6px;padding:5px 9px;border-radius:8px;background:rgba(0,43,92,.4);border:1px solid rgba(47,211,217,.4);color:inherit;font:600 12.5px var(--body)}
+.pl-day{display:flex;flex-direction:column;gap:10px;margin-bottom:14px;padding:14px;border-radius:14px;background:linear-gradient(180deg,rgba(0,43,92,.55),rgba(6,22,44,.8));border:1px solid rgba(47,211,217,.3);color:#E6EDF6}
 @media (max-width:640px){ .pl-hero{padding:14px 14px 18px} .pl-hero h2{font-size:24px} .pl-hero img{height:40px} .pl-ctl{width:100%} #penDay{flex:1}
-  .pl-lanes.two .pl-top{flex-wrap:wrap} .pl-lanes.two .pl-top select{flex-basis:100%} .pl-lanes.two .pl-fin{width:100%}
+  .pl-lanes.two .pl-top{flex-wrap:wrap} .pl-lanes.two .pl-top select{flex-basis:100%} .pl-lanes.two .pl-fin{width:100%} .pl-lanes.two .pl-mode{width:100%!important} .pl-lanes.two .pl-mode button{flex:1;padding:6px 2px;font-size:12px}
   .pl-lanes.two .pz{padding:4px;gap:2px} .pl-lanes.two .pl-types button{font-size:11px;padding:7px 0} .pl-lanes.two .pl-count b{font-size:26px} .pl-lanes.two .pl-lane{padding:10px!important} .pl-lanes{gap:8px}
-  .pl-lanes.two .pl-sc{width:100%} .pl-lanes.two .pl-sc select{flex:1} .pl-lanes.two .pl-sr .pl-set{display:none} .pl-lanes.two .pl-stepbtns .btn{flex:1} }
+  .pl-lanes.two .pl-sc{flex-wrap:wrap} .pl-lanes.two .pl-sc select{flex-basis:100%} .pl-lanes.two .pl-sr .pl-set{display:none} .pl-lanes.two .pl-phase button{font-size:12px;padding:10px 2px}
+  .pl-lanes.two .pl-bs{margin-left:0} .pl-cmp-g{grid-template-columns:1fr} }
 .tabs a[data-tab="pens"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%2212%22%20height%3D%2214%22%20rx%3D%221%22/%3E%3Cpath%20d%3D%22M10%204v14M14%204v14M6%208.7h12M6%2013.3h12%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%2212%22%20height%3D%2214%22%20rx%3D%221%22/%3E%3Cpath%20d%3D%22M10%204v14M14%204v14M6%208.7h12M6%2013.3h12%22/%3E%3C/svg%3E")}`;
 document.head.appendChild(st);
+if(isCoachUser&&cloudOn()) setTimeout(()=>{ try{ if(isCoachUser()&&PEN_HIST===null) loadHist(); }catch(e){} },4000);
 if(document.body.dataset.tab==='pens') window.renderPens();
 })();
 </script>
