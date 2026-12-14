@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261211185637';
+window.APP_BUILD='20261214164832';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -4247,7 +4247,7 @@ function fillLab(){ const box=document.getElementById('labCard'); if(!box) retur
     el.hidden=false; };
   if(LAB) draw(); else labLoad().then(draw); }
 function renderProfile(){ const el=document.getElementById('profBody'); if(!el) return;
-  el.innerHTML=`${VIEWING()?`<div class="hsec"><h2 class="h2">${esc(S.name||'Pitcher')}'s profile</h2><p class="hint">Anything you change here saves to his app.</p></div>`:''}${injCard()}${rttPlanCard()}${pickLockCard()}${ownLockCard()}${profileCard()}${labCard()}${gripsCard()}${drillsCard()}${!window.CLOUD_MODE&&S.pid&&!VIEWING()?'<p class="hint" style="text-align:center"><button type="button" class="linkbtn" id="demoLeave">Draft testing only: leave this profile and go back to the coach side</button></p>':''}`;  fillLab(); }
+  el.innerHTML=`${VIEWING()?`<div class="hsec"><h2 class="h2">${esc(S.name||'Pitcher')}'s profile</h2><p class="hint">Anything you change here saves to his app.</p></div>`:''}${injCard()}${rttPlanCard()}${armFlexCard()}${pickLockCard()}${ownLockCard()}${profileCard()}${labCard()}${gripsCard()}${drillsCard()}${!window.CLOUD_MODE&&S.pid&&!VIEWING()?'<p class="hint" style="text-align:center"><button type="button" class="linkbtn" id="demoLeave">Draft testing only: leave this profile and go back to the coach side</button></p>':''}`;  fillLab(); }
 document.addEventListener('click',e=>{ if(!e.target.closest('#demoLeave')) return; delete S.pid; delete S.track; delete S.rttStart; save(); try{ localStorage.setItem('clyPickSkip','1'); }catch(err){} location.hash='#home'; location.reload(); });
 
 // ===== Coaches can edit a pitcher's whole page =====
@@ -4356,7 +4356,21 @@ const RTT2_PHASE_NAME=['','Base build: stretching out to 120 ft','Extension: str
 const RTT2_ARM='Arm Prep';
 // Arm Prep for everyone (Marty, Dec 8 2026): part of daily work on every day with work, done before pre-throw/plyo.
 const ARM_FROM='2026-12-08';
-function withArm(st,wk){ if(!wk||st.program==='personal') return wk; for(const k in wk){ const p=wk[k]; if(p&&p.kind!=='off'&&!p.arm&&k>=ARM_FROM) wk[k]={...p,arm:RTT2_ARM}; } return wk; }
+// Arm Prep 1, 2, 3 (Brian, Dec 14 2026): number matches the day's Pre-Throw / Plyo (1 high, 2 moderate, 3 light).
+// No arm prep on No Throw or Off days. Phase = the number on that day's post-throw (Rotator Cuff / Scap / Mobility 1-3).
+// Parris and Wesley Knott (and anyone on a return-to-throw / rehab track) keep the original "Arm Prep" routine.
+// Days before ARM3_FROM keep the old routine so past check-offs stay intact.
+const ARM3_FROM='2026-12-14', ARM_KEEP=['parris','knott'];
+const armNum=p=>{ const m=/([123])\s*$/.exec(p.preThrow||'')||/([123])\s*$/.exec(p.plyo||''); if(m) return +m[1]; return p.intensity==='high'?1:p.intensity==='mod'?2:p.intensity==='light'?3:0; };
+const armPhase=p=>{ const m=p&&/^(Rotator Cuff|Scap|Mobility) ([123])$/.exec(p.post||''); return m?+m[2]:1; };
+function withArm(st,wk){ if(!wk||st.program==='personal') return wk;
+  const keep=NT(st)||ARM_KEEP.includes(st.pid);
+  for(const k in wk){ const p=wk[k]; if(!p||p.kind==='off'||k<ARM_FROM) continue;
+    if(keep||k<ARM3_FROM){ if(!p.arm) wk[k]={...p,arm:RTT2_ARM}; continue; }
+    if(p.kind==='nothrow'){ if(p.arm){ const q={...p}; delete q.arm; wk[k]=q; } continue; }
+    const n=armNum(p); if(!n) continue;
+    wk[k]={...p,arm:'Arm Prep '+n,armPh:armPhase(p)}; }
+  return wk; }
 function rtt2Day(st,k){
   if(!rttS(st)) return null;
   const pl=rttPlanOf(st), d=Math.round((parse(k)-parse(rttS(st)))/864e5)+1; if(d<1) return null;
@@ -4369,6 +4383,29 @@ function rtt2Day(st,k){
   if(x.k==='nothrow') return {...base,kind:'nothrow',intensity:'none',event:pl?'No throw':'Arm Prep + J-Bands',rtt:r2};
   const lvl=x.k==='pen'||x.k==='toss'?'high':x.k;
   return {...base,kind:x.k,intensity:lvl,event:x.m?x.m:(x.t||'Throw').split(' · ')[0],rtt:r2};
+}
+// Arm Prep 1/2/3 routines as written (Phase 1). The last drill (★) is the flex slot: coaches can swap it per pitcher.
+const ARM3={
+  'Arm Prep 1':[['Wrist CARs','1 × 5 ea direction'],['Band ER / IR at 90/90','1 × 12 ea · Band'],['Band Pull Aparts','1 × 15 · Band'],['Wall Slides w/ Lift-Off','1 × 8 · Wall'],['Forearm ISO (wrist flexion, then pronation)','2 × 20s ea · Plyo ball or hammer'],['90/90 ER ISO (band)','3 × 10s · Band'],['Jaeger J-Band Series','1 × 10 ea · J-Band'],['90/90 Plyo Wall Dribbles','2 × 15s · Blue 450g plyo ball, wall · ★ flex slot · video coming from Coach Marty']],
+  'Arm Prep 2':[['Shoulder CARs','1 × 3 ea direction'],['Band ER / IR at 90/90','1 × 12 ea · Band'],['ER Iso to 90° Flexion','2 × 10s · Band'],['Rice Bucket','1 × 30s · Rice bucket'],['Jaeger J-Band Series','1 × 10 ea · J-Band'],['Reach, Roll, Lift','1 × 6 ea · ★ flex slot']],
+  'Arm Prep 3':[['Shoulder CARs','1 × 3 ea direction'],['Elbow CARs','1 × 3 ea direction'],['Wrist CARs','1 × 3 ea direction'],['Band Pull Aparts','1 × 10 · Light band'],['Wall Slides','1 × 8 · Wall'],['Wrist Flexion ISO (palm up)','1 × 20s · Plyo ball or hammer'],['Jaeger J-Band Series','1 × 10 ea · Light J-Band'],['Thoracic Extension','1 × 8 · Foam roller · ★ flex slot']]
+};
+const ARM3_NOTE={'Arm Prep 1':'High day, about 8 min. Post-throw is Mobility only, so this is the fullest prep of the week.','Arm Prep 2':'Moderate day, about 6 min. Scap post-throw already loads the scap and forearm, so this leans toward the cuff and range of motion.','Arm Prep 3':'Light day, about 5 min. Rotator Cuff post-throw loads the cuff, so keep this light and use it for blood flow.'};
+document.addEventListener('DOMContentLoaded',()=>{ try{ Object.assign(LIB,ARM3);
+  Object.assign(LINKS,{"wallslideswliftoff":"https://catalystathletics.com/exercise/796/Wall-Slide-With-Lift-Off","forearmisowristflexionthenpronation":"https://www.youtube.com/watch?v=v2RI1EezwrM","9090erisoband":"https://library.theprehabguys.com/vimeo-video/isometric-shoulder-external-rotation-90-90-band/","shouldercars":"https://youtube.com/shorts/gvCzd5iZMlk","erisoto90flexion":"https://youtube.com/shorts/I0LbXG0JX3E","elbowcars":"https://youtube.com/shorts/OuJbrUDqHu4","wristcars":"https://www.youtube.com/watch?v=KdM1KlmVgek"});
+  Object.assign(EQUIP,{'Arm Prep 1':['Resistance band','Wall','Blue 450g','J-Band','Plyo ball or hammer'],'Arm Prep 2':['Resistance band','Rice bucket','J-Band'],'Arm Prep 3':['Resistance band (light)','Wall','Plyo ball or hammer','J-Band','Foam roller']});
+}catch(e){} });
+// Rows for one pitcher's Arm Prep on a day: his flex-slot pick, then the phase changes from his post-throw that day.
+function armRows(name,k){
+  const n=+name.slice(-1); let rows=(ARM3[name]||[]).map(r=>r.slice());
+  const fx=S&&S.armFlex&&S.armFlex[n]; if(fx&&fx.d&&rows.length) rows[rows.length-1]=[fx.d,(fx.r||'')+' · ★ flex slot · set by your coaches'];
+  let ph=1; try{ const p=k&&planFor(S,k); if(p&&p.arm===name) ph=p.armPh||1; }catch(e){}
+  if(ph<2) return rows;
+  return rows.map(([d,r])=>{ let x=r;
+    if(/ISO|Iso/.test(d)){ x=/Forearm|Wrist Flexion/.test(d)?x.replace(/\b20s\b/,'30s'):x.replace(/\b10s\b/,'15s'); }
+    if(/\bband\b|Band|J-Band/i.test(d+' '+r)&&!/flex slot · set by/.test(x)) x+=' · band one color heavier';
+    if(ph>=3&&/Plyo Wall Dribbles/.test(d)) return ['90/90 Partner-Tap Dribbles',x.replace('video coming from Coach Marty','partner taps the ball off line so the arm has to react')];
+    return [d,x!==r?x+' · phase '+ph:x]; });
 }
 document.addEventListener('DOMContentLoaded',()=>{ try{ Object.assign(LIB,{"Arm Prep": [["Ulnar Nerve Slider", "2 × 10 · Gentle, no stretch at end range; stop if tingling. Tensioners only if PT okays"], ["Wrist Flexor Stretch (elbow straight, palm up)", "2 × 20s · FCR, FCU, palmaris longus"], ["Supination/Pronation MF Stretch & PAILs/RAILs", "1 × ea · Pronator teres"], ["Wrist CARs", "1 × 5 ea way · Slow, full circles"], ["Elbow CARs", "1 × 5"], ["Hammer Pronation / Supination", "1 × 12 ea · Pronator teres · light hammer or 2–3 lb"], ["Hammer Radial / Ulnar Deviation", "1 × 12 ea · Radial = FCR · Ulnar = FCU"], ["Wrist Flexion ISO (palm up)", "2 × 20s · FCR, FCU, palmaris · or Forearm ISO Routine"], ["Rice Bucket", "30s ea · Grip, open/close, twist"], ["Band Bicep Curl w/ Supination", "1 × 15 · Light band"], ["Band Tricep Pressdown", "1 × 15 · Light band, full lockout"], ["Wall Bicep Stretch (thumb down)", "2 × 20s"], ["Jaeger Arm Circles (small → big, fwd/back)", "1 × 15 ea"], ["Jaeger J-Band Series", "1 × 10–15 ea · Full routine"], ["Band ER / IR at 90/90", "1 × 12 ea"], ["Band Pull Aparts", "1 × 15"], ["Axial Shoulder CARs", "1 × 3 ea"], ["Thoracic Extension", "1 × 8"], ["Reach, Roll, Lift", "1 × 6 ea"], ["Wall Slides", "1 × 10 · Serratus / scap"], ["Hip 90/90 Switches", "1 × 6 ea"], ["Diagonal Lunge with Rotation", "1 × 5 ea"]], "RTT Pre-Throw 3": [["CVB Standing Hip Twists", "1 × 8 ea · CVB, light tension"], ["CVB Standing Separations", "1 × 6 · CVB, light tension"], ["Front Load & Ride", "1 × 5 · Water tube/sphere, low fill"], ["Separation Hug Holds", "1 × 5 (3s) · Water bag, low fill"], ["Side-Side Slam", "2 × 3 ea · 4 lb MB"]], "RTT Pre-Throw 2": [["CVB Lift & Sit", "1 × 5 · CVB, rear anchor"], ["WB Inward Turns", "1 × 5 · Water bag, low fill"], ["Bauers", "1 × 5 · Water bag, low fill"], ["MB Step Backs", "2 × 3 · 4-6 lb MB, 2-hand scoop"], ["SL Rotational Slam", "2 × 3 ea · 4-6 lb MB"]], "RTT Pre-Throw 1": [["CVB Hinge with Resistance", "1 × 5 · CVB, rear anchor"], ["CVB Step Back & Ride the Slide", "1 × 5 · CVB, rear anchor"], ["Walking Step Back", "1 × 5 · Water ball/bag, low fill"], ["MB Step Backs", "2 × 3 · 6 lb MB"], ["Split Stance Slam", "2 × 3 ea · 4-6 lb MB"]], "RTT Plyo C": [["Reverse Throw", "1 × 10 · Green · 50-60%"], ["Pivot Pick Off", "1 × 6 ea · Blue · 50%"], ["Figure 8 Rocker", "1 × 5 · Blue · 50%"], ["Sidelying ER Drop & Catch", "1 × 8 · Blue"]], "RTT Plyo B": [["Reverse Throw", "1 × 10 · Green · 60-70%"], ["Arm Action Freestyle", "1 × 8 ea · Blue · 50-60%"], ["Pivot Pick Off", "1 × 8 ea · Blue · 60-70%"], ["Figure 8 Rocker", "1 × 5 · Blue · 60%"], ["Sidelying ER Drop & Catch", "1 × 8 · Blue"]], "RTT Plyo A": [["Reverse Throw", "1 × 10 · Green · 70%"], ["Pivot Pick Off", "1 × 6 ea · Blue/Red · 70%"], ["Lasso", "1 × 5 ea · Blue/Red · 70-80%"], ["Figure 8 Rocker", "1 × 3 ea · Red · 70-80%"]]}); Object.assign(LINKS,{"ulnarnerveslider": "https://youtu.be/Xlom_o0Qt9g", "wristflexorstretchelbowstraightpalmup": "https://www.youtube.com/watch?v=i-JV2PsFzWA", "supinationpronationmfstretchpailsrails": "https://www.youtube.com/watch?v=CY1c8Ax5tVI&t=65s", "wristcars": "https://www.youtube.com/watch?v=KdM1KlmVgek", "elbowcars": "https://youtube.com/shorts/OuJbrUDqHu4", "hammerpronationsupination": "https://www.youtube.com/watch?v=o9Mr0BVEbYo", "hammerradialulnardeviation": "https://www.youtube.com/watch?v=vTwGoc1RBKU", "wristflexionisopalmup": "https://www.youtube.com/watch?v=v2RI1EezwrM", "ricebucket": "https://www.youtube.com/watch?v=Y-AuiTGgVmg", "bandbicepcurlwsupination": "https://www.youtube.com/watch?v=vJBH3ISP0fg", "bandtriceppressdown": "https://www.youtube.com/watch?v=qjPN6ElNqpc", "wallbicepstretchthumbdown": "https://www.youtube.com/watch?v=BzPzDuIn1PA", "jaegerarmcirclessmallbigfwdback": "https://www.youtube.com/watch?v=p46qlRG1iLw", "jaegerjbandseries": "https://www.youtube.com/watch?v=Rnc4J1vodmE", "banderirat9090": "https://youtube.com/shorts/sXHaQn0MQz0", "bandpullaparts": "https://youtube.com/shorts/OCOnt_dwHTk", "axialshouldercars": "https://youtube.com/shorts/fi3zEJd1PTE", "thoracicextension": "https://www.youtube.com/watch?v=gMJppT8lG4Q", "reachrolllift": "https://youtube.com/shorts/7VgC4vOdaGk", "wallslides": "https://www.youtube.com/shorts/i_0zLUcE-zk", "hip9090switches": "https://youtube.com/shorts/UtjYaClQdW8", "diagonallungewithrotation": "https://youtu.be/FQn_ogvEIMw", "wristflexorstretchelbowstraight": "https://www.youtube.com/watch?v=i-JV2PsFzWA", "wristcars": "https://www.youtube.com/watch?v=KdM1KlmVgek", "hammerpronationsupination": "https://www.youtube.com/watch?v=o9Mr0BVEbYo", "hammerradialulnardeviation": "https://www.youtube.com/watch?v=vTwGoc1RBKU", "ricebucket": "https://www.youtube.com/watch?v=Y-AuiTGgVmg", "bandbicepcurlwsupination": "https://www.youtube.com/watch?v=vJBH3ISP0fg", "bandtriceppressdown": "https://www.youtube.com/watch?v=qjPN6ElNqpc", "wallbicepstretch": "https://www.youtube.com/watch?v=BzPzDuIn1PA", "jaegerarmcircles": "https://www.youtube.com/watch?v=p46qlRG1iLw", "jaegerjbandseries": "https://www.youtube.com/watch?v=Rnc4J1vodmE", "cvbstandinghiptwists": "https://www.youtube.com/watch?v=MCS0acx6kZ8", "cvbstandingseparations": "https://www.youtube.com/watch?v=HVBCs-iqf-E", "cvbhingewithresistance": "https://www.youtube.com/watch?v=-ivjZaiew7k", "cvbstepbackridetheslide": "https://www.youtube.com/watch?v=MiKMh9ytF7I", "sidelyingerdropcatch": "https://www.youtube.com/watch?v=-j4y7xcVAiw", "bandedirerat9090": "https://youtube.com/shorts/sXHaQn0MQz0", "diagonallungewithrotation": "https://youtu.be/FQn_ogvEIMw", "walkingstepback": "https://youtu.be/WExH4OckUJI", "splitstanceslam": "https://www.youtube.com/shorts/Me-KliTyDwo", "cvbliftsit": "https://youtu.be/Elm_FAS3JoM", "wbinwardturns": "https://youtu.be/GPgqZ9aWCs4", "slrotationalslam": "https://www.youtube.com/shorts/y18Igc_ljV8", "separationhugholds": "https://youtu.be/7IGRwZpKISU", "sidesideslam": "https://www.youtube.com/shorts/s2ozeD6GaPQ"}); }catch(e){} });
 
@@ -4763,6 +4800,21 @@ document.addEventListener('click',e=>{ const b=e.target.closest('#pickReset'); i
 const RP_KINDS=[['light','Throw · light'],['mod','Throw · moderate'],['toss','Throw · high / long toss'],['pen','Mound'],['nothrow','No throw'],['off','Off']];
 let RPD=null, RP_DEL=0;
 const rpDays=()=>RPD?RPD.days:[];
+// Coach's View > pitcher page: Arm Prep flex slot (★), one pick per routine. Saved on the pitcher as armFlex = {1:{d,r},2:{...},3:{...}}.
+function armFlexOpts(){ const seen=new Map(); [...Object.values(ARM3).flat(),...((LIB['Arm Prep'])||[])].forEach(([d,r])=>{ if(!seen.has(d)) seen.set(d,String(r).split(' · ')[0]); }); return [...seen.entries()].sort((a,b)=>a[0].localeCompare(b[0])); }
+function armFlexCard(){
+  if(!VIEWING()||!isCoachUser()||S.program==='personal') return '';
+  if(NT(S)||ARM_KEEP.includes(S.pid)) return `<section class="panel stack" style="gap:6px"><div class="lrow"><span class="lbl">Arm prep · coaches only</span></div><p class="hint" style="margin:0">${esc(cvName(S.name))} stays on the original Arm Prep routine (return to throw).</p></section>`;
+  const opts=armFlexOpts(), cur=S.armFlex||{};
+  const row=n=>{ const def=ARM3['Arm Prep '+n].slice(-1)[0][0], c=cur[n]&&cur[n].d||'';
+    return `<label><span>Arm Prep ${n} ★</span><select data-armflex="${n}"><option value="" ${!c?'selected':''}>${esc(def)} (listed)</option>${opts.filter(([d])=>d!==def).map(([d,r])=>`<option value="${esc(d)}" data-r="${esc(r)}" ${c===d?'selected':''}>${esc(d)} · ${esc(r)}</option>`).join('')}</select></label>`; };
+  return `<section class="panel stack" style="gap:8px"><div class="lrow"><span class="lbl">Arm prep flex slot · coaches only</span></div>
+    <p class="hint" style="margin:0">The last drill (★) in each arm prep can be swapped for ${esc(cvName(S.name))} based on his mechanical checklist. Everyone else gets the listed drill.</p>
+    <div class="stack" style="gap:6px">${[1,2,3].map(row).join('')}</div></section>`;
+}
+document.addEventListener('change',e=>{ const t=e.target; if(!t.dataset||!t.dataset.armflex) return; const n=t.dataset.armflex;
+  S.armFlex=S.armFlex||{}; if(!t.value) delete S.armFlex[n]; else { const o=t.selectedOptions[0]; S.armFlex[n]={d:t.value,r:(o&&o.dataset.r)||''}; }
+  if(!Object.keys(S.armFlex).length) delete S.armFlex; save(); clearCache(); try{ render(); }catch(e){} toast('Arm prep updated'); });
 function rttPlanCard(){
   if(!VIEWING()||!isCoachUser()) return '';
   const pl=rttPlanOf(S), f=cvName(S.name), built=!pl&&S.track==='rtt';
@@ -5902,7 +5954,7 @@ const PLAYER_LIB={
  miano:{"Pre-Throw 1":[["CVB Lift & Sit","2x5 · CVB (light band)"],["Front Load & Ride","x5 ea · WB Tube"],["Separation Hug Holds","x5 ea · WB Tube"],["MB Double Loads","x3 ea · 6-8 lbs"],["SL Rotational OS Slam","x3 ea · 6-8 lbs"]],"Pre-Throw 2":[["CVB Lift & Sit","2x5 · CVB (light band)"],["Front Load & Ride","x5 ea · WB Tube"],["Separation Hug Holds","x5 ea · WB Tube"],["MB Double Loads","x3 ea · 6-8 lbs"]],"Pre-Throw 3":[["CVB Lift & Sit","x3 · CVB (light band)"],["Front Load & Ride","x3 ea · WB Tube"],["Separation Hug Holds","x3 ea · WB Tube"]],"Plyo 1":[["Reverse Throw","1x10 · 1000g · 50-70%"],["Straight Arm Retractions","1x5 ea · 250g/200g · 60-70%"],["90/90 Blend to Throw","1x5 ea · 250g/200g · 70-80%"],["Reverse Lunge to Throw","1x3 ea · 250g/200g · 70-80%"],["Coil and Blend to Throw","1x5 ea · 250g/200g · 70-80%"],["Step Backs","1x3 ea · 200g/150g/100g · 80-90%"]],"Plyo 2":[["Reverse Throw","1x10 · 1000g · 50-70%"],["Arm Action Freestyle","1x8 ea · 350g/250g · 50-60%"],["Straight Arm Retractions","1x5 ea · 250g/200g · 60-70%"],["90/90 Blend to Throw","1x5 ea · 250g/200g · 60-70%"],["Reverse Lunge to Throw","1x3 ea · 250g/200g · 60-70%"]],"Plyo 3":[["Reverse Throw","1x10 · 1000g · 50-70%"],["Arm Action Freestyle","1x8 ea · 350g/250g · 50-60%"],["Straight Arm Retractions","1x3 ea · 250g/200g · 50-60%"],["90/90 Blend to Throw","1x3 ea · 250g/200g · 50-60%"],["Reverse Lunge to Throw","1x3 ea · 250g/200g · 50-60%"]]}
 };
 const myLib=()=>{ try{ return (S&&S.pid&&S.program!=='personal'&&PLAYER_LIB[S.pid])||null; }catch(e){ return null; } };
-const libRows=name=>{ const m=myLib(); return (m&&m[name])||LIB[name]||[]; };
+const libRows=(name,k)=>{ if(/^Arm Prep [123]$/.test(name)) return armRows(name,k); const m=myLib(); return (m&&m[name])||LIB[name]||[]; };
 const isMine=name=>{ const m=myLib(); return !!(m&&m[name]); };
 // What he needs, worked out from his own rows
 function equipFor(name){
@@ -5947,7 +5999,7 @@ const EQUIP={
 const PLYO_W={Green:1000,Blue:450,Red:225,Yellow:150,Gray:100};
 const PLYO_HEX={Green:'#2E8B57',Blue:'#2F6FD1',Red:'#D0352B',Yellow:'#E8B10C',Gray:'#98999B'};
 const plyoText=s=>s.replace(/\b(Green|Blue|Red|Yellow|Gray)\b/g,(m)=>`${m} ${PLYO_W[m]}g`);
-const SECTION_OF=n=>n==='Arm Prep'?'Arm prep':/^RTT Pre-Throw/.test(n)?'Pre-Throw':/^RTT Plyo/.test(n)?'Plyo':n==='Nerve Glides'?'Nerve glides':n==='Shoulder Stability'?'Shoulder stability':/^Mobility [A-D]$/.test(n)?'Mobility':/^(Pre-Throw|Med Ball|Dynamic Warm Up)/.test(n)?'Pre-Throw':/^Plyo/.test(n)?'Plyo':/^Conditioning/.test(n)?'Conditioning':'Post-throw';
+const SECTION_OF=n=>/^Arm Prep/.test(n)?'Arm prep':/^RTT Pre-Throw/.test(n)?'Pre-Throw':/^RTT Plyo/.test(n)?'Plyo':n==='Nerve Glides'?'Nerve glides':n==='Shoulder Stability'?'Shoulder stability':/^Mobility [A-D]$/.test(n)?'Mobility':/^(Pre-Throw|Med Ball|Dynamic Warm Up)/.test(n)?'Pre-Throw':/^Plyo/.test(n)?'Plyo':/^Conditioning/.test(n)?'Conditioning':'Post-throw';
 const RX = {
   high:{label:'High intensity', rpe:'85-100%', dist:"180'–max", vol:'75+ throws', cls:'hi', pill:'p-high'},
   mod:{label:'Moderate intensity', rpe:'70-85%', dist:"90'–150'", vol:'45-75 throws', cls:'mo', pill:'p-mod'},
@@ -6248,7 +6300,7 @@ function drillRows(name){
   return `<table>${rows.map(([a,r])=>{ const u=vidFor(name,a); return `<tr><td>${u?`<a class="vid" href="${esc(u)}" target="_blank" rel="noopener noreferrer" data-drill="${esc(a)}" data-reps="${esc(r)}" data-routine="${esc(name)}"><span class="play" aria-hidden="true"></span>${esc(a)}</a>`:esc(a)}</td><td class="n">${esc(/^Plyo/.test(name)?plyoText(r):r)}${/Tidal Tank/.test(r)?' <span class="rl" title="Both righty and lefty">R + L</span>':''}</td></tr>`; }).join('')}</table>`;
 }
 function routineRow(name,k,pp){
-  const opt=!!(pp&&pp.opt&&pp.opt.includes(name)), rows=libRows(name), nv=rows.filter(([a])=>vidFor(name,a)).length, done=(S.done&&S.done[k]||[]).includes(name);
+  const opt=!!(pp&&pp.opt&&pp.opt.includes(name)), rows=libRows(name,k), nv=rows.filter(([a])=>vidFor(name,a)).length, done=(S.done&&S.done[k]||[]).includes(name);
   const eq=equipFor(name), tt=rows.some(([,r])=>/Tidal Tank/.test(r));
   return `<details class="rt ${done?'is-done':''}" data-name="${esc(name)}">
     <summary><button type="button" class="tick" data-tick="${esc(name)}" aria-pressed="${done}" aria-label="Mark ${esc(name)} ${done?'not done':'done'}">${svg('check')}</button>
