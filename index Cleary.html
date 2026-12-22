@@ -10890,6 +10890,8 @@ if(document.body.dataset.tab==='pens') window.renderPens();
 // ===== Statistics tab: 2027 staff goals, the pitcher's own line vs. the goals, and year by year =====
 // Reads the Cleary Pitching Lab's data files (same GitHub Pages address) every time the tab opens, so it follows the Lab.
 //  · Synergy season files in data/ (staff_pitchers, adv_oneone, staff_arsenal; the year comes from season.json) = that year's Spring.
+//  · An older Synergy season can be archived as its own folder (e.g. data/spring26/ with the same staff_pitchers.json,
+//    adv_oneone.json, staff_arsenal.json and season.json) so it stays on the tab after data/ moves to the next season.
 //  · Charted seasons as data/<season><yy>/staff.csv, the same columns as data/fall26/staff.csv: fall26 = Fall of 2026-27,
 //    winter27 = Winter of 2026-27, spring27 = Spring of 2026-27. Optional extra columns are used when present:
 //    ip, g, gs, w, l, sv, r, er, hbp, swings, whiffs, oneone_pitches, oneone_strikes.
@@ -10937,13 +10939,15 @@ function statsLoad(force){
   if(STD_P&&!force) return STD_P;
   const now=new Date(), cur=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1, folders=[];
   for(let y=2025;y<=cur;y++){ folders.push({y,s:'Fall',f:'fall'+String(y).slice(2)},{y,s:'Winter',f:'winter'+String(y+1).slice(2)},{y,s:'Spring',f:'spring'+String(y+1).slice(2)}); }
-  STD_P=Promise.all([getJSON('season.json'),getJSON('staff_pitchers.json'),getJSON('adv_oneone.json'),getJSON('staff_arsenal.json'),Promise.all(folders.map(f=>getText(f.f+'/staff.csv')))])
-    .then(([season,sp,oo,ars,csvs])=>{
+  const springs=folders.filter(f=>f.s==='Spring'), syn=pre=>Promise.all(['season.json','staff_pitchers.json','adv_oneone.json','staff_arsenal.json'].map(n=>getJSON(pre+n)));
+  STD_P=Promise.all([syn(''),Promise.all(springs.map(f=>syn(f.f+'/'))),Promise.all(folders.map(f=>getText(f.f+'/staff.csv')))])
+    .then(([root,arch,csvs])=>{
       const S={}, put=(y,s,lines,bp)=>{ (S[y]=S[y]||{})[s]={lines,bp:bp||{}}; };
-      const sy=num(season&&season[0]&&season[0].season);
-      if(sy&&Array.isArray(sp)&&sp.length){ const bp={};
+      const addSyn=([season,sp,oo,ars],yFallback)=>{ const sy=num(season&&season[0]&&season[0].season)||yFallback;
+      if(sy&&Array.isArray(sp)&&sp.length&&!(S[sy-1]&&S[sy-1].Spring)){ const bp={};
         (ars||[]).forEach(a=>{ const p=sp.find(x=>x.pitcher===a.pitcher), k=ST_PMAP[a.pitch]; if(!p||!k) return; const b=(bp[norm(p.name)]=bp[norm(p.name)]||{})[k]=(bp[norm(p.name)][k]||{n:0,s:0,sw:0,wh:0}); const sw=a.n*a.swing_pct/100; b.n+=a.n; b.s+=a.n*a.strike_pct/100; b.sw+=sw; b.wh+=sw*a.whiff_pct/100; });
-        put(sy-1,'Spring',sp.map(x=>fromSynergy(x,(oo||[]).find(o=>o.pitcher===x.pitcher))),bp); }
+        put(sy-1,'Spring',sp.map(x=>fromSynergy(x,(oo||[]).find(o=>o.pitcher===x.pitcher))),bp); } };
+      addSyn(root); springs.forEach((f,i)=>addSyn(arch[i],f.y+1));
       folders.forEach((f,i)=>{ const rows=csvRows(csvs[i]); if(!rows.length||(S[f.y]&&S[f.y][f.s])) return; put(f.y,f.s,rows.map(fromCsv)); });
       STD={S,err:!Object.keys(S).length}; STD_T=Date.now(); return STD; })
     .catch(()=>{ STD={S:{},err:1}; return STD; });
