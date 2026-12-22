@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261221230208';
+window.APP_BUILD='20261221232357';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -10897,7 +10897,7 @@ if(document.body.dataset.tab==='pens') window.renderPens();
 //    ip, g, gs, w, l, sv, r, er, hbp, swings, whiffs, oneone_pitches, oneone_strikes.
 // Free Passes / G is walks + hit batters per 9 innings (a 9-inning game), for the staff and for each pitcher.
 // Goals are set per academic year (Fall + Winter + Spring) in Coach's View of this tab and saved in team_settings as
-// stat_goals: {"2026":{g:{era:[goal,band],...},pitch:{FB:[strike,whiff],...},pband:3}, "2027":{...}} (key = the year the Fall is in).
+// stat_goals: {"2026":{g:{era:[goal,band],...},pitch:{FB:[strike,whiff],...},pb:{FB:[strike band,whiff band],...}}, "2027":{...}} (key = the year the Fall is in).
 // A year with no goals set uses the closest earlier year's goals (or the first year's, e.g. 2025-26 uses 2026-27).
 // The 2026-27 defaults below come from Cleary Pitching 27 Goals (slides 3-4).
 // Pitchers see their own line and the staff totals; coaches pick any pitcher. A pitcher's years start the first year he has data.
@@ -10909,13 +10909,14 @@ const ST_PMAP={Fastball:'FB',Sinker:'FB',Slider:'SL',Sweeper:'SL',Curveball:'CB'
 const ST_SPLITS=['Fall','Winter','Spring'], ST_PCT={kp:1,bbp:1,kbbp:1,strike:1,fps:1,oneone:1,early:1,whiff:1,csw:1};
 // a single Synergy season keeps the Lab's own rates (ov); totals and full years are added up from the counts
 const ST_DEF_YEAR=2026;
-function stDefaults(){ const o={g:{},pitch:{},pband:3}; ST_RES.concat(ST_PROC).forEach(x=>{ o.g[x[0]]=[x[2],x[4]]; }); for(const k in ST_PITCH) o.pitch[k]=ST_PITCH[k].slice(); return o; }
+function stDefaults(){ const o={g:{},pitch:{},pb:{},pband:3}; ST_RES.concat(ST_PROC).forEach(x=>{ o.g[x[0]]=[x[2],x[4]]; }); for(const k in ST_PITCH){ o.pitch[k]=ST_PITCH[k].slice(); o.pb[k]=[3,3]; } return o; }
 function stGoalsAll(){ const saved=(typeof TEAM_SET!=='undefined'&&TEAM_SET&&TEAM_SET.stat_goals)||{}, out={}; out[ST_DEF_YEAR]=stDefaults(); for(const k in saved) if(saved[k]&&saved[k].g) out[k]=saved[k]; return out; }
 function goalTxt(k,v){ if(v==null||!isFinite(v)) return '—'; if(k==='baa') return (+v).toFixed(3).replace(/^0/,''); if(k==='era'||k==='whip') return (+v).toFixed(2); if(ST_PCT[k]) return (+v).toFixed(1)+'%'; return Math.round(v*10)===v*10?(+v).toFixed(1):(+v).toFixed(2); }
 function goalSet(y){ const all=stGoalsAll(), ks=Object.keys(all).map(Number).sort((a,b)=>a-b); let k=ks.filter(x=>x<=y).pop(); if(k==null) k=ks[0];
   const o=all[k], mk=d=>{ const v=(o.g&&o.g[d[0]])||[d[2],d[4]]; return [d[0],d[1],+v[0],d[3],+v[1],goalTxt(d[0],+v[0])]; };
   const res=ST_RES.map(mk), proc=ST_PROC.map(mk), map={}; res.concat(proc).forEach(x=>{ map[x[0]]=x; });
-  return {y:k,lbl:yrLbl(k),own:k===y,res,proc,map,pitch:Object.assign({},ST_PITCH,o.pitch||{}),pband:+(o.pband||3)}; }
+  const pband=+(o.pband||3), pb={}; for(const pk in ST_PITCH){ const b=(o.pb&&o.pb[pk])||[]; pb[pk]=[b[0]!=null?+b[0]:pband,b[1]!=null?+b[1]:pband]; }
+  return {y:k,lbl:yrLbl(k),own:k===y,res,proc,map,pitch:Object.assign({},ST_PITCH,o.pitch||{}),pb}; }
 const COUNTS=['g','gs','w','l','sv','ipn','h','r','er','bb','hbp','k','pa','ab','pitches','strikes','first','fps1','cswP','csw','swing','miss','ooN','ooS'];
 let STD=null, STD_P=null, STD_T=0;
 const coachSelf=()=>isCoachUser()&&!window.VIEW_AS;
@@ -11001,7 +11002,7 @@ function statsHTML(){
   const bar=g=>{ const v=d?d[g[0]]:null; let s=status(v,g); if(s!=='na'&&gated) s='x'; const pos=s==='na'?0:Math.max(5,Math.min(100,60+g[3]*(v-g[2])/g[4]*20)), left=s==='na'?'16px':`clamp(16px,${pos}%,calc(100% - 16px))`;
     return `<div class="st-sv st-row"><span class="st-lab">${g[1]}</span><div class="st-track"><i style="width:${pos}%;background:${COL[s]}"></i><em></em><b style="left:${left};background:${COL[s]};color:${TC[s]}">${s==='na'?'—':fmt(g[0],v,false)}</b></div><span class="st-gl">${g[5]}</span></div>`; };
   const bpd=sp&&sp.bp?sp.bp:null, bps=bpd?Object.keys(bpd).filter(k=>GS.pitch[k]).map(k=>{ const q=bpd[k], G=GS.pitch[k], small=q.n<25, s1=q.n?q.s/q.n*100:null, w1=q.sw?q.wh/q.sw*100:null;
-    const ss=small||s1==null?'na':status(s1,[0,0,G[0],1,GS.pband]), ws=small||w1==null?'na':status(w1,[0,0,G[1],1,GS.pband]);
+    const ss=small||s1==null?'na':status(s1,[0,0,G[0],1,GS.pb[k][0]]), ws=small||w1==null?'na':status(w1,[0,0,G[1],1,GS.pb[k][1]]);
     return `<div class="st-bp"><b>${k} <small>${Math.round(q.n)} pitches</small></b><span>Strike <span>${pill(ss,s1==null?'—':s1.toFixed(1)+'%')} <small>/ ${G[0]}%</small></span></span><span>Whiff <span>${pill(ws,w1==null?'—':w1.toFixed(1)+'%')} <small>/ ${G[1]}%</small></span></span></div>`; }).join(''):'';
   const cell=(k,c,g8,GM)=>{ const v=c?c[k]:null; if(v==null) return `<td>${c?'—':''}</td>`; const t=['g','gs','sv','h','r','er','bb','hbp','k','pitches'].includes(k)?String(Math.round(v)):k==='ip'?v:fmt(k,v,false);
     const tint=GM[k]&&!g8?status(v,GM[k]):''; return `<td${tint&&tint!=='na'?` class="st-t${tint}"`:''}>${t}</td>`; };
@@ -11047,20 +11048,21 @@ function editorHTML(){ const all=stGoalsAll(), ks=Object.keys(all).map(Number).s
   const opts=new Set(ks); opts.add(cur); opts.add(cur+1); if(ed.y!=null) opts.add(ed.y); const D=ed.draft;
   const row=d=>{ const v=D.g[d[0]]||[d[2],d[4]]; return `<tr><th scope="row">${d[1]}</th><td style="color:var(--muted)">${d[3]>0?'Higher':'Lower'}</td><td><input class="st-in" type="number" step="any" inputmode="decimal" aria-label="${d[1]} goal" data-stg="${d[0]}" data-sti="0" value="${v[0]}"></td><td><input class="st-in" type="number" step="any" min="0" inputmode="decimal" aria-label="${d[1]} close band" data-stg="${d[0]}" data-sti="1" value="${v[1]}"></td></tr>`; };
   const head=`<thead><tr><th scope="col" style="width:40%">STAT</th><th scope="col" style="width:16%">BETTER</th><th scope="col" style="width:22%">GOAL</th><th scope="col" style="width:22%">CLOSE WITHIN</th></tr></thead>`;
-  const prow=k=>{ const v=D.pitch[k]||ST_PITCH[k]; return `<tr><th scope="row">${k}</th><td><input class="st-in" type="number" step="any" aria-label="${k} strike % goal" data-stp="${k}" data-sti="0" value="${v[0]}"></td><td><input class="st-in" type="number" step="any" aria-label="${k} whiff % goal" data-stp="${k}" data-sti="1" value="${v[1]}"></td></tr>`; };
+  const PN={FB:'Fastball',SL:'Slider',CB:'Curveball',CH:'Changeup',CT:'Cutter'};
+  const prow=(k,i)=>{ const v=D.pitch[k]||ST_PITCH[k], b=(D.pb&&D.pb[k])||[], band=b[i]!=null?b[i]:(D.pband!=null?D.pband:3), nm=`${PN[k]||k} ${i?'Whiff':'Strike'} %`;
+    return `<tr><th scope="row">${nm}</th><td style="color:var(--muted)">Higher</td><td><input class="st-in" type="number" step="any" inputmode="decimal" aria-label="${nm} goal" data-stp="${k}" data-sti="${i}" value="${v[i]}"></td><td><input class="st-in" type="number" step="any" min="0" inputmode="decimal" aria-label="${nm} close band" data-stpb="${k}" data-sti="${i}" value="${band}"></td></tr>`; };
   return `<div class="st-wrap"><section class="panel"><div class="st-head" style="align-items:center"><div><h2 class="st-h2">Team goals by year</h2><span class="st-sub">Each year's goals judge that year's Fall, Winter and Spring. A year with no goals uses the closest earlier year's (2025-26 uses 2026-27).</span></div>
     <label class="st-pick" style="margin:0;color:var(--muted)"><span>Year</span><select id="stEdYear">${[...opts].sort((a,b)=>a-b).map(y=>`<option value="${y}"${y===ed.y?' selected':''}>${yrLbl(y)}${all[y]?'':' (not set)'}</option>`).join('')}</select></label></div>
     ${ed.msg?`<p class="st-gate" style="margin:0 0 12px">${esc(ed.msg)}</p>`:''}
     <p class="st-sub" style="margin:0">Green = meets or beats the goal. Yellow = misses it by no more than the "close within" amount. Red = misses by more than that.</p>
     <h3 class="st-h3">Results</h3><table class="st-gt">${head}<tbody>${ST_RES.map(row).join('')}</tbody></table>
     <h3 class="st-h3">Process</h3><table class="st-gt">${head}<tbody>${ST_PROC.map(row).join('')}</tbody></table>
-    <h3 class="st-h3">By pitch</h3><table class="st-gt"><thead><tr><th scope="col" style="width:40%">PITCH</th><th scope="col" style="width:30%">STRIKE % GOAL</th><th scope="col" style="width:30%">WHIFF % GOAL</th></tr></thead><tbody>${Object.keys(ST_PITCH).map(prow).join('')}</tbody></table>
-    <label class="st-pick" style="margin-top:10px;color:var(--muted)"><span>By-pitch close within</span><input class="st-in" type="number" step="any" min="0" aria-label="By-pitch close band" data-stpb="1" value="${D.pband}" style="max-width:110px"></label>
+    <h3 class="st-h3">By pitch</h3><table class="st-gt">${head}<tbody>${Object.keys(ST_PITCH).map(k=>prow(k,0)).join('')}${Object.keys(ST_PITCH).map(k=>prow(k,1)).join('')}</tbody></table>
     <div class="st-actions"><button type="button" class="st-edit st-save" data-stsave="1">Save ${yrLbl(ed.y)} goals</button><button type="button" class="st-edit" data-stcancel="1">Cancel</button>${(TEAM_SET.stat_goals||{})[ed.y]?`<button type="button" class="st-edit st-del" data-stdel="1">${ed.y===ST_DEF_YEAR?'Reset to the deck':'Remove these goals'}</button>`:''}</div>
   </section></div>`; }
 function edRead(){ document.querySelectorAll('#statsBody [data-stg]').forEach(i=>{ const k=i.dataset.stg, v=parseFloat(i.value); if(!isFinite(v)) return; (ed.draft.g[k]=ed.draft.g[k]||[0,0])[+i.dataset.sti]=v; });
   document.querySelectorAll('#statsBody [data-stp]').forEach(i=>{ const k=i.dataset.stp, v=parseFloat(i.value); if(!isFinite(v)) return; (ed.draft.pitch[k]=ed.draft.pitch[k]||ST_PITCH[k].slice())[+i.dataset.sti]=v; });
-  const pb=document.querySelector('#statsBody [data-stpb]'); if(pb&&isFinite(parseFloat(pb.value))) ed.draft.pband=parseFloat(pb.value); }
+  document.querySelectorAll('#statsBody [data-stpb]').forEach(i=>{ const k=i.dataset.stpb, v=parseFloat(i.value); if(!isFinite(v)) return; const d=ed.draft, fb=d.pband!=null?d.pband:3; d.pb=d.pb||{}; (d.pb[k]=d.pb[k]||[fb,fb])[+i.dataset.sti]=v; }); }
 async function edSave(del){ const all=Object.assign({},TEAM_SET.stat_goals||{}); if(del) delete all[ed.y]; else { edRead(); all[ed.y]=ed.draft; }
   TEAM_SET.stat_goals=all; const r=await saveTeamSet(); if(r&&r.ok){ ed.on=false; toast(del?'Goals removed':`${yrLbl(ed.y)} goals saved`); } else toast('Could not save the goals. Try again.'); window.renderStats(); }
 
