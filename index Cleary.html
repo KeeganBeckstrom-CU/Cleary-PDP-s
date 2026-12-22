@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261221232357';
+window.APP_BUILD='20261221232943';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -10895,7 +10895,9 @@ if(document.body.dataset.tab==='pens') window.renderPens();
 //  · Charted seasons as data/<season><yy>/staff.csv, the same columns as data/fall26/staff.csv: fall26 = Fall of 2026-27,
 //    winter27 = Winter of 2026-27, spring27 = Spring of 2026-27. Optional extra columns are used when present:
 //    ip, g, gs, w, l, sv, r, er, hbp, swings, whiffs, oneone_pitches, oneone_strikes.
-// Free Passes / G is walks + hit batters per 9 innings (a 9-inning game), for the staff and for each pitcher.
+// Free Passes / G = walks + hit batters per game. Staff: per team game, from games.json beside that season's files
+// (data/games.json for the Synergy season in data/, data/fall26/games.json and so on; {"games": 52} or a list of games).
+// Pitcher: per game he pitched in (G). Blank until those counts are in the Lab.
 // Goals are set per academic year (Fall + Winter + Spring) in Coach's View of this tab and saved in team_settings as
 // stat_goals: {"2026":{g:{era:[goal,band],...},pitch:{FB:[strike,whiff],...},pb:{FB:[strike band,whiff band],...}}, "2027":{...}} (key = the year the Fall is in).
 // A year with no goals set uses the closest earlier year's goals (or the first year's, e.g. 2025-26 uses 2026-27).
@@ -10943,7 +10945,7 @@ function fromCsv(o){ const ab=num(o.tot_ab), bb=num(o.bb), hbp=num(o.hbp);
 function sumLines(list){ const t={}; COUNTS.concat(['hAb']).forEach(k=>{ let s=null; list.forEach(x=>{ if(x&&x[k]!=null) s=(s||0)+x[k]; }); t[k]=s; }); return t; }
 function derive(c){ if(!c) return null; const ip=c.ipn||0, d=Object.assign({},c), q=(a,b,m)=>a!=null&&b?a/b*(m||1):null, r1=v=>v==null?null:Math.round(v*10)/10, r2=v=>v==null?null:Math.round(v*100)/100;
   d.ip=nToIp(c.ipn); d.era=ip?r2(q(c.er,ip,9)):null; d.whip=ip&&c.h!=null&&c.bb!=null?r2((c.h+c.bb)/ip):null; d.baa=q(c.hAb,c.ab); d.h9=ip?r2(q(c.h,ip,9)):null;
-  d.k9=ip?r2(q(c.k,ip,9)):null; d.bb9=ip?r2(q(c.bb,ip,9)):null; d.fpg=ip&&c.bb!=null&&c.hbp!=null?r2((c.bb+c.hbp)*9/ip):null; d.ra9=ip?r2(q(c.r,ip,9)):null;
+  d.k9=ip?r2(q(c.k,ip,9)):null; d.bb9=ip?r2(q(c.bb,ip,9)):null; d.fpg=c.bb!=null&&c.hbp!=null&&c.g?r2((c.bb+c.hbp)/c.g):null; d.ra9=ip?r2(q(c.r,ip,9)):null;
   d.kbb=c.k!=null&&c.bb?r2(c.k/c.bb):null; d.kp=r1(q(c.k,c.pa,100)); d.bbp=r1(q(c.bb,c.pa,100)); d.kbbp=d.kp!=null&&d.bbp!=null?r1(d.kp-d.bbp):null;
   d.strike=r1(q(c.strikes,c.pitches,100)); d.fps=r1(q(c.fps1,c.first,100)); d.csw=r1(q(c.csw,c.cswP,100)); d.whiff=r1(q(c.miss,c.swing,100)); d.oneone=r1(q(c.ooS,c.ooN,100)); d.early=null; if(c.ov) for(const k in c.ov) if(c.ov[k]!=null) d[k]=c.ov[k]; return d; }
 
@@ -10951,16 +10953,17 @@ function statsLoad(force){
   if(STD_P&&!force) return STD_P;
   const now=new Date(), cur=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1, folders=[];
   for(let y=2025;y<=cur;y++){ folders.push({y,s:'Fall',f:'fall'+String(y).slice(2)},{y,s:'Winter',f:'winter'+String(y+1).slice(2)},{y,s:'Spring',f:'spring'+String(y+1).slice(2)}); }
-  const springs=folders.filter(f=>f.s==='Spring'), syn=pre=>Promise.all(['season.json','staff_pitchers.json','adv_oneone.json','staff_arsenal.json'].map(n=>getJSON(pre+n)));
-  STD_P=Promise.all([syn(''),Promise.all(springs.map(f=>syn(f.f+'/'))),Promise.all(folders.map(f=>getText(f.f+'/staff.csv')))])
-    .then(([root,arch,csvs])=>{
-      const S={}, put=(y,s,lines,bp)=>{ (S[y]=S[y]||{})[s]={lines,bp:bp||{}}; };
-      const addSyn=([season,sp,oo,ars],yFallback)=>{ const sy=num(season&&season[0]&&season[0].season)||yFallback;
+  const springs=folders.filter(f=>f.s==='Spring'), syn=pre=>Promise.all(['season.json','staff_pitchers.json','adv_oneone.json','staff_arsenal.json','games.json'].map(n=>getJSON(pre+n)));
+  const gCount=j=>{ if(j==null) return null; if(typeof j==='number') return j; if(Array.isArray(j)) return j.length||null; return num(j.games!=null?j.games:j.g); };
+  STD_P=Promise.all([syn(''),Promise.all(springs.map(f=>syn(f.f+'/'))),Promise.all(folders.map(f=>getText(f.f+'/staff.csv'))),Promise.all(folders.map(f=>getJSON(f.f+'/games.json')))])
+    .then(([root,arch,csvs,gjs])=>{
+      const S={}, put=(y,s,lines,bp,tg)=>{ (S[y]=S[y]||{})[s]={lines,bp:bp||{},tg:tg||null}; };
+      const addSyn=([season,sp,oo,ars,gj],yFallback)=>{ const sy=num(season&&season[0]&&season[0].season)||yFallback;
       if(sy&&Array.isArray(sp)&&sp.length&&!(S[sy-1]&&S[sy-1].Spring)){ const bp={};
         (ars||[]).forEach(a=>{ const p=sp.find(x=>x.pitcher===a.pitcher), k=ST_PMAP[a.pitch]; if(!p||!k) return; const b=(bp[norm(p.name)]=bp[norm(p.name)]||{})[k]=(bp[norm(p.name)][k]||{n:0,s:0,sw:0,wh:0}); const sw=a.n*a.swing_pct/100; b.n+=a.n; b.s+=a.n*a.strike_pct/100; b.sw+=sw; b.wh+=sw*a.whiff_pct/100; });
-        put(sy-1,'Spring',sp.map(x=>fromSynergy(x,(oo||[]).find(o=>o.pitcher===x.pitcher))),bp); } };
+        put(sy-1,'Spring',sp.map(x=>fromSynergy(x,(oo||[]).find(o=>o.pitcher===x.pitcher))),bp,gCount(gj)); } };
       addSyn(root); springs.forEach((f,i)=>addSyn(arch[i],f.y+1));
-      folders.forEach((f,i)=>{ const rows=csvRows(csvs[i]); if(!rows.length||(S[f.y]&&S[f.y][f.s])) return; put(f.y,f.s,rows.map(fromCsv)); });
+      folders.forEach((f,i)=>{ const rows=csvRows(csvs[i]); if(!rows.length||(S[f.y]&&S[f.y][f.s])) return; put(f.y,f.s,rows.map(fromCsv),null,gCount(gjs[i])); });
       STD={S,err:!Object.keys(S).length}; STD_T=Date.now(); return STD; })
     .catch(()=>{ STD={S:{},err:1}; return STD; });
   return STD_P;
@@ -10972,7 +10975,8 @@ function careerOf(name){ const S=STD.S, ys=Object.keys(S).map(Number).sort((a,b)
     if(!started&&!splits.some(x=>x.c)) return; started=true; out.push({y,year:yrLbl(y),splits}); });
   if(!out.length){ const y=ys.length?ys[ys.length-1]:(new Date().getMonth()>=6?new Date().getFullYear():new Date().getFullYear()-1); out.push({y,year:yrLbl(y),splits:ST_SPLITS.map(s=>({s,lbl:splitLbl(y,s),c:null,bp:null}))}); }
   return out; }
-function teamOf(y,split){ const blk=STD.S[y]; if(!blk) return null; const list=split==='Year'?ST_SPLITS.filter(s=>blk[s]).flatMap(s=>blk[s].lines):(blk[split]?blk[split].lines:null); return list&&list.length?derive(sumLines(list)):null; }
+function teamOf(y,split){ const blk=STD.S[y]; if(!blk) return null; const parts=split==='Year'?ST_SPLITS.filter(s=>blk[s]).map(s=>blk[s]):(blk[split]?[blk[split]]:[]), list=parts.flatMap(b=>b.lines);
+  if(!list.length) return null; const c=sumLines(list); c.g=parts.every(b=>b.tg)?parts.reduce((a,b)=>a+b.tg,0):null; return derive(c); }   // team G = team games, so FP/G is per team game
 
 const status=(v,g)=>{ if(v==null) return 'na'; const d=g[3]*(v-g[2]); if(d>=-1e-9) return 'g'; if(d>=-g[4]-1e-9) return 'y'; return 'r'; };
 const gatedD=d=>!d||((d.pitches||0)<50&&(d.ipn||0)<5);
