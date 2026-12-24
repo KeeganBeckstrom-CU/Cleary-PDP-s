@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261221232943';
+window.APP_BUILD='20261224152023';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -9600,9 +9600,9 @@ const labPidNow=()=>coachSelf()?labPick:pidOf(S);
 window.labTabOk=()=>coachSelf()||LAB_IDS.includes(pidOf(S));
 function labLoadAll(){
   if(LABX_P) return LABX_P;
-  const files=['staff_pitchers','staff_arsenal','staff_games','adv_dev','adv_projection','adv_cards','staff_compare','adv_runvalue','adv_months','adv_tto','staff_attack','staff_locations'];
+  const files=['staff_pitchers','staff_arsenal','staff_games','adv_dev','adv_projection','adv_cards','staff_compare','adv_runvalue','adv_months','adv_tto','staff_attack','staff_locations','basis','bench'];
   LABX_P=Promise.all(files.map(n=>fetch(LAB_DATA+n+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[])))
-    .then(([p,a,g,d,pr,k,c,rv,mo,tt,at,lo])=>{ (rv||[]).forEach(r=>{ r.mlb_runs_saved=r.runs_saved; r.runs_saved=+(r.runs_saved*NAIA_RV).toFixed(2); r.per100=+(r.per100*NAIA_RV).toFixed(2); }); LABX={p,a,g,d,pr,k,c,rv,mo,tt,at,lo,err:!p.length}; return LABX; });
+    .then(([p,a,g,d,pr,k,c,rv,mo,tt,at,lo,bs,bn])=>{ labAverages(bs&&bs[0]); (rv||[]).forEach(r=>{ r.mlb_runs_saved=r.runs_saved; r.runs_saved=+(r.runs_saved*NAIA_RV).toFixed(2); r.per100=+(r.per100*NAIA_RV).toFixed(2); }); LABX={p,a,g,d,pr,k,c,rv,mo,tt,at,lo,basis:(bs&&bs[0])||null,bench:bn&&bn.pitchers?bn:null,err:!p.length}; return LABX; });
   return LABX_P;
 }
 const f1=v=>v==null||v===''?'–':(+v).toFixed(1), f2=v=>v==null?'–':(+v).toFixed(2), f3=v=>v==null?'–':(+v).toFixed(3).replace(/^0/,'');
@@ -9619,11 +9619,11 @@ function labVeloSpark(games){
 // ---- how much data a stat needs before it means something (stabilization points, Baseball Prospectus; "rough" = rough guide) ----
 // ---- "?" definitions: what each stat is, and how it helps or hurts ----
 const DEFS={
-  k_pct:['K% (strikeout rate)','How often he strikes a hitter out. Higher is better. NAIA average is 17.7%.','Strikeouts ÷ plate appearances (batters faced) × 100. Example: 47 K ÷ 167 = 28.1%.'],
-  bb_pct:['BB% (walk rate)','How often he walks a hitter. Lower is better. NAIA average is 11.8%.','Walks ÷ batters faced × 100 (intentional walks included).'],
-  fp:['BB+HBP% (free passes)','How often he puts a hitter on base for free. Lower is better. NAIA average is about 15.7%.','(Walks + hit batters) ÷ batters faced × 100.'],
-  hbp_pct:['HBP% (hit-by-pitch rate)','How often he hits a batter. Lower is better. NAIA average is 3.9%.','Hit batters ÷ batters faced × 100.'],
-  kbb:['K−BB%','Strikeouts minus walks, one of the best single numbers for how good a pitcher is. Higher is better. NAIA average is 5.9%.','K% minus BB%. Example: 28.1% − 9.6% = 18.5 (rounding can move it a tenth).'],
+  k_pct:['K% (strikeout rate)','How often he strikes a hitter out. Higher is better. NAIA average is {k_pct}.','Strikeouts ÷ plate appearances (batters faced) × 100. Example: 47 K ÷ 167 = 28.1%.'],
+  bb_pct:['BB% (walk rate)','How often he walks a hitter. Lower is better. NAIA average is {bb_pct}.','Walks ÷ batters faced × 100 (intentional walks included).'],
+  fp:['BB+HBP% (free passes)','How often he puts a hitter on base for free. Lower is better. NAIA average is {fp_pct}.','(Walks + hit batters) ÷ batters faced × 100.'],
+  hbp_pct:['HBP% (hit-by-pitch rate)','How often he hits a batter. Lower is better. NAIA average is {hbp_pct}.','Hit batters ÷ batters faced × 100.'],
+  kbb:['K−BB%','Strikeouts minus walks, one of the best single numbers for how good a pitcher is. Higher is better. NAIA average is {k_minus_bb}.','K% minus BB%. Example: 28.1% − 9.6% = 18.5 (rounding can move it a tenth).'],
   whiff:['Whiff%','How often hitters miss when they swing. Higher is better.','Swinging strikes ÷ total swings × 100. Swings = swinging strikes + fouls + balls put in play.'],
   csw:['CSW% (called strikes + whiffs)','How often a pitch wins by itself without being put in play. Higher is better; about 30% is good.','(Called strikes + swinging strikes) ÷ total pitches × 100.'],
   gb:['GB% (ground ball rate)','Share of balls in play hit on the ground. Higher is usually better: grounders rarely go for extra bases.','Ground balls ÷ balls in play × 100. Synergy tags each ball in play as a ground ball, line drive, fly ball or pop-up. Bunts are left out.'],
@@ -9636,15 +9636,15 @@ const DEFS={
   shadow:['Shadow','Pitches on the edges, just in or just out of the zone. The best place to live.','Pitches on the edges of the zone, either just inside or one ball off the plate, ÷ pitches with a charted location × 100.'],
   velo:['Fastball velo','How hard his fastball is in games, in mph.','Average and maximum of every fastball with a recorded speed in Synergy game data (2026 season).'],
   usage:['Use%','How often he throws each pitch.','Pitches of that type ÷ all pitches × 100, from Synergy\'s pitch-type tags.'],
-  fip:['FIP (fielding independent pitching)','An ERA-style number from only what the pitcher controls. Lower is better. NAIA average is 6.65.','(13 × HR + 3 × (BB + HBP) − 2 × K) ÷ innings pitched + 4.76. The 4.76 is the NAIA constant that makes average NAIA FIP equal average NAIA ERA.'],
-  fip_plus:['FIP+','FIP compared to the NAIA average. 100 = average, higher is better.','100 × NAIA FIP (6.65) ÷ his FIP. Example: 100 × 6.65 ÷ 4.36 = 152.'],
-  era:['ERA (earned run average)','Earned runs per 9 innings. Lower is better. NAIA average is 6.65.','Earned runs × 9 ÷ innings pitched, from the official WHAC/Cleary stat line.'],
-  era_plus:['ERA+','ERA compared to the NAIA average. 100 = average, higher is better.','100 × NAIA ERA (6.65) ÷ his ERA. Example: 100 × 6.65 ÷ 5.73 = 116.'],
+  fip:['FIP (fielding independent pitching)','An ERA-style number from only what the pitcher controls. Lower is better. NAIA average is {fip}.','(13 × HR + 3 × (BB + HBP) − 2 × K) ÷ innings pitched + {fip_const}. The {fip_const} is the NAIA constant that makes average NAIA FIP equal average NAIA ERA.'],
+  fip_plus:['FIP+','FIP compared to the NAIA average. 100 = average, higher is better.','100 × NAIA FIP ({fip}) ÷ his FIP. No ballpark adjustment.'],
+  era:['ERA (earned run average)','Earned runs per 9 innings. Lower is better. NAIA average is {era}.','Earned runs × 9 ÷ innings pitched, from the official WHAC/Cleary stat line.'],
+  era_plus:['ERA+','ERA compared to the NAIA average. 100 = average, higher is better.','100 × NAIA ERA ({era}) ÷ his ERA. No ballpark adjustment.'],
   grade:['Run prevention grade','A letter grade for how well he keeps runs off the board using what he controls.','Taken from his FIP+: A+ 160 or more, A 140+, B+ 125+, B 110+, C+ 100+, C 90+, D 75+, F under 75. Marked "early read" under 70 batters faced.'],
   avg:['Opponent AVG','Batting average against him. Lower is better, but mostly luck in small samples.','Hits ÷ at-bats against him (walks, hit batters and sacrifices don\'t count as at-bats).'],
   woba:['wOBA (weighted on-base average)','On-base average where each way of reaching base counts for what it is worth. Lower is better for a pitcher.','Walks, hit batters, singles, doubles, triples and home runs, each multiplied by how many runs it is worth (MLB weights), added up and divided by plate appearances. Read it next to the staff average.'],
   woba_split:['wOBA vs lefties / righties','wOBA against hitters from one side of the plate. Lower is better.','Same wOBA formula, using only the plate appearances against left-handed (or right-handed) hitters.'],
-  babip:['BABIP','Batting average on balls in play. Mostly luck and defense. NAIA average is .342.','(Hits − home runs) ÷ (at-bats − strikeouts − home runs + sacrifice flies).'],
+  babip:['BABIP','Batting average on balls in play. Mostly luck and defense. NAIA average is {babip}.','(Hits − home runs) ÷ (at-bats − strikeouts − home runs + sacrifice flies).'],
   runs_saved:['Runs saved (NAIA-scaled)','How many runs a pitch type saved compared with an average pitch. Plus is good.','Every pitch changes the expected runs in the at-bat. Count changes use MLB count values (for example a 0-0 strike is worth about −0.04 runs); at-bat endings use linear weights (single +0.47, walk +0.31, out −0.26). Added up for each pitch type and flipped so plus = good for the pitcher. Then multiplied by 1.21 to match NAIA scoring: that factor comes from BaseRuns linear weights built on NAIA K%, BB%, HBP%, HR% and BABIP. Per 100 = runs saved ÷ pitches × 100.'],
   ip:['IP / batters / pitches','His volume for 2026: the more there is, the more every number can be trusted.','Innings from the official stat line; batters faced, pitches and balls in play counted from Synergy game data.'],
   sample:['How much data is behind it','Whether a stat is showing skill yet or could still be luck.','Each stat has a point where it becomes reliable (Russell Carleton, Baseball Prospectus, MLB data): K% 70 batters, BB% 170, GB% 70 balls in play, whiff%/CSW% 400 pitches, AVG 630 batters, BABIP 2,000 balls in play. His amount ÷ that point: 100% or more = Trust it, 50 to 99% = Getting there, under 50% = Mostly noise. FIP (170 batters), ERA (640), strike% (400 pitches), first-pitch strike% (170) and wOBA (540) are rough estimates.'],
@@ -9654,11 +9654,25 @@ const DEFS={
   workhorse:['Innings share','How much of the staff\'s work he carried.','His innings ÷ all innings pitched by the 2026 Cleary staff (385.1) × 100.'],
   fade:['Velo fade','How much his fastball drops later in outings.','Fastball mph in each 15-pitch stretch of his outings minus his first 15 pitches (only stretches with 8+ fastballs). The card shows his biggest drop.'],
   ac:['A:C ratio (acute : chronic)','Short-term arm stress compared with what the arm is built up for. 0.8 to 1.3 is the sweet spot; over 1.5 is a spike.','Acute = throws logged in the last 7 days. Chronic = throws in the last 28 days ÷ 4 (a normal week). A:C = acute ÷ chronic. Actual uses his logs and needs 14 logged days in 28. Planned uses the schedule instead: High 85, Moderate 60, Light 35, No throw and Off 0 throws a day.'],
+  opp:['Opponent strength','How good the lineups he faced were. 100 is an average NAIA lineup, higher is tougher.','Each opponent\'s full 2026 season wOBA ÷ the NAIA average ({woba}) × 100, weighted by how many batters he faced from each team. Adjusted wOBA = his wOBA allowed ÷ that index, so facing tough lineups helps him.'],
+  qual:['Who gets ranked','Ranks only include pitchers with {min_ip}+ innings: {n_q} in the NAIA. Averages include all {n} pitchers, no minimum.','{min_ip} innings is the Lab\'s own cutoff, low enough to keep relievers in. An official-style minimum is 1 inning per team game, or {ip_off}.'],
+  bench:['How he stacks up','His official 2026 line next to the NAIA average, the Cleary staff, the WHAC, and every ranked NAIA pitcher.','Official stat lines from the NAIA stats site. The other sections use Synergy pitch charting, which missed a few batters, so a rate can differ by a few tenths.'],
   swing:['Swing%','How often hitters swing.','Swings ÷ total pitches × 100.']
 };
 const dq=k=>DEFS[k]?`<button type="button" class="dq" data-def="${k}" aria-label="What is ${esc(DEFS[k][0])}?">?</button>`:'';
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-def]'); if(!b) return; e.preventDefault(); e.stopPropagation(); const d=DEFS[b.dataset.def]; if(!d) return;
-  showSheet(`<div class="def-sheet"><p class="ws-eye">What does it mean?</p><h3>${esc(d[0])}</h3><p class="def-what">${esc(d[1])}</p><div class="def-good"><b>How it's calculated</b><p>${esc(d[2])}</p></div></div>`,d[0]); },true);
+  showSheet(`<div class="def-sheet"><p class="ws-eye">What does it mean?</p><h3>${esc(d[0])}</h3><p class="def-what">${esc(naFill(d[1]))}</p><div class="def-good"><b>How it's calculated</b><p>${esc(naFill(d[2]))}</p></div>${labReceipt(b.dataset.def)}</div>`,d[0]); },true);
+// where a number comes from: his sample, the source, the NAIA average behind it and who qualifies
+const LAB_SRC={syn:'Synergy, charted from video',off:'Official 2026 stats',naia:'Official 2026 stats (NAIA stats site)',calc:'Worked out by the Lab from Synergy counts'};
+const REC={k_pct:['syn','k','k_pct'],bb_pct:['syn','bb','bb_pct'],fp:['syn','fp','fp_pct'],hbp_pct:['syn','hbp','hbp_pct'],kbb:['syn','kbb','k_minus_bb'],whiff:['syn','whiff'],csw:['syn','csw'],gb:['syn','gb'],strike:['syn','strike'],fps:['syn','fps'],putaway:['syn','putaway'],
+  chase:['syn','whiff'],zcontact:['syn','whiff'],usage:['syn','whiff'],velo:['syn'],avg:['syn','avg','avg'],woba:['syn','woba','woba'],babip:['syn','babip','babip'],fip:['off','fip','fip'],fip_plus:['off','fip','fip'],era:['off','era','era'],era_plus:['off','era','era'],grade:['off','fip','fip'],luck:['off','fip','fip'],opp:['naia'],bench:['naia'],qual:['naia'],ip:['off'],runs_saved:['calc'],tto:['syn'],fade:['syn'],workhorse:['off']};
+function labReceipt(k){ const R=REC[k]; if(!R||!LABX||LABX.err||document.body.dataset.tab!=='lab') return ''; const r=ROSTER_BY_ID[labPidNow()], P=r&&LABX.p.find(x=>String(x.name).toLowerCase()===String(r.n).toLowerCase()); if(!P) return '';
+  const st=STAB[R[1]], amt=st?(st.u==='batters'?(R[0]==='off'?P.bf:P.pa):st.u==='balls in play'?P.bip:st.u==='two-strike pitches'?P.two_strike:P.pitches)||0:0, rows=[];
+  rows.push(['Sample',st?`${amt.toLocaleString('en-US')} ${st.u}${R[0]==='off'?` (${P.ip} IP)`:''}. Needs about ${st.n.toLocaleString('en-US')}: ${rel(R[1],amt).t.toLowerCase()}.`:`${P.ip} IP · ${P.pa} batters · ${P.pitches} pitches`]);
+  rows.push(['Source',LAB_SRC[R[0]]]);
+  if(R[2]) rows.push(['NAIA average',`${naTxt(R[2])}, ${R[2]==='woba'?'every NAIA team':'all '+naTxt('n')+' pitchers, no minimum'}`]);
+  rows.push(['Qualified',`Ranks need ${NAIA.min_ip} IP. ${P.ip_n>=NAIA.min_ip?'He qualifies':'He falls short'} with ${P.ip}.`]);
+  return `<dl class="lab-rec">${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><p class="hint"><a href="${LAB_URL}#v-sources" target="_blank" rel="noopener">Where all of this comes from ›</a></p>`; }
 const CARD_DEF={'Strikeout Artist':'k_pct','Punchout Stuff':'k_pct','Whiff Machine':'whiff','Bat Misser':'whiff','Chase Getter':'chase','Hard to Square Up':'zcontact','Ground Ball Machine':'gb','Strike Thrower':'strike','Strike One':'fps','Finisher':'putaway','Gas':'velo','Painter':'heart','Lefty Killer':'woba_split','Righty Killer':'woba_split','Workhorse':'workhorse','Holds His Velo':'fade','Due for Better Luck':'luck','Money Pitch':'runs_saved','Free Pass Alert':'fp','Second Look Problem':'tto','Fly Ball Risk':'gb'};
 const ROW_DEF={'K%':'k_pct','Whiff%':'whiff','CSW%':'csw','GB%':'gb','Strike%':'strike','1st-pitch strike%':'fps','BB%':'bb_pct','K−BB%':'kbb','FIP':'fip','ERA':'era','Opp AVG':'avg','wOBA':'woba','HBP%':'hbp_pct','BABIP':'babip'};
 const NAIA_RV=1.21;   // NAIA run values ≈ 1.21× MLB (BaseRuns linear weights from NAIA K/BB/HBP/HR/BABIP rates, Dec 2026)
@@ -9677,7 +9691,11 @@ function rel(key,sample){
 }
 const relMeter=r=>`<span class="lx-m ${r.k}" title="${r.sample} of the ~${r.need} ${r.unit} this stat needs${r.rough?' (rough guide)':''}"><i style="width:${r.pct.toFixed(0)}%"></i></span>`;
 const relTag=r=>`<span class="lx-t ${r.k}">${r.t}</span>`;
-const NAIA={k_pct:17.7,bb_pct:11.8,hbp_pct:3.9,k_minus_bb:5.9,babip:.342,era:6.65,fip:6.65};
+// NAIA averages: the Lab's one set (data/basis.json), read live. These starting values are only used if that file can't load.
+const NAIA={k_pct:17.756,bb_pct:11.669,hbp_pct:3.921,fp_pct:15.59,k_minus_bb:6.087,hr_pct:2.076,babip:.345,era:6.596,fip:6.596,whip:1.722,avg:.291,woba:.376,fip_const:4.739,n:3006,n_q:1231,min_ip:20,ip_off:52};
+function labAverages(b){ if(!b) return; ['k_pct','bb_pct','hbp_pct','fp_pct','hr_pct','babip','era','fip','whip','avg','woba','fip_const','min_ip','ip_off'].forEach(k=>{ if(b[k]!=null) NAIA[k]=b[k]; }); if(b.kbb_pct!=null) NAIA.k_minus_bb=b.kbb_pct; if(b.n_naia) NAIA.n=b.n_naia; if(b.n_naia_q) NAIA.n_q=b.n_naia_q; }
+const naTxt=k=>{ const v=NAIA[k]; return v==null?'–':/^(babip|avg|woba)$/.test(k)?v.toFixed(3).replace(/^0/,''):/^(era|fip|whip|fip_const)$/.test(k)?v.toFixed(2):/^(n|n_q|min_ip|ip_off)$/.test(k)?v.toLocaleString('en-US'):v.toFixed(1)+'%'; };
+const naFill=t=>String(t).replace(/\{(\w+)\}/g,(m,k)=>k in NAIA?naTxt(k):m);
 // staff average, weighted by batters (or pitches)
 function staffAvg(key,w){ const P=LABX.p.filter(x=>x[key]!=null&&x[w]); const n=P.reduce((s,x)=>s+x[w],0); return n?P.reduce((s,x)=>s+x[key]*x[w],0)/n:null; }
 function staffAvgC(key){ const L=LABX.c.filter(x=>x[key]!=null&&x.pitches); const n=L.reduce((s,x)=>s+x.pitches,0); return n?L.reduce((s,x)=>s+x[key]*x.pitches,0)/n:null; }
@@ -9692,8 +9710,8 @@ function labBadges(P,X,A,RV){
   const cAvg=(k,w)=>{ const L=LABX.c.filter(x=>x[k]!=null&&x[w]); const n=L.reduce((s,x)=>s+x[w],0); return n?L.reduce((s,x)=>s+x[k]*x[w],0)/n:null; };
   const naia=(v,u)=>`NAIA avg ${v}${u||''}`, staffA=(v,u,d)=>v==null?'':`Cleary staff avg ${(+v).toFixed(d??1)}${u||''}`;
   const fbN=Math.round(pit*(X.fb_use||60)/100), wo=v=>'.'+String(Math.round(v*1000)).padStart(3,'0');
-  add(P.k_pct>=24,{ic:'🔥',t:'Strikeout Artist',v:`${f1(P.k_pct)}% K`,avg:naia(NAIA.k_pct,'%'),why:rk('k_pct',1),r:rel('k',pa)});
-  add(P.k_pct>=20&&P.k_pct<24,{ic:'⚡',t:'Punchout Stuff',v:`${f1(P.k_pct)}% K`,avg:naia(NAIA.k_pct,'%'),why:rk('k_pct',1),r:rel('k',pa)});
+  add(P.k_pct>=24,{ic:'🔥',t:'Strikeout Artist',v:`${f1(P.k_pct)}% K`,avg:naia(NAIA.k_pct.toFixed(1),'%'),why:rk('k_pct',1),r:rel('k',pa)});
+  add(P.k_pct>=20&&P.k_pct<24,{ic:'⚡',t:'Punchout Stuff',v:`${f1(P.k_pct)}% K`,avg:naia(NAIA.k_pct.toFixed(1),'%'),why:rk('k_pct',1),r:rel('k',pa)});
   add(P.whiff_pct>=27,{ic:'🌀',t:'Whiff Machine',v:`${f1(P.whiff_pct)}% whiff`,avg:staffA(staffAvg('whiff_pct','pitches'),'%'),why:`Misses bats on more than 1 in 4 swings. ${rk('whiff_pct',1)}`,r:rel('whiff',pit)});
   add(P.whiff_pct>=23&&P.whiff_pct<27,{ic:'💨',t:'Bat Misser',v:`${f1(P.whiff_pct)}% whiff`,avg:staffA(staffAvg('whiff_pct','pitches'),'%'),why:rk('whiff_pct',1),r:rel('whiff',pit)});
   add(X.o_swing_pct!=null&&X.o_swing_pct>=21,{ic:'🎣',t:'Chase Getter',v:`${f1(X.o_swing_pct)}% chase`,avg:staffA(cAvg('o_swing_pct','pitches'),'%'),why:'Gets hitters to swing at pitches off the plate.',r:rel('whiff',pit)});
@@ -9711,7 +9729,7 @@ function labBadges(P,X,A,RV){
   add(P.era!=null&&P.fip!=null&&P.era-P.fip>=0.75,{ic:'🍀',t:'Due for Better Luck',v:`ERA ${f2(P.era)} · FIP ${f2(P.fip)}`,avg:naia(NAIA.fip.toFixed(2)),why:'Pitched better than his ERA. Expect it to come down if the skills hold.',r:rel('fip',pa)});
   { const best=RV.slice().sort((a,b)=>b.runs_saved-a.runs_saved)[0]; add(best&&best.runs_saved>=2,{ic:'💰',t:'Money Pitch',v:`${best?esc(best.pitch):''} +${best?f1(best.runs_saved):''} runs saved`,avg:'Average pitch = 0 · scaled to NAIA scoring',why:`${best?best.per100>=0?'+':'':''}${best?f2(best.per100):''} per 100 pitches.`,r:rel('pitch',best?best.n:0)}); }
   // things to work on
-  add(P.free_pass_pct>=18,{ic:'🚨',t:'Free Pass Alert',v:`${f1(P.free_pass_pct)}% BB+HBP`,avg:naia((NAIA.bb_pct+NAIA.hbp_pct).toFixed(1),'%'),why:'Walks plus hit batters. Fix this first.',r:rel('fp',pa),neg:1});
+  add(P.free_pass_pct>=18,{ic:'🚨',t:'Free Pass Alert',v:`${f1(P.free_pass_pct)}% BB+HBP`,avg:naia(NAIA.fp_pct.toFixed(1),'%'),why:'Walks plus hit batters. Fix this first.',r:rel('fp',pa),neg:1});
   { const T=(LABX.tt||[]).filter(x=>x.pitcher===P.pitcher), t1=T.find(x=>x.t===1), t2=T.find(x=>x.t===2);
     add(t1&&t2&&t2.pa>=10&&t2.woba-t1.woba>=0.08,{ic:'🔁',t:'Second Look Problem',v:`wOBA ${wo(t1.woba)} → ${wo(t2.woba)}`,avg:`1st time through (${t1.pa} batters) → 2nd time (${t2.pa} batters)`,why:`Hitters were ${Math.round((t2.woba-t1.woba)*1000)} points of wOBA better the second time they saw him.`,r:rel('split',t2.pa),neg:1}); }
   add(P.gb_pct<40&&bip>=40,{ic:'🎈',t:'Fly Ball Risk',v:`${f1(P.gb_pct)}% GB`,avg:staffA(staffAvg('gb_pct','bip'),'%'),why:'Lots of balls in the air.',r:rel('gb',bip),neg:1});
@@ -9744,10 +9762,10 @@ function labHTML(){
     row('K%',P.k_pct,NAIA.k_pct,'hi',rel('k',pa),F1), row('Whiff%',P.whiff_pct,sAvg('whiff_pct','pitches'),'hi',rel('whiff',pit),F1),
     row('CSW%',P.csw_pct,sAvg('csw_pct','pitches'),'hi',rel('csw',pit),F1), row('GB%',P.gb_pct,sAvg('gb_pct','bip'),'hi',rel('gb',bip),F1),
     row('Strike%',P.strike_pct,sAvg('strike_pct','pitches'),'hi',rel('strike',pit),F1), row('1st-pitch strike%',P.fps_pct,sAvg('fps_pct','pa'),'hi',rel('fps',pa),F1),
-    row('BB%',P.bb_pct,NAIA.bb_pct,'lo',rel('bb',pa),F1), row('K−BB%',P.k_minus_bb,NAIA.k_minus_bb,'hi',rel('kbb',pa),F1), row('FIP',P.fip,NAIA.fip,'lo',rel('fip',pa),F2)].join('');
+    row('BB%',P.bb_pct,NAIA.bb_pct,'lo',rel('bb',pa),F1), row('K−BB%',P.k_minus_bb,NAIA.k_minus_bb,'hi',rel('kbb',pa),F1), row('FIP',P.fip,NAIA.fip,'lo',rel('fip',P.bf||pa),F2)].join('');
   const result=[
-    row('ERA',P.era,NAIA.era,'lo',rel('era',pa),F2),
-    row('Opp AVG',P.avg,sAvg('avg','pa'),'lo',rel('avg',pa),F3), row('wOBA',P.woba,sAvg('woba','pa'),'lo',rel('woba',pa),F3),
+    row('ERA',P.era,NAIA.era,'lo',rel('era',P.bf||pa),F2),
+    row('Opp AVG',P.avg,NAIA.avg,'lo',rel('avg',pa),F3), row('wOBA',P.woba,NAIA.woba,'lo',rel('woba',pa),F3),
     row('HBP%',P.hbp_pct,NAIA.hbp_pct,'lo',rel('hbp',pa),F1), row('BABIP',P.babip,NAIA.babip,'lo',rel('babip',bip),F3)].join('');
   // luck check: ERA vs FIP, BABIP vs NAIA
   const gap=P.era!=null&&P.fip!=null?P.era-P.fip:null, bab=P.babip!=null?P.babip-NAIA.babip:null;
@@ -9775,13 +9793,16 @@ function labHTML(){
     <div class="lp-bars">${[['ERA+',P.era_plus,'What actually happened (runs allowed)','era_plus'],['FIP+',P.fip_plus,'What he controlled (K, BB, HBP, HR)','fip_plus']].map(([l,v,t,dk])=>`<div class="lp-row"><span class="lp-l">${l}${dq(dk)}<small>${t}</small></span><div class="lp-track"><i class="lp-avg" style="left:${100/2}%"></i><b style="width:${Math.max(2,Math.min(100,(v||0)/2))}%" class="${(v||0)>=100?'ok':'low'}"></b></div><span class="lp-v">${v??'–'}</span></div>`).join('')}</div>
     <p class="hint">${P.era_plus!=null?`ERA+ ${P.era_plus} means his ERA was ${Math.abs(P.era_plus-100)}% ${P.era_plus>=100?'better':'worse'} than the NAIA average. `:''}ERA needs a lot of innings to settle (it swings with defense and bloopers), so lean on FIP+ with ${pa} batters faced.</p>
   </section>
+  ${labStack(key,X)}
   <section class="panel stack"><div class="lrow"><span class="lbl">Real or lucky? ${dq('luck')}</span><span class="hint">Each stat next to how much data is behind it ${dq('sample')}</span></div>
     <div class="lab-luck"><div class="ll-scale"><span>Lucky</span><div class="ll-track"><i style="left:${(50+lu*25).toFixed(1)}%"></i></div><span>Unlucky</span></div><p>${luck}</p><p class="hint">${babTxt}</p></div>
     <div class="lx-grp"><p class="lx-h">Skills <span>what he controls · settle faster</span></p>${skill}</div>
     <div class="lx-grp"><p class="lx-h">Results <span>runs and hits allowed · defense, bloopers and small samples swing these</span></p>${result}</div>
-    <p class="hint">Avg = NAIA average for K%, BB%, K−BB%, HBP%, BABIP, ERA and FIP; 2026 Cleary staff average for the rest. Data = what he has vs. what the stat needs before it reflects skill more than luck (Baseball Prospectus stabilization research; strike%, first-pitch strike%, wOBA, FIP and ERA are rough guides).</p>
+    <p class="hint">Avg = NAIA average for K%, BB%, K−BB%, HBP%, opponent AVG, wOBA, BABIP, ERA and FIP; 2026 Cleary staff average for the rest. Data = what he has vs. what the stat needs before it reflects skill more than luck (Baseball Prospectus stabilization research; strike%, first-pitch strike%, wOBA, FIP and ERA are rough guides).</p>
+    <p class="lab-src">${pa} batters · ${pit.toLocaleString('en-US')} pitches · Synergy. ERA and FIP: official stats, ${esc(P.ip)} IP</p>
   </section>
   ${A.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Arsenal</span><span class="hint">Faded rows: too few pitches to trust yet</span></div>
+    <p class="lab-src">${pit.toLocaleString('en-US')} pitches · Synergy</p>
     <div class="lab-tbl"><table><thead><tr><th>Pitch</th><th>Thrown</th><th>Use%${dq('usage')}</th><th>Velo${dq('velo')}</th><th>Max</th><th>Strike%${dq('strike')}</th><th>Whiff%${dq('whiff')}</th><th>CSW%${dq('csw')}</th><th>Runs saved${dq('runs_saved')}</th><th>AVG${dq('avg')}</th></tr></thead><tbody>
     ${A.map(x=>{ const t=LAB_PITCH[x.pitch]||'OT', rr=rel('pitch',x.n), rv=RV.find(y=>y.pitch===x.pitch); return `<tr class="rel-${rr.k}"><td><i style="background:${P_COLOR[t]||'#888'}"></i>${esc(x.pitch)}</td><td>${x.n} ${relMeter(rr)}</td><td>${f1(x.usage_pct)}</td><td>${x.velo?f1(x.velo):'–'}</td><td>${x.vmax?f1(x.vmax):'–'}</td><td>${f1(x.strike_pct)}</td><td>${f1(x.whiff_pct)}</td><td>${f1(x.csw_pct)}</td><td class="${rv&&rv.runs_saved>=0?'pos':'negv'}">${rv?(rv.runs_saved>=0?'+':'')+f1(rv.runs_saved):'–'}</td><td>${f3(x.avg)}</td></tr>`; }).join('')}
     </tbody></table></div></section>`:''}
@@ -9793,8 +9814,27 @@ function labHTML(){
   ${(()=>{ const CARDS=(LABX.k||[]).filter(x=>x.pitcher===key&&!/danger/i.test(x.section)).sort((x,y)=>x.order-y.order), secs=[...new Set(CARDS.map(x=>x.section))];
     return secs.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Scouting card</span><span class="hint">Counts in each line show how much data is behind it</span></div>
     ${secs.map((s,i)=>`<details class="lab-sec" ${i<1?'open':''}><summary>${esc(s)}</summary><ul>${CARDS.filter(x=>x.section===s).map(x=>`<li><b>${esc(x.item)}</b><span>${esc(x.text)}</span></li>`).join('')}</ul></details>`).join('')}</section>`:''; })()}
-  <p class="hint" style="text-align:center"><a href="${LAB_URL}" target="_blank" rel="noopener">Open the full Cleary Pitching Lab ›</a></p>`;
+  <p class="hint" style="text-align:center"><a href="${LAB_URL}${key==='Montilla, H.'?'#v-hector':'?pitcher='+encodeURIComponent(key)+'#v-deep'}" target="_blank" rel="noopener">${esc(P.name.split(' ')[0])}'s full deep dive ›</a> · <a href="${LAB_URL}" target="_blank" rel="noopener">Open the Pitching Lab ›</a></p>`;
 }
+// How he stacks up: his official line vs the NAIA, the Cleary staff, the WHAC, and his rank among NAIA pitchers (data/bench.json)
+let labBn='naia';
+function labStack(key,X){
+  const B=LABX.bench, me=B&&B.pitchers.find(p=>p.pitcher===key); if(!me) return '';
+  const T=[['naia','NAIA average'],['team','Cleary staff'],['whac','WHAC'],['rank','NAIA rank']], on=me.qual, dp={pct:10,avg:1000,n2:100}, same={pct:.3,avg:.004,n2:.03};
+  const f=(v,k)=>v==null?'–':k==='pct'?(+v).toFixed(1)+'%':k==='avg'?(+v).toFixed(3).replace(/^0/,''):(+v).toFixed(2), N={team:B.n.team,whac:B.n.whac}, big=n=>(+n).toLocaleString('en-US');
+  const who={naia:`all ${big(B.n.naiaAll)} NAIA pitchers added together`,team:`all ${B.n.team} Cleary pitchers added together`,whac:'every WHAC pitcher added together',rank:`the ${big(B.n.naia)} NAIA pitchers with ${B.min_ip}+ innings`}[labBn];
+  const lines=B.stats.map(st=>{ const r=me.s[st.k];
+    if(labBn==='rank'){ const pc=Math.max(1,Math.round(100*(1-(r.naia_rank-1)/B.n.naia))), c=pc>=67?'up':pc<=33?'dn':'';
+      return `<div class="lb-row"><span class="lb-l">${esc(st.label)}</span><b>${f(r.v,st.fmt)}</b><span class="lb-a">${big(r.naia_rank)}${ord(r.naia_rank).replace(/^\d+/,'')} of ${big(B.n.naia)}</span><span class="lb-d ${c}"><i class="lb-m"><i style="width:${pc}%"></i></i>${pc>=50?'Top '+Math.max(1,100-pc)+'%':'Bottom '+pc+'%'}</span></div>`; }
+    const a=B.avg[labBn][st.k], d=(Math.round(r.v*dp[st.fmt])-Math.round(a*dp[st.fmt]))/dp[st.fmt], sm=Math.abs(d)<same[st.fmt], good=st.hi?d>0:d<0, rk=!on?null:labBn==='team'?r.team_rank:labBn==='whac'?r.whac_rank:null;
+    return `<div class="lb-row"><span class="lb-l">${esc(st.label)}</span><b>${f(r.v,st.fmt)}</b><span class="lb-a">avg ${f(a,st.fmt)}${rk?` · ${ord(rk)} of ${N[labBn]}`:''}</span><span class="lb-d ${sm?'':good?'up':'dn'}">${sm?'About the same':(d>0?'+':'−')+f(Math.abs(d),st.fmt)+(good?' better':' worse')}</span></div>`; }).join('');
+  return `<section class="panel stack"><div class="lrow"><span class="lbl">How he stacks up ${dq('bench')}</span><span class="lx-t ${on?'trust':'noise'}">${on?'✓ Ranked':'Not ranked'} · ${B.min_ip} IP minimum</span></div>
+    <div class="lab-pick" role="group" aria-label="Compare him with">${T.map(([k,l])=>`<button type="button" data-labbn="${k}" aria-pressed="${k===labBn}">${l}</button>`).join('')}</div>
+    ${labBn==='rank'&&!on?`<p class="hint">Ranks start at ${B.min_ip} innings. He threw ${f1(me.ip)}. Use the other tabs to see him next to the averages.</p>`:`<p class="hint">Compared with ${who}.${on?'':` Under ${B.min_ip} innings, so these can swing a lot.`} ${dq('qual')}</p><div class="lb-list">${lines}</div>`}
+    ${X.opp_index?`<div class="lb-opp"><b>${X.opp_index}</b><span>Opponent strength ${dq('opp')}<small>${X.opp_index>=103?'Tougher lineups than the NAIA average':X.opp_index<=97?'Easier lineups than the NAIA average':'About average lineups'} (100). His wOBA allowed goes from ${f(X.woba,'avg')} to ${f(X.woba_adj,'avg')} once you adjust for it.</small></span></div>`:''}
+    <p class="lab-src">Official 2026 lines · ${me.bf} batters · NAIA stats site</p></section>`;
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-labbn]'); if(!b) return; labBn=b.dataset.labbn; const y=scrollY; renderLab(); scrollTo(0,y); });
 window.renderLab=function(){
   const el=document.getElementById('labBody'); if(!el) return;
   el.innerHTML=labHTML();
@@ -10125,6 +10165,13 @@ css.textContent=`
 .ll-scale{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;color:var(--muted)}
 .ll-track{position:relative;flex:1;height:10px;border-radius:99px;background:linear-gradient(90deg,var(--mo),var(--line) 50%,var(--accent))}
 .ll-track i{position:absolute;top:-5px;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--ink);transform:translateX(-50%)}
+.lab-src{margin:0;font-size:12px;color:var(--muted)}
+.lab-rec{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0 4px;font-size:14px} .lab-rec dt{font-weight:700;color:var(--muted)} .lab-rec dd{margin:0}
+.lb-list{display:flex;flex-direction:column} .lb-row{display:grid;grid-template-columns:1.2fr .7fr 1.3fr 1.4fr;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.lb-l{font-weight:600} .lb-row b{font:700 20px/1 var(--display)} .lb-a{font-size:13px;color:var(--muted)} .lb-d{font-size:13.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:8px} .lb-d.up{color:var(--lt-t)} .lb-d.dn{color:var(--hi-t)}
+.lb-m{flex:1;max-width:130px;height:8px;border-radius:99px;background:var(--line);overflow:hidden} .lb-m i{display:block;height:100%;background:currentColor;border-radius:99px}
+.lb-opp{display:flex;gap:14px;align-items:center;border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--accent) 12%,transparent)} .lb-opp b{font:700 34px/1 var(--display)} .lb-opp span{font-weight:700} .lb-opp small{display:block;font-weight:500;font-size:13px;color:var(--muted);margin-top:2px}
+@media (max-width:640px){ .lb-row{grid-template-columns:1fr auto;gap:2px 10px} .lb-row b{text-align:right} .lb-row .lb-d{justify-content:flex-end} .lb-m{min-width:70px} }
 .lp-bars{display:flex;flex-direction:column;gap:10px}
 .lp-row{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center}
 .lp-l{font-weight:700} .lp-l small{display:block;font-weight:500;font-size:11.5px;color:var(--muted)}
