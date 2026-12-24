@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261224152023';
+window.APP_BUILD='20261224171825';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -4232,10 +4232,15 @@ document.addEventListener('change',e=>{ if(e.target&&e.target.id==='grWho'){ grW
 // ===== 2026 season from the Cleary Pitching Lab (Synergy) =====
 // Read live from the Pitching Lab site (same GitHub Pages address), so this card updates whenever the Lab's data does.
 const LAB_DATA='/cleary-pitching-lab/data/', LAB_URL='/cleary-pitching-lab/';
+// The Lab's data is locked. js/vault.js (from the Lab's site) opens it with this app's own sign-in: coaches get everything, a player gets only his own numbers.
+// It answers any fetch() of LAB_DATA, so nothing that reads the Lab had to change.
+window.LabVaultClient=()=>{ try{ return window.CLOUD_MODE&&typeof sb!=='undefined'?sb:null; }catch(e){ return null; } };
+document.head.appendChild(Object.assign(document.createElement('script'),{src:'/cleary-pitching-lab/js/vault.js?v=1',async:false}));
+const labVaultReady=()=>window.LabVault?Promise.resolve():new Promise(ok=>{ let n=0; (function go(){ if(window.LabVault||++n>40) ok(); else setTimeout(go,100); })(); });
 const LAB_PITCH={Fastball:'FB',Sinker:'2S',Cutter:'CT',Slider:'SL',Sweeper:'SW',Curveball:'CB',Changeup:'CH',Splitter:'SP',Other:'OT'};
 let LAB=null, LAB_LOADING=null;
 function labLoad(){ if(LAB||LAB_LOADING) return LAB_LOADING;
-  LAB_LOADING=Promise.all(['staff_pitchers','staff_arsenal'].map(n=>fetch(LAB_DATA+n+'.json',{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })))
+  LAB_LOADING=labVaultReady().then(()=>Promise.all(['staff_pitchers','staff_arsenal'].map(n=>fetch(LAB_DATA+n+'.json',{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }))))
     .then(([p,a])=>{ LAB={p,a}; }).catch(()=>{ LAB={p:[],a:[],err:1}; }); return LAB_LOADING; }
 function labCard(){ return S.name?'<section class="panel" id="labCard" hidden></section>':''; }
 function fillLab(){ const box=document.getElementById('labCard'); if(!box) return;
@@ -4245,7 +4250,7 @@ function fillLab(){ const box=document.getElementById('labCard'); if(!box) retur
     const A=LAB.a.filter(x=>x.pitcher===P.pitcher).sort((x,y)=>y.usage_pct-x.usage_pct);
     const f1=v=>v==null?'–':(+v).toFixed(1), f3=v=>v==null?'–':(+v).toFixed(3).replace(/^0/,'');
     const tile=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
-    el.innerHTML=`<div class="lrow"><span class="lbl">2026 season · Synergy</span><a class="hint" href="${LAB_URL}" target="_blank" rel="noopener">Pitching Lab ›</a></div>
+    el.innerHTML=`<div class="lrow"><span class="lbl">2026 season · Synergy</span>${isCoachUser()?`<a class="hint" href="${LAB_URL}" target="_blank" rel="noopener">Pitching Lab ›</a>`:''}</div>
       <div class="pnums" style="margin-top:8px">${tile('IP',esc(P.ip))}${tile('ERA',f1(P.era))}${tile('FIP',f1(P.fip))}${tile('K/9',f1(P.k9))}${tile('BB/9',f1(P.bb9))}${tile('CSW%',f1(P.csw_pct))}</div>
       ${A.length?`<div style="overflow-x:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums">
         <thead><tr style="color:var(--muted);text-align:right"><th style="text-align:left;padding:4px 6px">Pitch</th><th style="padding:4px 6px">Use%</th><th style="padding:4px 6px">Velo</th><th style="padding:4px 6px">Strike%</th><th style="padding:4px 6px">Whiff%</th><th style="padding:4px 6px">CSW%</th><th style="padding:4px 6px">AVG</th></tr></thead>
@@ -8988,7 +8993,7 @@ if(CLOUD){
     sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     sb.auth.onAuthStateChange((event,session)=>{
       if(event==='PASSWORD_RECOVERY'){ showGate('reset'); }
-      if(event==='SIGNED_OUT'){ ME=null; clearLocal(); applyAccountUI(); showGate('in'); }
+      if(event==='SIGNED_OUT'){ ME=null; if(window.labForget) window.labForget(); clearLocal(); applyAccountUI(); showGate('in'); }
     });
     sb.auth.getSession().then(({data})=>{
       if(gate.dataset.mode==='reset') return;
@@ -9598,10 +9603,11 @@ const LAB_IDS=['montilla','bloink','amico','roberts','noseworthy','murray','arbo
 let labPick=LAB_IDS[0], LABX=null, LABX_P=null;
 const labPidNow=()=>coachSelf()?labPick:pidOf(S);
 window.labTabOk=()=>coachSelf()||LAB_IDS.includes(pidOf(S));
+window.labForget=()=>{ LAB=null; LAB_LOADING=null; LABX=null; LABX_P=null; if(window.LabVault) window.LabVault.forget(); };   // a different person may sign in next
 function labLoadAll(){
   if(LABX_P) return LABX_P;
   const files=['staff_pitchers','staff_arsenal','staff_games','adv_dev','adv_projection','adv_cards','staff_compare','adv_runvalue','adv_months','adv_tto','staff_attack','staff_locations','basis','bench'];
-  LABX_P=Promise.all(files.map(n=>fetch(LAB_DATA+n+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[])))
+  LABX_P=labVaultReady().then(()=>Promise.all(files.map(n=>fetch(LAB_DATA+n+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[]))))
     .then(([p,a,g,d,pr,k,c,rv,mo,tt,at,lo,bs,bn])=>{ labAverages(bs&&bs[0]); (rv||[]).forEach(r=>{ r.mlb_runs_saved=r.runs_saved; r.runs_saved=+(r.runs_saved*NAIA_RV).toFixed(2); r.per100=+(r.per100*NAIA_RV).toFixed(2); }); LABX={p,a,g,d,pr,k,c,rv,mo,tt,at,lo,basis:(bs&&bs[0])||null,bench:bn&&bn.pitchers?bn:null,err:!p.length}; return LABX; });
   return LABX_P;
 }
@@ -9672,7 +9678,7 @@ function labReceipt(k){ const R=REC[k]; if(!R||!LABX||LABX.err||document.body.da
   rows.push(['Source',LAB_SRC[R[0]]]);
   if(R[2]) rows.push(['NAIA average',`${naTxt(R[2])}, ${R[2]==='woba'?'every NAIA team':'all '+naTxt('n')+' pitchers, no minimum'}`]);
   rows.push(['Qualified',`Ranks need ${NAIA.min_ip} IP. ${P.ip_n>=NAIA.min_ip?'He qualifies':'He falls short'} with ${P.ip}.`]);
-  return `<dl class="lab-rec">${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><p class="hint"><a href="${LAB_URL}#v-sources" target="_blank" rel="noopener">Where all of this comes from ›</a></p>`; }
+  return `<dl class="lab-rec">${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${isCoachUser()?`<p class="hint"><a href="${LAB_URL}#v-sources" target="_blank" rel="noopener">Where all of this comes from ›</a></p>`:''}`; }
 const CARD_DEF={'Strikeout Artist':'k_pct','Punchout Stuff':'k_pct','Whiff Machine':'whiff','Bat Misser':'whiff','Chase Getter':'chase','Hard to Square Up':'zcontact','Ground Ball Machine':'gb','Strike Thrower':'strike','Strike One':'fps','Finisher':'putaway','Gas':'velo','Painter':'heart','Lefty Killer':'woba_split','Righty Killer':'woba_split','Workhorse':'workhorse','Holds His Velo':'fade','Due for Better Luck':'luck','Money Pitch':'runs_saved','Free Pass Alert':'fp','Second Look Problem':'tto','Fly Ball Risk':'gb'};
 const ROW_DEF={'K%':'k_pct','Whiff%':'whiff','CSW%':'csw','GB%':'gb','Strike%':'strike','1st-pitch strike%':'fps','BB%':'bb_pct','K−BB%':'kbb','FIP':'fip','ERA':'era','Opp AVG':'avg','wOBA':'woba','HBP%':'hbp_pct','BABIP':'babip'};
 const NAIA_RV=1.21;   // NAIA run values ≈ 1.21× MLB (BaseRuns linear weights from NAIA K/BB/HBP/HR/BABIP rates, Dec 2026)
@@ -9739,7 +9745,7 @@ function labHTML(){
   const pid=labPidNow(), r=ROSTER_BY_ID[pid];
   const picker=coachSelf()?`<div class="lab-pick" role="group" aria-label="Pick a returner">${LAB_IDS.map(id=>`<button type="button" data-labpick="${id}" aria-pressed="${id===pid}">${esc((ROSTER_BY_ID[id]||{n:id}).n)}</button>`).join('')}</div>`:'';
   if(!LABX) return `${picker}<section class="panel"><p class="hint">Loading the Pitching Lab…</p></section>`;
-  if(LABX.err) return `${picker}<section class="panel"><h2 class="h2" style="font-size:20px">Couldn't reach the Pitching Lab</h2><p class="hint">Check your connection and open this tab again. <a href="${LAB_URL}" target="_blank" rel="noopener">Open the Pitching Lab ›</a></p></section>`;
+  if(LABX.err) return `${picker}<section class="panel"><h2 class="h2" style="font-size:20px">Couldn't reach the Pitching Lab</h2><p class="hint">Check your connection and open this tab again.${isCoachUser()?` <a href="${LAB_URL}" target="_blank" rel="noopener">Open the Pitching Lab ›</a>`:''}</p></section>`;
   const nm=String(r?r.n:'').toLowerCase(), P=LABX.p.find(x=>String(x.name).toLowerCase()===nm);
   if(!P) return `${picker}<section class="panel"><p class="hint">No 2026 game data in the Lab for ${esc(r?r.n:'this pitcher')}.</p></section>`;
   const key=P.pitcher, X=LABX.c.find(x=>x.pitcher===key)||{}, A=LABX.a.filter(x=>x.pitcher===key).sort((x,y)=>y.usage_pct-x.usage_pct);
@@ -9814,7 +9820,7 @@ function labHTML(){
   ${(()=>{ const CARDS=(LABX.k||[]).filter(x=>x.pitcher===key&&!/danger/i.test(x.section)).sort((x,y)=>x.order-y.order), secs=[...new Set(CARDS.map(x=>x.section))];
     return secs.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Scouting card</span><span class="hint">Counts in each line show how much data is behind it</span></div>
     ${secs.map((s,i)=>`<details class="lab-sec" ${i<1?'open':''}><summary>${esc(s)}</summary><ul>${CARDS.filter(x=>x.section===s).map(x=>`<li><b>${esc(x.item)}</b><span>${esc(x.text)}</span></li>`).join('')}</ul></details>`).join('')}</section>`:''; })()}
-  <p class="hint" style="text-align:center"><a href="${LAB_URL}${key==='Montilla, H.'?'#v-hector':'?pitcher='+encodeURIComponent(key)+'#v-deep'}" target="_blank" rel="noopener">${esc(P.name.split(' ')[0])}'s full deep dive ›</a> · <a href="${LAB_URL}" target="_blank" rel="noopener">Open the Pitching Lab ›</a></p>`;
+  ${isCoachUser()?`<p class="hint" style="text-align:center"><a href="${LAB_URL}${key==='Montilla, H.'?'#v-hector':'?pitcher='+encodeURIComponent(key)+'#v-deep'}" target="_blank" rel="noopener">${esc(P.name.split(' ')[0])}'s full deep dive ›</a> · <a href="${LAB_URL}" target="_blank" rel="noopener">Open the Pitching Lab ›</a></p>`:''}`;
 }
 // How he stacks up: his official line vs the NAIA, the Cleary staff, the WHAC, and his rank among NAIA pitchers (data/bench.json)
 let labBn='naia';
