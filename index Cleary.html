@@ -1134,6 +1134,8 @@ header{background:linear-gradient(105deg,#002B5C 0%,#00244E 52%,#3E1238 80%,#8A0
 .ngc span{font:600 10.5px var(--display);letter-spacing:.12em;text-transform:uppercase}
 .ngc.on{background:var(--hi-bg);color:var(--hi-t)}
 .grow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.scbtn{flex:none;min-height:36px;padding:0 13px;border:1px solid var(--teal);border-radius:9px;background:none;color:var(--accent);font-weight:700;font-size:13.5px;cursor:pointer}
+.scbtn.wide{width:100%;min-height:44px;font-size:15px}
 .grow.next{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
 .grow.past{opacity:.5}
 .gt{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -3687,8 +3689,22 @@ function nextGameCard(){
   const n=Math.round((parse(g.d)-todayD)/864e5), on=n<=0;
   return `<section class="panel stack nextgame" style="gap:10px"><div class="lrow"><span class="lbl">Next game day</span><a class="linkbtn" href="#schedule" style="padding:0">Full schedule →</a></div>
     <div class="ng">${teamLogo(g,true)}<div class="ngt"><b>${esc(gameVs(g))}</b><span>${sDays(g)} · ${sRange(g)}${g.t?' · '+g.t:''}</span><small>${g.at==='home'?'Home':g.at==='away'?'Away':'Postseason'}${g.e&&g.e!==g.d&&g.at!=='tourn'?' series':''}</small></div>
-    <div class="ngc ${on?'on':''}"><b>${on?'Now':n}</b><span>${on?'game day':n===1?'day':'days'}</span></div></div></section>`;
+    <div class="ngc ${on?'on':''}"><b>${on?'Now':n}</b><span>${on?'game day':n===1?'day':'days'}</span></div></div>${canScout(g)?`<button type="button" class="scbtn wide" data-scout="${esc(g.opp)}">Scouting report: ${esc(g.opp)}</button>`:''}</section>`;
 }
+// ===== Opponent scouting (Dec 25, 2026): spray charts and how they use pitchers =====
+// Data and drawing live with the Pitching Lab (data/scout_pdp.json, js/scoutcard.js, css/scout.css) and open with this app's sign-in.
+const SCOUT_NONE=['Great Lakes Christian','Rochester Christian','Wayne State'];
+let scoutOpp=null, SCOUT=null, SCOUT_P=null;
+const canScout=g=>g.at!=='tourn'&&!g.jv&&!SCOUT_NONE.includes(g.opp);
+function scoutLoad(){ if(SCOUT_P) return SCOUT_P; const v=String(Math.floor(Date.now()/6e5));
+  if(!document.getElementById('scoutCss')) document.head.appendChild(Object.assign(document.createElement('link'),{id:'scoutCss',rel:'stylesheet',href:LAB_URL+'css/scout.css?v='+v}));
+  const js=window.ScoutCard?Promise.resolve():new Promise((ok,no)=>document.head.appendChild(Object.assign(document.createElement('script'),{src:LAB_URL+'js/scoutcard.js?v='+v,onload:ok,onerror:no})));
+  SCOUT_P=Promise.all([js,labVaultReady().then(()=>fetch(LAB_DATA+'scout_pdp.json',{cache:'no-cache'})).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })]).then(([,d])=>{ SCOUT=d; return d; });
+  SCOUT_P.catch(()=>{ SCOUT_P=null; }); return SCOUT_P; }
+function renderScout(){ const el=document.getElementById('schedBody'), g=SCHED.find(x=>x.opp===scoutOpp); if(!el||!g) return;
+  el.innerHTML=`<div class="hsec"><button type="button" class="linkbtn" data-scout="">← Schedule</button><div class="ng">${teamLogo(g,true)}<div class="ngt"><h2 class="h2">${esc(g.opp)}</h2><span>${sDays(g)} · ${sRange(g)} · ${g.at==='home'?'Home':'Away'}</span></div></div></div><div id="scoutBox"><p class="hint">Loading the scouting report…</p></div>`;
+  scoutLoad().then(d=>{ const b=document.getElementById('scoutBox'); if(b&&scoutOpp===g.opp) b.innerHTML=ScoutCard.report(d,g.opp); }).catch(()=>{ const b=document.getElementById('scoutBox'); if(b) b.innerHTML='<p class="hint">The scouting report did not load. Check your connection, then go back and open it again.</p>'; }); }
+document.addEventListener('click',e=>{ if(scoutOpp&&e.target.closest('a[href="#schedule"]')){ scoutOpp=null; renderSchedule(); return; } const b=e.target.closest('[data-scout]'); if(!b) return; e.preventDefault(); scoutOpp=b.dataset.scout||null; if(location.hash!=='#schedule') location.hash='#schedule'; renderSchedule(); window.scrollTo(0,0); });
 function renderSchedule(){
   const el=document.getElementById('schedBody'); if(!el) return;
   const nx=nextGame(), byM={}; SCHED.forEach(g=>{ (byM[g.d.slice(0,7)]=byM[g.d.slice(0,7)]||[]).push(g); });
@@ -7451,7 +7467,7 @@ renderSchedule=function(){
   const tot0=0, tot=reg.reduce((n,g)=>n+(gamesIn(g)||0),0), home=reg.filter(g=>g.at==='home').reduce((n,g)=>n+gamesIn(g),0), away=tot-home;
   const whac=reg.filter(g=>WHAC_TEAMS.has(g.opp)).reduce((n,g)=>n+gamesIn(g),0);
   const row=g=>{ const c=TEAM_HEX[g.opp]||['#334','#112',g.opp.slice(0,3).toUpperCase()], n=gamesIn(g), w=WHAC_TEAMS.has(g.opp);
-    return `<div class="tvr ${g===nx?'next':''} ${(g.e||g.d)<TODAY?'past':''} ${g.at}">
+    return `<div class="tvr ${g===nx?'next':''} ${(g.e||g.d)<TODAY?'past':''} ${g.at}"${canScout(g)?` data-scout="${esc(g.opp)}" role="button" tabindex="0" aria-label="${esc(gameVs(g))}, scouting report"`:''}>
       <div class="tv-d"><b>${sRange(g).replace('–','-')}</b><span>${g.t?g.t.replace(':00 ',' ').toLowerCase():sDays(g)}</span></div>
       <div class="tv-m" style="--c1:${c[0]};--c2:${c[1]}">
         <span class="tv-cu"><img src="cu-logo.svg" alt="Cleary"></span>
@@ -7466,6 +7482,7 @@ renderSchedule=function(){
       ${typeof coachSide==='function'&&coachSide()?'<button type="button" class="tvb-add" data-addgame aria-label="Add a game"><i>+</i><span>Add game</span></button>':''}
       <div class="tvb-count"><div><b>${tot}</b><span>games</span></div><div><b>${home}</b><span>home</span></div><div><b>${away}</b><span>away</span></div><div class="w"><b>${whac}</b><span>WHAC</span></div></div></div>
     ${cdBlock()}
+    <p class="tv-hint">Tap a game for the scouting report.</p>
     <div class="tvb-grid"><div>${SCHED.slice(0,half).map(row).join('')}</div><div>${SCHED.slice(half).map(row).join('')}</div></div>
     <div class="tvb-foot"><span class="tvb-live">● LIVE ON CLEARY TV</span><span>Then the WHAC Tournament, May ${parse('2027-05-05').getDate()}–9</span><span>(All times ET)</span></div>
   </section>
@@ -7548,7 +7565,9 @@ const _rsJV=renderSchedule; renderSchedule=function(){ _rsJV.apply(this,argument
     <div class="tvb-grid"><div>${JV_SCHED.map(row).join('')}</div></div><div class="tvb-foot"><span>JV games · from the team calendar</span><span>(All times ET)</span></div></section>`;
   const v=el.querySelector('.tvb'); if(v) v.insertAdjacentHTML('afterend',html); else el.insertAdjacentHTML('beforeend',html);
 };
-(function(){ const st=document.createElement('style'); st.textContent='.tvb-jv{margin-top:18px} .tvb-jv .tvb-grid{grid-template-columns:1fr!important}'; document.head.appendChild(st); })();
+const _rsSc=renderSchedule; renderSchedule=function(){ if(scoutOpp) return renderScout(); _rsSc.apply(this,arguments); };
+document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tvr[data-scout]')){ e.preventDefault(); e.target.click(); } });
+(function(){ const st=document.createElement('style'); st.textContent='.tvr[data-scout]{cursor:pointer} .tvr[data-scout]:hover,.tvr[data-scout]:focus-visible{outline:2px solid #2ee6ff;outline-offset:-2px} .tv-hint{margin:0 14px 10px;color:#0B0E14;font-weight:600;font-size:15px} @media (max-width:640px){.tv-hint{margin:0 8px 8px}} #tab-schedule .linkbtn[data-scout]{display:block;min-height:44px;text-align:left} .tvb-jv{margin-top:18px} .tvb-jv .tvb-grid{grid-template-columns:1fr!important}'; document.head.appendChild(st); })();
 
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-addgame]')){ addGameSheet(); return; }
@@ -9583,7 +9602,7 @@ const LAB_IDS=['montilla','bloink','amico','roberts','noseworthy','murray','arbo
 let labPick=LAB_IDS[0], LABX=null, LABX_P=null;
 const labPidNow=()=>coachSelf()?labPick:pidOf(S);
 window.labTabOk=()=>coachSelf()||LAB_IDS.includes(pidOf(S));
-window.labForget=()=>{ LAB=null; LAB_LOADING=null; LABX=null; LABX_P=null; if(window.LabVault) window.LabVault.forget(); };   // a different person may sign in next
+window.labForget=()=>{ SCOUT=null; SCOUT_P=null; scoutOpp=null; LAB=null; LAB_LOADING=null; LABX=null; LABX_P=null; if(window.LabVault) window.LabVault.forget(); };   // a different person may sign in next
 function labLoadAll(){
   if(LABX_P) return LABX_P;
   const files=['staff_pitchers','staff_arsenal','staff_games','adv_dev','adv_projection','adv_cards','staff_compare','adv_runvalue','adv_months','adv_tto','staff_attack','staff_locations','basis','bench'];
@@ -9631,7 +9650,7 @@ const DEFS={
   woba:['wOBA (weighted on-base average)','On-base average where each way of reaching base counts for what it is worth. Lower is better for a pitcher.','Walks, hit batters, singles, doubles, triples and home runs, each multiplied by how many runs it is worth (MLB weights), added up and divided by plate appearances. Read it next to the staff average.'],
   woba_split:['wOBA vs lefties / righties','wOBA against hitters from one side of the plate. Lower is better.','Same wOBA formula, using only the plate appearances against left-handed (or right-handed) hitters.'],
   babip:['BABIP','Batting average on balls in play. Mostly luck and defense. NAIA average is {babip}.','(Hits − home runs) ÷ (at-bats − strikeouts − home runs + sacrifice flies).'],
-  runs_saved:['Runs saved (NAIA-scaled)','How many runs a pitch type saved compared with an average pitch. Plus is good.','Every pitch changes the expected runs in the at-bat. Count changes use MLB count values (for example a 0-0 strike is worth about −0.04 runs); at-bat endings use linear weights (single +0.47, walk +0.31, out −0.26). Added up for each pitch type and flipped so plus = good for the pitcher. Then multiplied by 1.21 to match NAIA scoring: that factor comes from BaseRuns linear weights built on NAIA K%, BB%, HBP%, HR% and BABIP. Per 100 = runs saved ÷ pitches × 100.'],
+  runs_saved:['Runs saved (NAIA-scaled)','How many runs a pitch type saved compared with an average pitch. Plus is good.','Every pitch changes the expected runs in the at-bat. Count changes use MLB count values (for example a 0-0 strike is worth about −0.04 runs); at-bat endings use linear weights (single +0.47, walk +0.31, out −0.32). Added up for each pitch type and flipped so plus = good for the pitcher. Then multiplied by 1.21 to match NAIA scoring: that factor comes from BaseRuns linear weights built on NAIA K%, BB%, HBP%, HR% and BABIP. Per 100 = runs saved ÷ pitches × 100.'],
   ip:['IP / batters / pitches','His volume for 2026: the more there is, the more every number can be trusted.','Innings from the official stat line; batters faced, pitches and balls in play counted from Synergy game data.'],
   sample:['How much data is behind it','Whether a stat is showing skill yet or could still be luck.','Each stat has a point where it becomes reliable (Russell Carleton, Baseball Prospectus, MLB data): K% 70 batters, BB% 170, GB% 70 balls in play, whiff%/CSW% 400 pitches, AVG 630 batters, BABIP 2,000 balls in play. His amount ÷ that point: 100% or more = Trust it, 50 to 99% = Getting there, under 50% = Mostly noise. FIP (170 batters), ERA (640), strike% (400 pitches), first-pitch strike% (170) and wOBA (540) are rough estimates.'],
   tier:['Proven / Trending / Early read','How much data backs up a card.','Same rule as the data meter: Proven = past the reliability point for that stat, Trending = at least halfway there, Early read = less than halfway.'],
