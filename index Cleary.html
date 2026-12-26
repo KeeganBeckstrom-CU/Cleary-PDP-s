@@ -9408,7 +9408,7 @@ body[data-tab="clubhouse"]:not(.on-club) .to-club{display:none!important}
   const CLIP={k:'clipboard',n:"Coach's Clipboard",d:'Hardboard and metal clip on the wood desk. The original.'};
   const looksFor=s=>s==='clubhouse'?[SHOW,...LOOKS]:s==='coach-view'?[CLIP,...LOOKS.filter(x=>x.k!=='notebook')]:LOOKS;
   SW.show='The Show'; SW.clipboard='📋';
-  const DEF={clubhouse:'show',home:'standard','daily-work':'standard','personal-plan':'notebook',leaders:'standard','coach-view':'clipboard'};
+  const DEF={clubhouse:'show',home:'standard','daily-work':'standard','personal-plan':'standard',leaders:'standard','coach-view':'standard'};
   const TITLE={'coach-view':"CLEARY PITCHING · COACH'S VIEW",clubhouse:'CLEARY PITCHING · HOME',home:'CLEARY PITCHING · MY WEEK','daily-work':"CLEARY PITCHING · TODAY'S WORK",'personal-plan':'CLEARY PITCHING · DAILY LOG',leaders:'CLEARY PITCHING · LEADERBOARDS'};
   const KEY='lkLooks1';
   let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ L={}; }
@@ -11219,5 +11219,6 @@ const css=document.createElement('style'); css.textContent=`
 if(document.body.dataset.tab==='stats') window.renderStats();
 })();
 </script>
+<!-- modern look --><link rel="stylesheet" href="modern/base.css"><link rel="stylesheet" href="modern/polish.css"><link rel="stylesheet" href="modern/pitching.css"><script>window.MX={team:'cu',logo:'modern/cougars.webp',name:'Cleary Pitching',mark:'cu-logo-hd.png'}</script><script src="modern/pitching.js"></script><!-- /modern look -->
 </body>
 </html>
