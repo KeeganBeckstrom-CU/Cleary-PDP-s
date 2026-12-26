@@ -1,0 +1,119 @@
+
+/* =====================================================================
+   POLISH LAYER (Dec 2026): spacing, type, touch sizes and motion.
+   Looks only. Nothing here changes what a button does. Colors come from
+   the app's own variables, so Cleary and WLN share this block as is.
+   ===================================================================== */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1)}
+::selection{background:var(--red);color:#fff}
+.kpi .v,.st-r,.num,td{font-variant-numeric:tabular-nums}
+.h2,.toolbar h2,.sheet h3{text-wrap:balance}
+
+/* --- top of the page: one tidy row, every tab reachable --- */
+@media (min-width:701px){
+  .subwrap{align-items:flex-end;text-align:right}
+  header p.sub{max-width:none}
+  .acct-out{min-height:40px;padding:8px 16px}
+  .tabs a{padding:12px 14px 13px;font-size:16px;letter-spacing:.05em}
+  .tabs{scrollbar-width:none}
+}
+@media (min-width:701px) and (max-width:1240px){
+  .tabs{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:36px}
+}
+#tab-home>.content,#tab-lab>.content,#tab-stats>.content,#tab-pens>.content,#tab-recap>.content{margin-inline:auto}
+
+/* --- the two floating buttons: small circles in the margin, name slides out on hover or focus --- */
+@media (min-width:761px){
+  .to-club,.lk-btn{gap:0;padding:0;height:48px;min-width:48px;justify-content:center;border-radius:24px}
+  .to-club{left:14px} .lk-btn{right:14px}
+  .to-club img{width:46px;height:30px;background:none}
+  .to-club span,.lk-btn span{display:block;max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .22s var(--ease-out),opacity .16s ease,padding .22s var(--ease-out)}
+  :is(.to-club,.lk-btn):focus-visible span{max-width:130px;opacity:1;padding:0 16px 0 6px}
+  .lk-btn:focus-visible span{padding:0 0 0 8px} .lk-btn:focus-visible{padding:0 16px}
+}
+@media (min-width:761px) and (hover:hover){
+  .to-club:hover span{max-width:130px;opacity:1;padding:0 16px 0 6px}
+  .lk-btn:hover span{max-width:90px;opacity:1;padding:0 0 0 8px} .lk-btn:hover{padding:0 16px}
+}
+@media (max-width:760px){
+  .to-club{width:48px!important;height:48px!important}
+  .to-club img{width:34px!important;height:24px!important}
+  body:not(.on-club) .lk-btn{right:68px;bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+
+/* --- smallest words come up to a readable size --- */
+.tv-g span,.tv-d span,.lvc-r span,.ann-txt small,.pc-t small,.pc-a small,.kpi .k,.lb-dial em,.sd .pl,.hday small,.hday b,.wchips small,.lx-t,.lh-g span,.sc-name small,.ct-badge,.lvc-tag{font-size:12px!important}
+.tv-g em{font-size:10.5px!important;line-height:1.15} .tv-g:has(em) b{margin-top:9px} .tv-g:has(em) span{line-height:1.1}
+.kpi .s{font-size:12.5px!important}
+.wd-d i,.ld-date .todaytag,.ann-it.new .ann-top b::after{font-size:11px!important}
+.wd-d i{background:var(--accent);color:#04202A}
+.mc .s,.badge{font-size:12px}
+.field>label,.lbl,.eyebrow3{letter-spacing:.09em}
+.hint,.whyw{line-height:1.5;text-wrap:pretty}
+
+/* --- no white: schedule nameplate, leaderboard bar, report board, clipboard paper, pinned notes --- */
+.tvb-plate{background:linear-gradient(135deg,color-mix(in srgb,var(--maroon) 88%,#fff 12%),var(--maroon));color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 6px 14px rgba(0,0,0,.35)}
+.tvb-plate small{color:#FF9DB2} .tvb-plate span{border-top-color:rgba(255,255,255,.55);color:#E3E9F4}
+.tvb-plate img{filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
+.lb-bar{background:linear-gradient(90deg,color-mix(in srgb,var(--maroon) 84%,#fff 16%),var(--maroon));color:#fff} .lb-bar span{color:#D5DDEB}
+@media screen{
+#tab-report .content{--surface:rgba(10,22,42,.72);--bg:rgba(4,10,22,.55);--ink:#EEF3FA;--muted:#B4C0D4;--line:rgba(200,215,240,.2);color:var(--ink);color-scheme:dark;
+  background:radial-gradient(90% 60% at 30% 0%,rgba(255,255,255,.07),transparent 65%),linear-gradient(165deg,#14233F,#0A1426)}
+#tab-report .h2,#tab-report h2,#tab-report h3{color:#F4F7FC!important}
+#tab-report .content{border-image:linear-gradient(180deg,#8A93A3,#4A5261 40%,#6B7484 60%,#39404D) 1}
+}
+#tab-coach-view.lk-clipboard .content{--surface:#E9D6A9;--bg:#D9C48F;--muted:#454B57;--line:rgba(20,33,61,.24);
+  --hi-t:#9C1F18;--hi-bg:#EDC3AC;--mo-t:#644800;--mo-bg:#EBD07C;--lt-t:#17553A;--lt-bg:#C9D6A0;--nt-t:#2F4A74;--nt-bg:#C9CDC0;--of-t:#4A4B50;--of-bg:#DCC998}
+#tab-coach-view.lk-clipboard .content::after{background:linear-gradient(180deg,rgba(0,0,0,.14),transparent 26px),repeating-linear-gradient(0deg,rgba(60,35,12,.02) 0 1px,transparent 1px 3px),#DEC792;
+  box-shadow:0 1px 2px rgba(0,0,0,.35),4px 5px 0 -1px #CDB57E,4px 5px 3px -1px rgba(0,0,0,.35),8px 9px 0 -2px #BFA66E,8px 9px 3px -2px rgba(0,0,0,.3)}
+#tab-coach-view.lk-clipboard .panel{background:none}
+#tab-coach-view.lk-clipboard .kpi,#tab-coach-view.lk-clipboard .board .col{background:#EAD8AD;border-color:rgba(20,33,61,.22)}
+#tab-coach-view.lk-clipboard .pc-card{background:#F0E1BC}
+#tab-coach-view.lk-clipboard :is(.cvnav,.flagwhy,.pill,.nav button,.seg,.seg3){background:#D3BD86}
+#tab-coach-view.lk-clipboard .cvnav button:not([aria-pressed="true"]){color:#2E3645}
+#tab-coach-view.lk-clipboard .tdtile.nl .v{color:#5636A8}
+.pin.c1{background-color:#F4E9C4}.pin.memo{background-color:#F0E1BC}.pin.c3{background:#F2C4CC}.pin.c4{background:#CFE3BE}.pin.c2{background:#C3DBEF}
+.gf-card{background:linear-gradient(180deg,#F1E2BC,#DCC592)}
+.sc-shapes{background:#C5CEDC}
+
+/* --- phone: thumbs get real targets, the coach menu uses the whole width --- */
+@media (max-width:700px){
+  .acct-out{min-height:40px!important;padding:8px 13px!important}
+  .coachbar .seg button,.coachbar .seg3 button,.gate-card .seg button,.seg3 button{min-height:42px}
+  .btn.sm,.btn.ghost,.row>.btn,.lb-chips button,.lb-nav,.ckey button,.sc-tabs button,.sc-seasons button,.sc-edit,.sc-up,.sc-qplus,.sd-more,.lab-pick button,.whatbtn,#gForgot,.sc-btn.addplus{min-height:42px}
+  .lb-nav,.nav button{min-width:42px;height:42px}
+  .seg3 button{min-width:42px}
+  .qchips{gap:8px} .qchips button{min-height:42px;min-width:46px}
+  .flagwhy>summary{padding-block:12px}
+  .armrow{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px} .armrow button{height:50px;font-size:20px}
+  #tab-coach-view .toolbar>div{width:100%} #tab-coach-view .toolbar>.row{flex:1 1 100%}
+  #cvNav{max-width:none}
+  .club-seg button{min-height:42px}
+  .hs{min-height:44px}
+  .dq{position:relative} .dq::before{content:"";position:absolute;inset:-12px}
+  .kpis .kpi .k{letter-spacing:.03em!important}
+}
+
+/* --- motion: quick press, no lag, nothing bouncy on things you tap all day --- */
+.btn,.acct-out,.seg button,.seg3 button,.nav button,.iseg button,.eseg button,.stepper button,.qchips button,.armrow button,.lb-chips button,.sc-tabs button,.gendays button,.hday,.wd,.sd,.mc,.pkrow,.lk-opt,.tick,.linkbtn,.sheet-x,.to-club,.lk-btn,.club-seg button{
+  transition:transform .14s var(--ease-out),background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,opacity .2s ease}
+:is(.btn,.acct-out,.nav button,.iseg button,.eseg button,.stepper button,.qchips button,.lb-chips button,.sc-tabs button,.gendays button,.pkrow,.lk-opt,.tick,.sheet-x,.to-club,.lk-btn):active:not(:disabled){transform:scale(.97)}
+:is(.hday,.wd,.sd,.mc,.pc-card,button.kpi):active{transform:scale(.985)}
+.sheet-p{transition:transform .32s var(--ease-drawer)} .sheet-bd,.cdrawer .bd{transition:opacity .2s ease}
+.cdrawer .pane{transition:transform .32s var(--ease-drawer)}
+.menu{transform-origin:top;transition:opacity .15s var(--ease-out),transform .15s var(--ease-out)}
+@starting-style{.menu:not([hidden]){opacity:0;transform:scale(.97) translateY(-4px)}}
+.toast{transition:opacity .2s ease,transform .24s var(--ease-out);transform:translate(-50%,8px)} .toast.on{transform:translate(-50%,0)}
+.chev{transition:transform .18s var(--ease-out)}
+@media (hover:none){.card:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .btn:active,.to-club:active,.lk-btn:active{transform:none!important}
+  .sheet-p,.cdrawer .pane,.menu,.toast{transition:opacity .15s ease!important}
+}
+.pc-s small,.tvb-count span,.gendays button small,.genprev small,.fsg b small,.wd-l small,.days7 span small,.ltop th,.ac-nums small,.pl-hero small,.pl-cnt>span,.upnext small,.lg-stat small,.tv-w span{font-size:12px!important;letter-spacing:.05em}
+.sd-chip i{font-size:11.5px} .lx-a i{font-size:12px}
+.hero-date,.hero-ev{opacity:1}
+@media (min-width:701px) and (max-width:1000px){header .wrap{flex-wrap:nowrap} header p.sub{max-width:26ch}}
+@media (max-width:700px){.tick{width:44px;height:44px} .nmsg{min-width:44px;min-height:44px} .kitd>summary{padding-block:10px}}
+.tvb-foot .tvb-live{color:#6E0420}
+.lk-notebook>.content{--muted:#3A4454}
