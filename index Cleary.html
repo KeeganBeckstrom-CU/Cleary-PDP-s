@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261228133827';
+window.APP_BUILD='20261228102514';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -9679,7 +9679,7 @@ const LAB_IDS=['montilla','bloink','amico','roberts','noseworthy','murray','arbo
 let labPick=LAB_IDS[0], LABX=null, LABX_P=null;
 const labPidNow=()=>coachSelf()?labPick:pidOf(S);
 window.labTabOk=()=>coachSelf()||LAB_IDS.includes(pidOf(S));
-window.labForget=()=>{ SCOUT=null; SCOUT_P=null; scoutOpp=null; LAB=null; LAB_LOADING=null; LABX=null; LABX_P=null; if(window.LabVault) window.LabVault.forget(); };   // a different person may sign in next
+window.labForget=()=>{ if(window.statsForget) window.statsForget(); SCOUT=null; SCOUT_P=null; scoutOpp=null; LAB=null; LAB_LOADING=null; LABX=null; LABX_P=null; if(window.LabVault) window.LabVault.forget(); };   // a different person may sign in next
 function labLoadAll(){
   if(LABX_P) return LABX_P;
   const files=['staff_pitchers','staff_arsenal','staff_games','adv_dev','adv_projection','adv_cards','staff_compare','adv_runvalue','adv_months','adv_tto','staff_attack','staff_locations','basis','bench'];
@@ -11024,8 +11024,10 @@ if(document.body.dataset.tab==='pens') window.renderPens();
 //  · Charted seasons as data/<season><yy>/staff.csv, the same columns as data/fall26/staff.csv: fall26 = Fall of 2026-27,
 //    winter27 = Winter of 2026-27, spring27 = Spring of 2026-27. Optional extra columns are used when present:
 //    ip, g, gs, w, l, sv, r, er, hbp, swings, whiffs, oneone_pitches, oneone_strikes.
-// Free Passes / G = walks + hit batters per game. Staff: per team game, from games.json beside that season's files
-// (data/games.json for the Synergy season in data/, data/fall26/games.json and so on; {"games": 52} or a list of games).
+// Free Passes / G = walks + hit batters per game. Staff: per team game, from team_games.json beside that season's files
+// (data/team_games.json for the Synergy season in data/, data/fall26/team_games.json and so on; {"games": 52} or a list of games).
+// The Lab is locked (js/vault.js): a coach opens every file, a pitcher only a bundle with his own numbers. So when a coach opens
+// this tab, the staff totals (counts only, no one's own line) are saved to team_settings as stat_team, and pitchers read those.
 // Pitcher: per game he pitched in (G). Blank until those counts are in the Lab.
 // Goals are set per academic year (Fall + Winter + Spring) in Coach's View of this tab and saved in team_settings as
 // stat_goals: {"2026":{g:{era:[goal,band],...},pitch:{FB:[strike,whiff],...},pb:{FB:[strike band,whiff band],...}}, "2027":{...}} (key = the year the Fall is in).
@@ -11078,33 +11080,44 @@ function derive(c){ if(!c) return null; const ip=c.ipn||0, d=Object.assign({},c)
   d.kbb=c.k!=null&&c.bb?r2(c.k/c.bb):null; d.kp=r1(q(c.k,c.pa,100)); d.bbp=r1(q(c.bb,c.pa,100)); d.kbbp=d.kp!=null&&d.bbp!=null?r1(d.kp-d.bbp):null;
   d.strike=r1(q(c.strikes,c.pitches,100)); d.fps=r1(q(c.fps1,c.first,100)); d.csw=r1(q(c.csw,c.cswP,100)); d.whiff=r1(q(c.miss,c.swing,100)); d.oneone=r1(q(c.ooS,c.ooN,100)); d.early=null; if(c.ov) for(const k in c.ov) if(c.ov[k]!=null) d[k]=c.ov[k]; return d; }
 
+const stVault=()=>window.LabVault?Promise.resolve(window.LabVault):new Promise(ok=>{ let n=0; (function go(){ if(window.LabVault||++n>50) ok(window.LabVault||null); else setTimeout(go,100); })(); });
 function statsLoad(force){
   if(STD_P&&!force) return STD_P;
   const now=new Date(), cur=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1, folders=[];
   for(let y=2025;y<=cur;y++){ folders.push({y,s:'Fall',f:'fall'+String(y).slice(2)},{y,s:'Winter',f:'winter'+String(y+1).slice(2)},{y,s:'Spring',f:'spring'+String(y+1).slice(2)}); }
-  const springs=folders.filter(f=>f.s==='Spring'), syn=pre=>Promise.all(['season.json','staff_pitchers.json','adv_oneone.json','staff_arsenal.json','games.json'].map(n=>getJSON(pre+n)));
+  const springs=folders.filter(f=>f.s==='Spring'), syn=pre=>Promise.all(['season.json','staff_pitchers.json','adv_oneone.json','staff_arsenal.json','team_games.json'].map(n=>getJSON(pre+n)));
   const gCount=j=>{ if(j==null) return null; if(typeof j==='number') return j; if(Array.isArray(j)) return j.length||null; return num(j.games!=null?j.games:j.g); };
-  STD_P=Promise.all([syn(''),Promise.all(springs.map(f=>syn(f.f+'/'))),Promise.all(folders.map(f=>getText(f.f+'/staff.csv'))),Promise.all(folders.map(f=>getJSON(f.f+'/games.json')))])
+  let full=true;
+  STD_P=stVault().then(v=>v?v.unlock().then(st=>{ full=st.who==='coach'; },e=>{ throw new Error(e&&e.message==='offline'?'offline':'lock'); }):null)
+    .then(()=>Promise.all([syn(''),Promise.all(springs.map(f=>syn(f.f+'/'))),Promise.all(folders.map(f=>getText(f.f+'/staff.csv'))),Promise.all(folders.map(f=>getJSON(f.f+'/team_games.json')))]))
     .then(([root,arch,csvs,gjs])=>{
       const S={}, put=(y,s,lines,bp,tg)=>{ (S[y]=S[y]||{})[s]={lines,bp:bp||{},tg:tg||null}; };
       const addSyn=([season,sp,oo,ars,gj],yFallback)=>{ const sy=num(season&&season[0]&&season[0].season)||yFallback;
       if(sy&&Array.isArray(sp)&&sp.length&&!(S[sy-1]&&S[sy-1].Spring)){ const bp={};
         (ars||[]).forEach(a=>{ const p=sp.find(x=>x.pitcher===a.pitcher), k=ST_PMAP[a.pitch]; if(!p||!k) return; const b=(bp[norm(p.name)]=bp[norm(p.name)]||{})[k]=(bp[norm(p.name)][k]||{n:0,s:0,sw:0,wh:0}); const sw=a.n*a.swing_pct/100; b.n+=a.n; b.s+=a.n*a.strike_pct/100; b.sw+=sw; b.wh+=sw*a.whiff_pct/100; });
-        put(sy-1,'Spring',sp.map(x=>fromSynergy(x,(oo||[]).find(o=>o.pitcher===x.pitcher))),bp,gCount(gj)); } };
-      addSyn(root); springs.forEach((f,i)=>addSyn(arch[i],f.y+1));
+        put(sy-1,'Spring',sp.map(x=>fromSynergy(x,(oo||[]).find(o=>o.pitcher===x.pitcher))),bp,gCount(gj)); } return sy; };
+      const rootY=addSyn(root,(typeof TEAM_SET!=='undefined'&&TEAM_SET&&num(TEAM_SET.stat_root))||undefined); springs.forEach((f,i)=>addSyn(arch[i],f.y+1));
       folders.forEach((f,i)=>{ const rows=csvRows(csvs[i]); if(!rows.length||(S[f.y]&&S[f.y][f.s])) return; put(f.y,f.s,rows.map(fromCsv),null,gCount(gjs[i])); });
-      STD={S,err:!Object.keys(S).length}; STD_T=Date.now(); return STD; })
-    .catch(()=>{ STD={S:{},err:1}; return STD; });
+      STD={S,full,rootY,err:full&&!Object.keys(S).length}; STD_T=Date.now(); if(full) stShareTeam(); return STD; })
+    .catch(e=>{ STD={S:{},full:false,err:e&&e.message==='lock'?'lock':1}; return STD; });
   return STD_P;
 }
 function findLine(lines,name){ const n=norm(name); let m=lines.find(x=>norm(x.name)===n); if(m) return m;
   const p=n.split(' '), last=p[p.length-1], f=(p[0]||'')[0]; const c=lines.filter(x=>{ const q=norm(x.name).split(' '); return q[q.length-1]===last&&(q[0]||'')[0]===f; }); return c.length===1?c[0]:null; }
-function careerOf(name){ const S=STD.S, ys=Object.keys(S).map(Number).sort((a,b)=>a-b), out=[];
-  let started=false; ys.forEach(y=>{ const splits=ST_SPLITS.map(s=>{ const blk=S[y][s], ln=blk?findLine(blk.lines,name):null; return {s,lbl:splitLbl(y,s),c:ln,bp:ln?(blk.bp[norm(ln.name)]||null):null}; });
+function careerOf(name){ const S=STD.S, T=(!STD.full&&typeof TEAM_SET!=='undefined'&&TEAM_SET&&TEAM_SET.stat_team)||{}, ys=[...new Set(Object.keys(S).concat(Object.keys(T)))].map(Number).sort((a,b)=>a-b), out=[];
+  let started=false; ys.forEach(y=>{ const splits=ST_SPLITS.map(s=>{ const blk=S[y]&&S[y][s], ln=blk?findLine(blk.lines,name):null; return {s,lbl:splitLbl(y,s),c:ln,bp:ln?(blk.bp[norm(ln.name)]||null):null}; });
     if(!started&&!splits.some(x=>x.c)) return; started=true; out.push({y,year:yrLbl(y),splits}); });
   if(!out.length){ const y=ys.length?ys[ys.length-1]:(new Date().getMonth()>=6?new Date().getFullYear():new Date().getFullYear()-1); out.push({y,year:yrLbl(y),splits:ST_SPLITS.map(s=>({s,lbl:splitLbl(y,s),c:null,bp:null}))}); }
   return out; }
-function teamOf(y,split){ const blk=STD.S[y]; if(!blk) return null; const parts=split==='Year'?ST_SPLITS.filter(s=>blk[s]).map(s=>blk[s]):(blk[split]?[blk[split]]:[]), list=parts.flatMap(b=>b.lines);
+function stTeamCopy(){ const out={}; for(const y in STD.S) for(const sp in STD.S[y]){ const b=STD.S[y][sp], c=sumLines(b.lines); (out[y]=out[y]||{})[sp]={c,tg:b.tg||null}; } return out; }
+function stShareTeam(){   // a coach with the whole Lab keeps the pitchers' copy of the staff totals current
+  try{ if(typeof isCoachUser!=='function'||!isCoachUser()||typeof saveTeamSet!=='function') return; const ready=typeof loadTeamSet==='function'?loadTeamSet():Promise.resolve();
+    ready.then(()=>{ const next=stTeamCopy(); if(JSON.stringify(TEAM_SET.stat_team||null)===JSON.stringify(next)&&TEAM_SET.stat_root===STD.rootY) return; TEAM_SET.stat_team=next; TEAM_SET.stat_root=STD.rootY||null; saveTeamSet().catch(()=>{}); }); }catch(e){} }
+function teamOf(y,split){
+  if(!STD.full){ const T=(typeof TEAM_SET!=='undefined'&&TEAM_SET&&TEAM_SET.stat_team&&TEAM_SET.stat_team[y])||null; if(!T) return null;
+    const parts=split==='Year'?ST_SPLITS.filter(s=>T[s]).map(s=>T[s]):(T[split]?[T[split]]:[]); if(!parts.length) return null;
+    const c=sumLines(parts.map(p=>p.c)); c.g=parts.every(p=>p.tg)?parts.reduce((a,p)=>a+p.tg,0):null; return derive(c); }
+  const blk=STD.S[y]; if(!blk) return null; const parts=split==='Year'?ST_SPLITS.filter(s=>blk[s]).map(s=>blk[s]):(blk[split]?[blk[split]]:[]), list=parts.flatMap(b=>b.lines);
   if(!list.length) return null; const c=sumLines(list); c.g=parts.every(b=>b.tg)?parts.reduce((a,b)=>a+b.tg,0):null; return derive(c); }   // team G = team games, so FP/G is per team game
 
 const status=(v,g)=>{ if(v==null) return 'na'; const d=g[3]*(v-g[2]); if(d>=-1e-9) return 'g'; if(d>=-g[4]-1e-9) return 'y'; return 'r'; };
@@ -11117,6 +11130,7 @@ function rosterName(){ if(coachSelf()){ const list=CLEARY_ROSTER.filter(r=>!r.te
 
 function statsHTML(){
   if(!STD) return `<section class="panel"><p class="hint">Loading stats from the Pitching Lab…</p></section>`;
+  if(STD.err==='lock') return `<section class="panel"><p class="hint">The Pitching Lab's numbers open with your sign-in. Sign out and back in, then open this tab again. If it still won't open, ask Coach to check that your Lab key is set up.</p></section>`;
   if(STD.err) return `<section class="panel"><p class="hint">Couldn't reach the Pitching Lab right now. Try again in a minute.</p></section>`;
   const coach=coachSelf(), name=rosterName(), R=ROSTER_BY_ID[coach?sv.pick:pidOf(S)]||null, first=String(name).split(' ')[0]||'Pitcher';
   const years=careerOf(name), lastYr=years[years.length-1];
@@ -11199,6 +11213,7 @@ function edRead(){ document.querySelectorAll('#statsBody [data-stg]').forEach(i=
 async function edSave(del){ const all=Object.assign({},TEAM_SET.stat_goals||{}); if(del) delete all[ed.y]; else { edRead(); all[ed.y]=ed.draft; }
   TEAM_SET.stat_goals=all; const r=await saveTeamSet(); if(r&&r.ok){ ed.on=false; toast(del?'Goals removed':`${yrLbl(ed.y)} goals saved`); } else toast('Could not save the goals. Try again.'); window.renderStats(); }
 
+window.statsForget=()=>{ STD=null; STD_P=null; STD_T=0; sv.pick=null; sv.year=null; sv.split=null; };
 window.renderStats=function(){
   const el=document.getElementById('statsBody'); if(!el) return;
   if(ed.on&&coachSelf()){ el.innerHTML=editorHTML(); return; }
