@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261228133157';
+window.APP_BUILD='20261228133827';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -7576,7 +7576,8 @@ const calKind=t=>/\boff\b/i.test(t)?'off':/\blift/i.test(t)?'lift':/practice|ope
 const CAL_KINDS=[['game','Games'],['prac','Practice'],['lift','Lifting'],['team','Team'],['off','Off']];
 const calT=s=>{ const h=+s.slice(11,13); return `${h%12||12}:${s.slice(14,16)} ${h<12?'AM':'PM'}`; };
 const calWhen=(e,k)=>{ if(!e.s.includes('T')) return 'All day'; const s=e.s.slice(0,10)===k?calT(e.s):'', n=e.e&&e.e.slice(0,10)===k?calT(e.e):''; return s&&n?`${s}–${n}`:s||(n?`Until ${n}`:'All day'); };
-function calDays(){ const m={}; (calD||[]).forEach(e=>{ let d=parse(e.s.slice(0,10)), n=0; const end=(e.e||e.s).slice(0,10), mid=(e.e||'').endsWith('T00:00');
+const CAL_HIDE=/\bABCA\b/i;   // on the Google Calendar but left out of the app (Keegan, Dec 28, 2026). Same list in push/cal/cal_core.mjs
+function calDays(){ const m={}; (calD||[]).filter(e=>!CAL_HIDE.test(e.t)).forEach(e=>{ let d=parse(e.s.slice(0,10)), n=0; const end=(e.e||e.s).slice(0,10), mid=(e.e||'').endsWith('T00:00');
   do{ (m[ymd(d)]=m[ymd(d)]||[]).push(e); d=addDays(d,1); n++; }while((mid?ymd(d)<end:ymd(d)<=end)&&n<60); });
   Object.values(m).forEach(l=>l.sort((a,b)=>a.s.includes('T')-b.s.includes('T')||(a.s<b.s?-1:a.s>b.s?1:0))); return m; }
 const calStamp=()=>{ const d=new Date(calAt); if(!calAt||isNaN(d)) return ''; return `${ymd(d)===ymd(new Date())?'today':sFmt(ymd(d))}, ${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}`; };
