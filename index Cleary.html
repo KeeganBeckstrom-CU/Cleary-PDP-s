@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261228102514';
+window.APP_BUILD='20261228112015';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -7138,6 +7138,7 @@ const CLUB_STOPS=[
   {k:'door',  x:16, y:32, px:13, py:43, p:['Settings','@account'], c:['Settings','@account']},
   {k:'cork',  x:72, y:20, px:12, py:19, flip:true, p:['Help','@help'], c:['Help','@help']},
   {k:'lead',  x:85, y:48, px:86, py:45, flip:true, pflip:true, p:['Leaderboards','leaders'], c:['Leaderboards','leaders']},
+  {k:'stats', x:86, y:78, px:50, py:88, flip:true, p:['Statistics','stats'], c:['Statistics','stats']},
 ];
 function clubGo(dest){
   if(dest==='@account'){ const b=document.getElementById('acctOpenL')||document.getElementById('acctOpen'); if(b) b.click(); return; }
