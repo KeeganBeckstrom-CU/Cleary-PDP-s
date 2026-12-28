@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261228114152';
+window.APP_BUILD='20261228114540';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -11397,7 +11397,7 @@ const sumDay=d=>!d||d.kind==='keep'||!d.kind?'—':SK_SHORT[d.kind]+(SK_EVENT[d.
 
 function tplListHTML(){
   const T=Object.entries(tpls());
-  return `<section class="panel stack"><div class="lrow sk-head"><div><h2 class="h2" style="font-size:20px">Week templates</h2><p class="hint">Build a week (or up to four) once, then put it on any group of pitchers in <b>Apply</b>. Weeks run Sunday to Saturday.</p></div><button type="button" class="btn" data-sk="newtpl">+ New template</button></div>
+  return `<section class="panel stack"><div class="lrow sk-head"><div><h2 class="h2" style="font-size:20px">Week templates</h2><p class="hint">Build a week (or up to twelve) once, then put it on any group of pitchers in <b>Apply</b>. Weeks run Sunday to Saturday.</p></div><button type="button" class="btn" data-sk="newtpl">+ New template</button></div>
     ${T.length?T.sort((a,b)=>a[1].n.localeCompare(b[1].n)).map(([id,t])=>`<div class="sk-card"><div class="sk-ct"><b>${esc(t.n)}</b><small>${t.weeks} week${t.weeks>1?'s':''}</small></div>
       <div class="sk-strip">${t.days.slice(0,7).map((d,i)=>`<span class="sk-chip k-${d.kind||'keep'}"><i>${DOW[i]}</i>${esc(sumDay(d))}</span>`).join('')}</div>
       <div class="row sk-acts"><button type="button" class="btn sm" data-sk="apply" data-id="${id}">Apply</button><button type="button" class="btn ghost sm" data-sk="edit" data-id="${id}">Edit</button><button type="button" class="btn ghost sm" data-sk="dup" data-id="${id}">Copy</button><button type="button" class="btn ghost sm sk-del" data-sk="del" data-id="${id}">Delete</button></div></div>`).join('')
@@ -11408,7 +11408,7 @@ function tplEdHTML(){
   const t=SC.ed;
   return `<section class="panel stack"><div class="lrow sk-head"><h2 class="h2" style="font-size:20px">${t.id?'Edit template':'New template'}</h2><button type="button" class="btn ghost sm" data-sk="closeed">Back</button></div>
     <div class="sk-top"><label class="sk-f sk-name"><span>Name</span><input type="text" data-skt="n" value="${esc(t.n)}" placeholder="e.g. SP · live Thursday"></label>
-      <label class="sk-f"><span>Length</span><select data-skt="weeks">${opt([[1,'1 week'],[2,'2 weeks'],[3,'3 weeks'],[4,'4 weeks']],t.weeks)}</select></label></div>
+      <label class="sk-f"><span>Length</span><select data-skt="weeks">${opt([...Array(12)].map((_,i)=>[i+1,`${i+1} week${i?'s':''}`]),t.weeks)}</select></label></div>
     <p class="hint">"Keep his plan" leaves that part of a pitcher's day as it is. Pre-Throw, Plyo and Arm Prep follow the day's intensity. A note shows on his day.</p>
     ${[...Array(t.weeks)].map((_,w)=>`${t.weeks>1?`<h3 class="sk-wk">Week ${w+1}</h3>`:''}<div class="sk-week">${[...Array(7)].map((_,i)=>{ const j=w*7+i, d=t.days[j]; return `<div class="sk-day k-${d.kind||'keep'}" data-skday="${j}"><b>${DOWL[i]}</b>${dayFields(d,'sktd')}</div>`; }).join('')}</div>`).join('')}
     <div class="row sk-acts"><button type="button" class="btn" data-sk="savetpl">Save template</button><button type="button" class="btn ghost" data-sk="closeed">Cancel</button></div>
@@ -11424,7 +11424,7 @@ function applyHTML(){
   return `<section class="panel stack"><div><h2 class="h2" style="font-size:20px">Apply a template</h2><p class="hint">Pick the template, the first day and how long it runs, then check off the pitchers. It repeats for as many weeks as you choose.</p></div>
     <div class="sk-top"><label class="sk-f sk-name"><span>Template</span><select data-ska="tpl">${opt(T.map(([id,t])=>[id,t.n]),A.tpl)}</select></label>
       <label class="sk-f"><span>Starts</span><input type="date" data-ska="start" value="${A.start}"></label>
-      <label class="sk-f"><span>Runs for</span><select data-ska="weeks">${opt([...Array(16)].map((_,i)=>[i+1,`${i+1} week${i?'s':''}`]),A.weeks)}</select></label></div>
+      <label class="sk-f"><span>Runs for</span><select data-ska="weeks">${opt([...Array(24)].map((_,i)=>[i+1,`${i+1} week${i?'s':''}`]),A.weeks)}</select></label></div>
     <p class="sk-range">${DOWL[parse(A.start).getDay()]}, ${MON[parse(A.start).getMonth()].slice(0,3)} ${parse(A.start).getDate()} through Saturday, ${MON[end.getMonth()].slice(0,3)} ${end.getDate()}${A.start!==ymd(ws)?` · the days before ${DOWL[parse(A.start).getDay()]} that first week stay as they are`:''}</p>
     <div class="lrow"><div class="seg3 sk-role">${[['all','All'],['SP','Starters'],['RP','Relievers']].map(([v,l])=>`<button type="button" data-skrole="${v}" aria-pressed="${A.role===v}">${l}</button>`).join('')}</div>
       <div class="row"><button type="button" class="btn ghost sm" data-sk="all">Select all shown</button><button type="button" class="btn ghost sm" data-sk="none">Clear</button></div></div>
