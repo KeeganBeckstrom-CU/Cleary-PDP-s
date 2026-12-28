@@ -2,6 +2,7 @@
 // Descriptions, guests, meeting links and private events are left out on purpose.
 import IcalExpander from 'ical-expander';
 
+const HIDE = /\bABCA\b/i;   // left out of the app; same list as CAL_HIDE in index Cleary.html
 const TZ = 'America/Detroit';
 const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const local = t => { // ical time -> 'YYYY-MM-DDTHH:MM' in Michigan time, or 'YYYY-MM-DD' for all day
@@ -23,7 +24,7 @@ export function parseCalendar(ics, from, to) {
     if (start.isDate && en > e.s) en = dayBefore(en);   // iCal's all-day end is the morning after
     if (en !== e.s) e.e = en;
     const l = (item.location || '').trim().replace(/\s+/g, ' ').slice(0, 160); if (l) e.l = l;
-    out.push(e);
+    if (!HIDE.test(e.t)) out.push(e);
   };
   events.forEach(e => add(e, e.startDate, e.endDate));
   occurrences.forEach(o => add(o.item, o.startDate, o.endDate));
