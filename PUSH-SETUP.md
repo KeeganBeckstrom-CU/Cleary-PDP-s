@@ -47,3 +47,10 @@ Every build writes `version.json`. When a player comes back to the app, it check
 - Who gets it: Home > Monday recap > Open > "Who gets the Monday notification". Until someone changes it, Keegan and Marty (by name).
 - Each pitcher's app saves his planned days (intensity only) to `day_board`; that powers "Same day as you" on Daily Work and the planned A:C in the recap.
 - Planned A:C counts High 85, Moderate 60, Light 35 throws a day (`push/recap_core.mjs`, `PLAN_THROWS`).
+
+## Team calendar tab (Dec 2026)
+Schedule > Team calendar shows the full "Cleary Baseball 2026-27'" Google Calendar. One-time setup:
+1. GitHub secret `CAL_ICS_URL` = the calendar's **Secret address in iCal format** (Google Calendar > the calendar's settings > Integrate calendar). Never put it in the code: anyone with it can read the calendar.
+2. Supabase > SQL Editor > New query > paste `push/calendar_cron.sql` > Run. It starts the sync every 10 minutes.
+3. Test it: GitHub > Actions > "Team calendar sync" > Run workflow.
+Only titles, times and places are copied, and only signed-in Cleary players and coaches can read them. If a sync fails, the app keeps the last copy.
