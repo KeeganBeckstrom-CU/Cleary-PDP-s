@@ -1,0 +1,21 @@
+name: Team calendar sync
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # backup only: GitHub runs this hours late. Supabase starts it every 10 minutes (push/calendar_cron.sql)
+  workflow_dispatch:
+concurrency: { group: calendar-sync, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { working-directory: push/cal } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: node sync.mjs
+        env:
+          CAL_ICS_URL: ${{ secrets.CAL_ICS_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

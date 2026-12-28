@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261226031723';
+window.APP_BUILD='20261228133157';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -7568,6 +7568,80 @@ const _rsJV=renderSchedule; renderSchedule=function(){ _rsJV.apply(this,argument
   const v=el.querySelector('.tvb'); if(v) v.insertAdjacentHTML('afterend',html); else el.insertAdjacentHTML('beforeend',html);
 };
 const _rsSc=renderSchedule; renderSchedule=function(){ if(scoutOpp) return renderScout(); _rsSc.apply(this,arguments); };
+// ===== Schedule > Team calendar (Dec 28, 2026): the full "Cleary Baseball 2026-27'" Google Calendar =====
+// Rows come from the database (team_data, id 'calendar'), kept current by .github/workflows/calendar-sync.yml + push/calendar_cron.sql.
+let schedTab='games', calD=null, calAt='', calErr=false, calMonth='', calDay='', calBusy=false, calLast=0;
+try{ const c=JSON.parse(localStorage.getItem('clyCal1')||'null'); if(c&&c.events){ calD=c.events; calAt=c.at; } }catch(e){}
+const calKind=t=>/\boff\b/i.test(t)?'off':/\blift/i.test(t)?'lift':/practice|open field|hitting|intersquad/i.test(t)&&!/alumni game/i.test(t)?'prac':/(^|\s)(@|vs\.?)\s|\bgames?\b|tournament|world series/i.test(t)?'game':'team';
+const CAL_KINDS=[['game','Games'],['prac','Practice'],['lift','Lifting'],['team','Team'],['off','Off']];
+const calT=s=>{ const h=+s.slice(11,13); return `${h%12||12}:${s.slice(14,16)} ${h<12?'AM':'PM'}`; };
+const calWhen=(e,k)=>{ if(!e.s.includes('T')) return 'All day'; const s=e.s.slice(0,10)===k?calT(e.s):'', n=e.e&&e.e.slice(0,10)===k?calT(e.e):''; return s&&n?`${s}–${n}`:s||(n?`Until ${n}`:'All day'); };
+function calDays(){ const m={}; (calD||[]).forEach(e=>{ let d=parse(e.s.slice(0,10)), n=0; const end=(e.e||e.s).slice(0,10), mid=(e.e||'').endsWith('T00:00');
+  do{ (m[ymd(d)]=m[ymd(d)]||[]).push(e); d=addDays(d,1); n++; }while((mid?ymd(d)<end:ymd(d)<=end)&&n<60); });
+  Object.values(m).forEach(l=>l.sort((a,b)=>a.s.includes('T')-b.s.includes('T')||(a.s<b.s?-1:a.s>b.s?1:0))); return m; }
+const calStamp=()=>{ const d=new Date(calAt); if(!calAt||isNaN(d)) return ''; return `${ymd(d)===ymd(new Date())?'today':sFmt(ymd(d))}, ${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}`; };
+async function calLoad(force){
+  if(calBusy||typeof sb==='undefined'||!sb||!ME||(!force&&Date.now()-calLast<30000)) return; calBusy=true; calLast=Date.now();
+  try{ const {data,error}=await sb.from('team_data').select('data,updated_at').eq('id','calendar').maybeSingle(); if(error) throw error;
+    calErr=false; if(data&&data.data&&data.data.events){ if(!calD) calMonth=''; calD=data.data.events; calAt=data.updated_at; try{ localStorage.setItem('clyCal1',JSON.stringify({events:calD,at:calAt})); }catch(e){} } else calD=calD||[]; }
+  catch(e){ calErr=true; }
+  calBusy=false; if(schedTab==='cal'&&!scoutOpp&&!document.getElementById('tab-schedule').hidden) renderSchedule();
+}
+function renderTeamCal(el){
+  const by=calDays(), keys=Object.keys(by).sort(), now=ymd(new Date());
+  if(!calMonth) calMonth=(keys.find(k=>k>=now)||now).slice(0,7);
+  const [y,mo]=calMonth.split('-').map(Number), first=new Date(y,mo-1,1), len=new Date(y,mo,0).getDate();
+  const lo=keys.length?keys[0].slice(0,7):calMonth, hi=keys.length?keys[keys.length-1].slice(0,7):calMonth;
+  let cells=''; for(let i=0;i<first.getDay();i++) cells+='<span class="tc-x"></span>';
+  for(let d=1;d<=len;d++){ const k=`${calMonth}-${String(d).padStart(2,'0')}`, l=by[k]||[], ks=CAL_KINDS.filter(([c])=>l.some(e=>calKind(e.t)===c));
+    cells+=`<button type="button" class="tc-d ${k===now?'today':''} ${k<now?'past':''} ${l.length?'':'none'}" data-calday="${k}" aria-pressed="${k===calDay}" aria-label="${sFmt(k)}, ${l.length?l.map(e=>esc(e.t)).join(', '):'nothing on the calendar'}"><b>${d}</b><span class="tc-dots">${ks.map(([c])=>`<i class="k-${c}"></i>`).join('')}</span><span class="tc-tx">${l.slice(0,3).map(e=>`<em class="k-${calKind(e.t)}">${esc(e.t)}</em>`).join('')}${l.length>3?`<small>+${l.length-3} more</small>`:''}</span></button>`; }
+  const inM=keys.filter(k=>k.startsWith(calMonth)), list=calDay?[calDay]:inM.filter(k=>k>=now||calMonth<now.slice(0,7));
+  const dayBox=k=>{ const d=parse(k); return `<div class="tc-day"><div class="tc-dh"><b>${DOW[d.getDay()]}</b><span>${sFmt(k)}</span>${k===now?'<em>Today</em>':''}</div><div class="tc-ev">${(by[k]||[]).map(e=>`<div class="tc-e k-${calKind(e.t)}"><b>${esc(e.t)}</b><span>${calWhen(e,k)}${e.l?` · ${esc(e.l)}`:''}</span></div>`).join('')||'<p class="tc-no">Nothing on the calendar.</p>'}</div></div>`; };
+  const wait=calD===null;
+  el.innerHTML=`<section class="tcal"><div class="tc-head"><button type="button" data-calmo="-1" aria-label="Previous month" ${calMonth<=lo?'disabled':''}>‹</button><h2>${MON[mo-1]} ${y}</h2><button type="button" data-calmo="1" aria-label="Next month" ${calMonth>=hi?'disabled':''}>›</button></div>
+    <div class="tc-grid"><span class="tc-w">S</span><span class="tc-w">M</span><span class="tc-w">T</span><span class="tc-w">W</span><span class="tc-w">T</span><span class="tc-w">F</span><span class="tc-w">S</span>${cells}</div>
+    <div class="tc-key">${CAL_KINDS.map(([c,n])=>`<span><i class="k-${c}"></i>${n}</span>`).join('')}</div>
+    ${calDay?'<button type="button" class="tc-all" data-calday="">Show the whole month</button>':''}
+    <div class="tc-list">${wait?`<p class="tc-no">${calErr?'The calendar did not load. Check your connection, then open this tab again.':'Loading the team calendar…'}</p>`:list.length?list.map(dayBox).join(''):`<p class="tc-no">${inM.length?'Nothing left on the calendar this month.':'Nothing on the calendar this month.'}</p>`}</div>
+    <p class="tc-foot">${calAt?`Last synced with Google Calendar: ${calStamp()}`:''}${calErr&&!wait?'<br>Could not refresh just now, so this is the last saved copy.':''}</p></section>`;
+}
+const _rsCal=renderSchedule; renderSchedule=function(){
+  const el=document.getElementById('schedBody'); if(!el) return; if(scoutOpp) return _rsCal.apply(this,arguments);
+  if(schedTab==='cal'){ renderTeamCal(el); calLoad(); } else _rsCal.apply(this,arguments);
+  el.insertAdjacentHTML('afterbegin',`<div class="tc-tabs" role="tablist" aria-label="Schedule views"><button type="button" role="tab" data-schedtab="games" aria-selected="${schedTab==='games'}">Games</button><button type="button" role="tab" data-schedtab="cal" aria-selected="${schedTab==='cal'}">Team calendar</button></div>`);
+};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-schedtab]'); if(t){ schedTab=t.dataset.schedtab; calDay=''; calMonth=''; renderSchedule(); const b=document.querySelector(`[data-schedtab="${schedTab}"]`); if(b) b.focus({preventScroll:true}); return; }
+  const m=e.target.closest('[data-calmo]'); if(m){ const [y,mo]=calMonth.split('-').map(Number); calMonth=ymd(new Date(y,mo-1+ +m.dataset.calmo,1)).slice(0,7); calDay=''; renderSchedule(); return; }
+  const d=e.target.closest('[data-calday]'); if(d){ calDay=d.dataset.calday===calDay?'':d.dataset.calday; renderSchedule(); }
+});
+const calOpen=()=>schedTab==='cal'&&!document.hidden&&!document.getElementById('tab-schedule').hidden;
+setInterval(()=>{ if(calOpen()) calLoad(true); },120000);
+document.addEventListener('visibilitychange',()=>{ if(calOpen()) calLoad(true); });
+(function(){ const st=document.createElement('style'); st.textContent=`
+.tc-tabs{display:flex;gap:6px;margin:0 0 14px;padding:5px;border-radius:12px;background:#0B0E14;border:1px solid rgba(255,255,255,.12)}
+.tc-tabs button{flex:1;min-height:44px;border:0;border-radius:8px;background:transparent;color:#C3CCDB;font:700 16px var(--display);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.tc-tabs button[aria-selected="true"]{background:#B30838;color:#fff}
+.tcal{color:#fff;--k-game:#FF5A76;--k-prac:#22C7F0;--k-lift:#F2B632;--k-team:#B79CFF;--k-off:#8E9AAF}
+.tcal .k-game{--k:var(--k-game)} .tcal .k-prac{--k:var(--k-prac)} .tcal .k-lift{--k:var(--k-lift)} .tcal .k-team{--k:var(--k-team)} .tcal .k-off{--k:var(--k-off)}
+.tc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tc-head h2{margin:0;font:700 28px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;color:#fff}
+.tc-head button{width:46px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#14213B;color:#fff;font-size:24px;line-height:1;cursor:pointer} .tc-head button:disabled{opacity:.3;cursor:default}
+.tc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.tc-w{text-align:center;font:700 13px var(--display);color:#AEB9CC;padding:2px 0}
+.tc-d{min-width:0;min-height:50px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;gap:5px;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:#14213B;color:#fff;cursor:pointer;text-align:left}
+.tc-d b{font:700 17px/1.1 var(--display)} .tc-d.none{background:rgba(255,255,255,.03);color:#AEB9CC} .tc-d.past{opacity:.6}
+.tc-d.today{border-color:#22C7F0;box-shadow:inset 0 0 0 1px #22C7F0} .tc-d[aria-pressed="true"]{background:#1D4FA0;opacity:1}
+.tc-dots{display:flex;gap:3px} .tc-dots i,.tc-key i{width:7px;height:7px;border-radius:50%;background:var(--k)} .tc-tx{display:none}
+.tc-key{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 2px 14px;font-size:13px;color:#C3CCDB} .tc-key span{display:flex;align-items:center;gap:6px}
+.tc-all{display:block;width:100%;min-height:44px;margin:0 0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;font:600 15px var(--body);cursor:pointer}
+.tc-list{display:flex;flex-direction:column;gap:12px}
+.tc-day{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px} .tc-dh b{display:block;font:700 20px/1.1 var(--display);text-transform:uppercase} .tc-dh span{font-size:13px;color:#C3CCDB} .tc-dh em{display:block;font:700 12px var(--display);letter-spacing:.08em;color:#22C7F0;text-transform:uppercase}
+.tc-ev{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tc-e{padding:9px 12px;border-radius:8px;background:#14213B;border:1px solid rgba(255,255,255,.08);border-left:4px solid var(--k);overflow-wrap:anywhere} .tc-e b{display:block;font:700 18px/1.15 var(--display);letter-spacing:.02em} .tc-e span{font-size:14px;color:#C3CCDB}
+.tc-no{margin:4px 0;color:#C3CCDB} .tc-foot{margin:16px 0 0;font-size:13px;color:#AEB9CC}
+@media (min-width:900px){ .tc-d{min-height:104px;align-items:stretch;padding:7px} .tc-dots{display:none} .tc-tx{display:flex;flex-direction:column;gap:3px;min-width:0} .tc-tx em{font:600 12px/1.25 var(--body);font-style:normal;border-left:3px solid var(--k);padding-left:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .tc-tx small{color:#AEB9CC;font-size:11.5px} .tc-list{max-width:760px} }
+`; document.head.appendChild(st); })();
 document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tvr[data-scout]')){ e.preventDefault(); e.target.click(); } });
 (function(){ const st=document.createElement('style'); st.textContent='.tvr[data-scout]{cursor:pointer} .tvr[data-scout]:hover,.tvr[data-scout]:focus-visible{outline:2px solid #2ee6ff;outline-offset:-2px} .tv-hint{margin:0 14px 10px;color:#0B0E14;font-weight:600;font-size:15px} @media (max-width:640px){.tv-hint{margin:0 8px 8px}} #tab-schedule .linkbtn[data-scout]{display:block;min-height:44px;text-align:left} .tvb-jv{margin-top:18px} .tvb-jv .tvb-grid{grid-template-columns:1fr!important}'; document.head.appendChild(st); })();
 
@@ -8982,7 +9056,7 @@ async function afterLogin(user){
 }
 function clearLocal(){
   S={ name:'', role:'SP', weeks:{}, overrides:{} }; LOG.entries={}; C={athletes:{},examplesRemoved:true,edits:{}};
-  try{ localStorage.removeItem('clySched2'); localStorage.removeItem('clyLogs1'); localStorage.removeItem('clyCoach2'); localStorage.removeItem('clyCoach3'); localStorage.removeItem('clyTeam1'); }catch(e){}
+  try{ localStorage.removeItem('clySched2'); localStorage.removeItem('clyLogs1'); localStorage.removeItem('clyCoach2'); localStorage.removeItem('clyCoach3'); localStorage.removeItem('clyTeam1'); localStorage.removeItem('clyCal1'); }catch(e){}
 }
 
 if(CLOUD){

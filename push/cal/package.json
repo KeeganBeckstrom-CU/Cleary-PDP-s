@@ -1,0 +1,1 @@
+{ "name": "cleary-calendar-sync", "private": true, "type": "module", "dependencies": { "ical-expander": "3.1.0" } }
