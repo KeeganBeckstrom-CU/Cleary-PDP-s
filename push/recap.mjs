@@ -49,7 +49,7 @@ const plans = {}; board.forEach(b => { (plans[b.user_id] = plans[b.user_id] || {
 const coaches = profiles.filter(x => x.role === 'coach' && (x.team === TEAM || x.team === 'all'));
 const players = profiles.filter(x => x.role !== 'coach' && (x.team || 'cu') === TEAM).map(x => {
   const d = byUser[x.id] || {}, st = d.settings || {};
-  if (TEAM === 'cu' ? (!st.pid || st.pid === 'test') : st.pid === 'test') return null;   // Cleary: no profile picked yet, or the test profile
+  if (TEAM === 'cu' ? (!st.pid || st.pid === 'test' || ['hurliman', 'langdon'].includes(st.pid)) : st.pid === 'test') return null;   // Cleary: no profile picked yet, or the test profile
   return { id: x.id, name: x.full_name || st.name || 'Pitcher', logs: d.logs || {}, plan: plans[x.id] || {}, program: st.program || null };
 }).filter(Boolean);
 // alert rules: whatever Keegan set in Coach's View (falls back to the app's defaults)
