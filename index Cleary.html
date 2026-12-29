@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261229114540';
+window.APP_BUILD='20261229122610';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -7628,7 +7628,7 @@ async function calLoad(force){
   try{ const {data,error}=await sb.from('team_data').select('data,updated_at').eq('id','calendar').maybeSingle(); if(error) throw error;
     calErr=false; if(data&&data.data&&data.data.events){ if(!calD) calMonth=''; calD=data.data.events; calAt=data.updated_at; try{ localStorage.setItem('clyCal1',JSON.stringify({events:calD,at:calAt})); }catch(e){} } else calD=calD||[]; }
   catch(e){ calErr=true; }
-  calBusy=false; if(schedTab==='cal'&&!scoutOpp&&!document.getElementById('tab-schedule').hidden) renderSchedule();
+  calBusy=false; if((schedTab==='cal'||schedTab==='coach')&&!scoutOpp&&!document.getElementById('tab-schedule').hidden) renderSchedule();
 }
 function renderTeamCal(el){
   const by=calDays(), keys=Object.keys(by).sort(), now=ymd(new Date());
@@ -7639,7 +7639,7 @@ function renderTeamCal(el){
   for(let d=1;d<=len;d++){ const k=`${calMonth}-${String(d).padStart(2,'0')}`, l=by[k]||[], ks=CAL_KINDS.filter(([c])=>l.some(e=>calKind(e.t)===c));
     cells+=`<button type="button" class="tc-d ${k===now?'today':''} ${k<now?'past':''} ${l.length?'':'none'}" data-calday="${k}" aria-pressed="${k===calDay}" aria-label="${sFmt(k)}, ${l.length?l.map(e=>esc(e.t)).join(', '):'nothing on the calendar'}"><b>${d}</b><span class="tc-dots">${ks.map(([c])=>`<i class="k-${c}"></i>`).join('')}</span><span class="tc-tx">${l.slice(0,3).map(e=>`<em class="k-${calKind(e.t)}">${esc(e.t)}</em>`).join('')}${l.length>3?`<small>+${l.length-3} more</small>`:''}</span></button>`; }
   const inM=keys.filter(k=>k.startsWith(calMonth)), list=calDay?[calDay]:inM.filter(k=>k>=now||calMonth<now.slice(0,7));
-  const dayBox=k=>{ const d=parse(k); return `<div class="tc-day"><div class="tc-dh"><b>${DOW[d.getDay()]}</b><span>${sFmt(k)}</span>${k===now?'<em>Today</em>':''}</div><div class="tc-ev">${(by[k]||[]).map(e=>`<div class="tc-e k-${calKind(e.t)}"><b>${esc(e.t)}</b><span>${calWhen(e,k)}${e.l?` · ${esc(e.l)}`:''}</span></div>`).join('')||'<p class="tc-no">Nothing on the calendar.</p>'}</div></div>`; };
+  const dayBox=k=>{ const d=parse(k); return `<div class="tc-day"><div class="tc-dh"><b>${DOW[d.getDay()]}</b><span>${sFmt(k)}</span>${k===now?'<em>Today</em>':''}</div><div class="tc-ev">${(by[k]||[]).map(e=>`<div class="tc-e k-${calKind(e.t)}"><b>${esc(e.t)}</b><span>${calWhen(e,k)}${e.l?` · ${esc(e.l)}`:''}</span></div>`).join('')||'<p class="tc-no">Nothing on the calendar.</p>'}${pracOf(k)?`<div class="tc-plan"><b>Practice plan</b><p>${esc(pracOf(k))}</p></div>`:''}</div></div>`; };
   const wait=calD===null;
   el.innerHTML=`<section class="tcal"><div class="tc-head"><button type="button" data-calmo="-1" aria-label="Previous month" ${calMonth<=lo?'disabled':''}>‹</button><h2>${MON[mo-1]} ${y}</h2><button type="button" data-calmo="1" aria-label="Next month" ${calMonth>=hi?'disabled':''}>›</button></div>
     <div class="tc-grid"><span class="tc-w">S</span><span class="tc-w">M</span><span class="tc-w">T</span><span class="tc-w">W</span><span class="tc-w">T</span><span class="tc-w">F</span><span class="tc-w">S</span>${cells}</div>
@@ -7650,15 +7650,108 @@ function renderTeamCal(el){
 }
 const _rsCal=renderSchedule; renderSchedule=function(){
   const el=document.getElementById('schedBody'); if(!el) return; if(scoutOpp) return _rsCal.apply(this,arguments);
-  if(schedTab==='cal'){ renderTeamCal(el); calLoad(); } else _rsCal.apply(this,arguments);
-  el.insertAdjacentHTML('afterbegin',`<div class="tc-tabs" role="tablist" aria-label="Schedule views"><button type="button" role="tab" data-schedtab="games" aria-selected="${schedTab==='games'}">Games</button><button type="button" role="tab" data-schedtab="cal" aria-selected="${schedTab==='cal'}">Team calendar</button></div>`);
+  if(schedTab==='coach'&&!ccOk()) schedTab='cal';
+  if(schedTab==='coach'&&el.querySelector('.cc')&&el.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA') return;   // never redraw under someone typing
+  if(schedTab==='cal'){ renderTeamCal(el); calLoad(); pracLoad(); } else if(schedTab==='coach'){ renderCoachCal(el); calLoad(); ccLoad(); } else _rsCal.apply(this,arguments);
+  el.insertAdjacentHTML('afterbegin',`<div class="tc-tabs" role="tablist" aria-label="Schedule views"><button type="button" role="tab" data-schedtab="games" aria-selected="${schedTab==='games'}">Games</button><button type="button" role="tab" data-schedtab="cal" aria-selected="${schedTab==='cal'}">Team calendar</button>${ccOk()?`<button type="button" role="tab" data-schedtab="coach" aria-selected="${schedTab==='coach'}">Coach’s copy</button>`:''}</div>`);
 };
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-schedtab]'); if(t){ schedTab=t.dataset.schedtab; calDay=''; calMonth=''; renderSchedule(); const b=document.querySelector(`[data-schedtab="${schedTab}"]`); if(b) b.focus({preventScroll:true}); return; }
   const m=e.target.closest('[data-calmo]'); if(m){ const [y,mo]=calMonth.split('-').map(Number); calMonth=ymd(new Date(y,mo-1+ +m.dataset.calmo,1)).slice(0,7); calDay=''; renderSchedule(); return; }
   const d=e.target.closest('[data-calday]'); if(d){ calDay=d.dataset.calday===calDay?'':d.dataset.calday; renderSchedule(); }
 });
-const calOpen=()=>schedTab==='cal'&&!document.hidden&&!document.getElementById('tab-schedule').hidden;
+// ===== Schedule > Coach's copy (Dec 29, 2026): the team calendar again, for coaches only, with a practice plan and notes on every day =====
+// Notes are rows in the coaches-only pen_sessions table (pitcher_id '__coachcal'); players cannot read that table. Their "day" is a fixed old
+// date so the Bullpens tab, which loads the last 90 days, never picks them up; the real day is in data.k.
+//   ccal:plan:<day>        one plan per day, shared by the coaches        ccal:note:<day>:<user>   each coach's own notes (other coaches can read them)
+//   <day> is YYYY-MM-DD, or w:YYYY-MM-DD for the week's meeting notes
+// A plan reaches players only when a coach presses "Show to players": a copy goes to team_settings (prac[day]).
+const CC_PID='__coachcal', CC_DAY='2000-01-01';
+const ccOk=()=>isCoachUser()&&!window.VIEW_AS;
+const ccUid=()=>(typeof ME!=='undefined'&&ME&&ME.id)||'local', ccMe=()=>firstName((typeof ME!=='undefined'&&ME&&ME.full_name)||'')||'Coach';
+const ccCloud=()=>!!(window.CLOUD_MODE&&typeof sb!=='undefined'&&sb);
+let CC=null, CC_FOR='', ccWeek='', ccBusy=false, ccLast=0, ccErr=false; const ccT={};
+const ccKey=()=>'clyCoachCal:'+ccUid();
+function ccData(){ if(!CC||CC_FOR!==ccUid()){ CC_FOR=ccUid(); try{ CC=JSON.parse(localStorage.getItem(ccKey())||'{}')||{}; }catch(e){ CC={}; } ccLast=0; } return CC; }
+const ccStore=()=>{ try{ localStorage.setItem(ccKey(),JSON.stringify(ccData())); }catch(e){} };
+const pracOf=k=>{ const x=((typeof TEAM_SET!=='undefined'&&TEAM_SET.prac)||{})[k]; return (x&&x.t)||''; };
+let pracLast=0;
+function pracLoad(){ if(Date.now()-pracLast<30000||typeof loadTeamSet!=='function'||(typeof CH_DIRTY!=='undefined'&&CH_DIRTY)) return; pracLast=Date.now();
+  const was=JSON.stringify(TEAM_SET.prac||{}); loadTeamSet(true).then(()=>{ if(JSON.stringify(TEAM_SET.prac||{})!==was&&schedTab==='cal'&&!document.getElementById('tab-schedule').hidden) renderSchedule(); }); }
+async function ccLoad(force){
+  if(ccBusy||!ccCloud()||(!force&&Date.now()-ccLast<20000)) return; const D=ccData(); ccBusy=true; ccLast=Date.now(); const was=JSON.stringify(D);
+  try{ const {data,error}=await sb.from('pen_sessions').select('id,data,updated_at').eq('pitcher_id',CC_PID).order('updated_at',{ascending:false}).limit(1000); if(error) throw error;
+    ccErr=false; const seen=new Set(); (data||[]).forEach(r=>{ seen.add(r.id); const m=D[r.id]; if(m&&m.dirty) return; D[r.id]={...r.data,at:r.updated_at}; });
+    if((data||[]).length<1000) Object.keys(D).forEach(id=>{ if(!seen.has(id)&&!D[id].dirty) delete D[id]; }); ccStore(); }
+  catch(e){ ccErr=true; }
+  ccBusy=false; Object.keys(D).forEach(id=>{ if(D[id].dirty&&!ccT[id]) ccSave(id); });
+  if(JSON.stringify(D)!==was&&schedTab==='coach'&&!document.getElementById('tab-schedule').hidden) renderSchedule();
+}
+function ccSet(id,k,t){ const D=ccData(), o=D[id]||{}; D[id]={...o,k,t,by:ccMe(),uid:ccUid(),dirty:1}; ccStore(); ccStat(id,'Saving…'); clearTimeout(ccT[id]); ccT[id]=setTimeout(()=>ccSave(id),800); }
+async function ccSave(id){
+  clearTimeout(ccT[id]); delete ccT[id]; const D=ccData(), m=D[id]; if(!m||!m.dirty) return; const sent=m.t, {dirty,at,...row}=m;
+  if(!ccCloud()){ delete m.dirty; ccStore(); ccStat(id,'Saved'); return; }
+  try{
+    if(id.startsWith('ccal:plan:')){   // someone else changed the same plan since this phone loaded it: keep his version too
+      const g=await sb.from('pen_sessions').select('data,updated_at').eq('id',id).maybeSingle(); if(g.error) throw g.error;
+      if(g.data&&g.data.updated_at!==at&&g.data.data&&g.data.data.uid!==ccUid()&&g.data.data.t&&g.data.data.t!==sent) row.prev={t:g.data.data.t,by:g.data.data.by}; }
+    const now=new Date().toISOString(), r=await sb.from('pen_sessions').upsert({id,team:'cu',day:CC_DAY,pitcher_id:CC_PID,pitcher_name:null,data:row,updated_at:now}).select('updated_at'); if(r.error||!r.data||!r.data.length) throw r.error||new Error('not saved');
+    m.at=r.data[0].updated_at; if(row.prev) m.prev=row.prev;
+    if(m.t===sent){ delete m.dirty; ccStat(id,'Saved'); } else ccT[id]=setTimeout(()=>ccSave(id),500);
+    ccStore();
+  }catch(e){ ccStat(id,'Not saved online yet. It is kept on this device and will try again.'); }
+}
+const ccStat=(id,t)=>{ const el=document.querySelector(`[data-ccstat="${id}"]`); if(el) el.textContent=t; };
+function ccWeekDefault(){ const now=ymd(new Date()), n=(calD||[]).filter(e=>calKind(e.t)==='prac'&&e.s.slice(0,10)>=now).map(e=>e.s.slice(0,10)).sort()[0]; return ymd(weekStart(parse(n||now))); }
+function ccField(id,k,label,ph,rows){ const m=ccData()[id]||{};
+  return `<label class="cc-f"><span>${label}<em data-ccstat="${id}">${m.dirty?'Not saved online yet':m.t&&id.startsWith('ccal:plan:')&&m.by?`Last edit: ${esc(m.by)}`:''}</em></span><textarea data-cc="${id}" data-cck="${k}" rows="${rows}" placeholder="${ph}">${esc(m.t||'')}</textarea></label>`; }
+function ccOthers(k){ return Object.entries(ccData()).filter(([id,m])=>id.startsWith('ccal:note:'+k+':')&&m.uid!==ccUid()&&(m.t||'').trim()).map(([,m])=>`<div class="cc-o"><b>${esc(m.by||'Coach')}’s notes</b><p>${esc(m.t)}</p></div>`).join(''); }
+function ccShare(k){ const t=((ccData()['ccal:plan:'+k]||{}).t||'').trim(), pub=pracOf(k);
+  return pub?`<span class="cc-on">${pub===t?'Players can see this plan':'Players see an older version'}</span>${pub!==t&&t?`<button type="button" class="cc-b go" data-ccpub="${k}">Update for players</button>`:''}<button type="button" class="cc-b" data-cchide="${k}">Hide from players</button>`
+    :`<span>Coaches only</span><button type="button" class="cc-b" data-ccpub="${k}" ${t?'':'disabled'}>Show to players</button>`; }
+function renderCoachCal(el){
+  if(!ccWeek) ccWeek=ccWeekDefault(); const by=calDays(), now=ymd(new Date()), u=ccUid(), a=parse(ccWeek), wk='w:'+ccWeek;
+  el.innerHTML=`<section class="tcal cc"><div class="tc-head"><button type="button" data-ccwk="-7" aria-label="Previous week">‹</button><h2>${sFmt(ccWeek)} – ${sFmt(ymd(addDays(a,6)))}</h2><button type="button" data-ccwk="7" aria-label="Next week">›</button></div>
+    <p class="cc-lock">Only coaches can see this page. It saves as you type.</p>
+    <div class="cc-day cc-meet">${ccField(`ccal:note:${wk}:${u}`,wk,'My meeting notes for this week','Decisions, to-dos, who is doing what',5)}${ccOthers(wk)}</div>
+    ${[...Array(7)].map((_,i)=>{ const k=ymd(addDays(a,i)), l=by[k]||[], pid='ccal:plan:'+k, prev=(ccData()[pid]||{}).prev;
+      return `<div class="cc-day ${k===now?'today':''}"><div class="cc-dh"><b>${DOWL[i]}</b><span>${sFmt(k)}</span>${k===now?'<em>Today</em>':''}</div>
+        <div class="tc-ev">${l.map(e=>`<div class="tc-e k-${calKind(e.t)}"><b>${esc(e.t)}</b><span>${calWhen(e,k)}${e.l?` · ${esc(e.l)}`:''}</span></div>`).join('')||'<p class="tc-no">Nothing on the calendar.</p>'}</div>
+        <div class="cc-two"><div>${ccField(pid,k,'Practice plan','12:00 Arm prep&#10;12:20 Bullpens, two at a time',4)}<div class="cc-sh" data-ccsh="${k}">${ccShare(k)}</div>${prev?`<details class="cc-o"><summary>${esc(prev.by||'Coach')}’s earlier version</summary><p>${esc(prev.t)}</p></details>`:''}</div>
+        <div>${ccField(`ccal:note:${k}:${u}`,k,'My notes','Notes for you and the staff',4)}${ccOthers(k)}</div></div></div>`; }).join('')}
+    <p class="tc-foot">${calAt?`Calendar last synced: ${calStamp()}`:''}${ccErr?'<br>Could not refresh the notes just now. Anything you type is kept on this device.':''}</p></section>`;
+  el.querySelectorAll('.cc textarea').forEach(ccGrow);
+}
+const ccGrow=t=>{ t.style.height='auto'; t.style.height=(t.scrollHeight+2)+'px'; };
+document.addEventListener('input',e=>{ const t=e.target; if(!t.dataset||!t.dataset.cc) return; ccSet(t.dataset.cc,t.dataset.cck,t.value); ccGrow(t); const sh=document.querySelector(`[data-ccsh="${t.dataset.cck}"]`); if(sh&&t.dataset.cc.startsWith('ccal:plan:')) sh.innerHTML=ccShare(t.dataset.cck); });
+document.addEventListener('focusout',e=>{ if(e.target.dataset&&e.target.dataset.cc) ccSave(e.target.dataset.cc); });
+const ccFlush=()=>{ if(CC&&ccOk()) Object.keys(CC).forEach(id=>{ if(CC[id].dirty) ccSave(id); }); };
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) ccFlush(); }); addEventListener('online',ccFlush);
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-schedtab],[data-ccwk]')&&document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.cc) document.activeElement.blur();
+  const w=e.target.closest('[data-ccwk]'); if(w){ ccWeek=ymd(addDays(parse(ccWeek),+w.dataset.ccwk)); renderSchedule(); return; }
+  const p=e.target.closest('[data-ccpub]'), h=e.target.closest('[data-cchide]'); if(!p&&!h||!ccOk()) return;
+  const b=p||h, k=p?p.dataset.ccpub:h.dataset.cchide, t=((ccData()['ccal:plan:'+k]||{}).t||'').trim(); b.disabled=true;
+  if(!(typeof CH_DIRTY!=='undefined'&&CH_DIRTY)) await loadTeamSet(true);
+  const old=TEAM_SET.prac||{}, prac={...old}; if(p) prac[k]={t,at:new Date().toISOString()}; else delete prac[k];
+  TEAM_SET.prac=prac; const r=await saveTeamSet(); if(!r.ok) TEAM_SET.prac=old;
+  toast(!r.ok?'That did not save. Check your connection and try again.':p?'Players can see this plan on the team calendar':'Hidden from players');
+  const sh=document.querySelector(`[data-ccsh="${k}"]`); if(sh) sh.innerHTML=ccShare(k);
+},true);
+(function(){ const st=document.createElement('style'); st.textContent=`
+.tc-plan{padding:9px 12px;border-radius:8px;background:#0E2A3A;border:1px solid rgba(34,199,240,.35);overflow-wrap:anywhere} .tc-plan b{font:700 15px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#7FE0F7} .tc-plan p,.cc-o p{margin:4px 0 0;white-space:pre-wrap;font-size:15px;line-height:1.45;color:#fff}
+.cc-lock{margin:0 0 12px;font-size:14px;color:#C3CCDB}
+.cc-day{padding:14px;margin:0 0 12px;border-radius:12px;background:#101A2F;border:1px solid rgba(255,255,255,.12)} .cc-day.today{border-color:#22C7F0} .cc-meet{background:#1A1730;border-color:rgba(183,156,255,.4)}
+.cc-dh{display:flex;align-items:baseline;gap:10px;margin-bottom:8px} .cc-dh b{font:700 22px/1 var(--display);text-transform:uppercase;letter-spacing:.02em} .cc-dh span{color:#C3CCDB;font-size:14px} .cc-dh em{font:700 13px var(--display);letter-spacing:.08em;color:#22C7F0;text-transform:uppercase}
+.cc-two{display:grid;gap:12px;margin-top:12px} @media (min-width:760px){ .cc-two{grid-template-columns:1fr 1fr} .cc .tc-ev{flex-direction:row;flex-wrap:wrap} }
+.cc-f{display:block} .cc-f>span{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px;font:700 15px var(--display);letter-spacing:.04em;color:#fff} .cc-f em{font:400 12.5px var(--body);letter-spacing:0;color:#AEB9CC;text-align:right}
+.cc-f textarea{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:#0A1122;color:#fff;font:400 16px/1.45 var(--body);resize:vertical;overflow:hidden} .cc-f textarea::placeholder{color:#8593AB} .cc-f textarea:focus{outline:2px solid #22C7F0;outline-offset:0}
+.cc-sh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:13.5px;color:#C3CCDB} .cc-sh span{margin-right:auto} .cc-sh .cc-on{color:#8FE3B0}
+.cc-b{min-height:44px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,.28);background:#14213B;color:#fff;font:600 14px var(--body);cursor:pointer} .cc-b.go{background:#B30838} .cc-b:disabled{opacity:.45;cursor:default}
+.cc-o{margin-top:10px;padding:9px 12px;border-radius:8px;background:rgba(255,255,255,.06);overflow-wrap:anywhere} .cc-o b,.cc-o summary{font:700 14px var(--display);letter-spacing:.03em;color:#CFE0FF}
+@media (max-width:480px){ .tc-tabs button{font-size:14px;letter-spacing:.02em;padding:0 4px} }
+`; document.head.appendChild(st); })();
+const calOpen=()=>(schedTab==='cal'||schedTab==='coach')&&!document.hidden&&!document.getElementById('tab-schedule').hidden;
 setInterval(()=>{ if(calOpen()) calLoad(true); },120000);
 document.addEventListener('visibilitychange',()=>{ if(calOpen()) calLoad(true); });
 (function(){ const st=document.createElement('style'); st.textContent=`
