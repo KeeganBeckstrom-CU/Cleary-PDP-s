@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261229151500';
+window.APP_BUILD='20261229151600';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -8958,7 +8958,9 @@ function tvPlace(){ const st=document.querySelector('#clubBody .club-stage'); if
     const gr=bm.querySelector('linearGradient'); gr.setAttribute('x1',lx); gr.setAttribute('y1',ly); gr.setAttribute('x2',cx); gr.setAttribute('y2',cy); }
   const pj=st.querySelector('.holo-proj'); if(pj){ pj.style.left=P.lx+'%'; pj.style.top=P.ly+'%'; }
 }
+const TV_OFF=true;   // clubhouse TV taken out (Keegan, Dec 29, 2026): the practice plan has its spot. Set to false to bring it back.
 function tvMount(){
+  if(TV_OFF) return;
   const st=document.querySelector('#clubBody .club-stage'); if(!st) return;
   st.querySelectorAll('.holo,.holo-beam,.holo-proj,.vw-off,.ctv').forEach(n=>n.remove()); if(!tvCfg().on) return;
   st.insertAdjacentHTML('beforeend',`<span class="vw-off" aria-hidden="true"></span>
@@ -9024,7 +9026,7 @@ document.addEventListener('keydown',e=>{ const g=document.getElementById('tvGuid
 // ---------- Coach's Cheats: TV on/off ----------
 const _cc13=typeof cheatsCodes==='function'?cheatsCodes:null;
 cheatsCodes=function(line){ if(_cc13) _cc13(line); const c=tvCfg();
-  line(`<span class="ct-k">const</span> <span class="ct-v">CLUBHOUSE_TV</span> = ${ctBool('tv_on',c.on)};  <span class="ct-c">// tap the TV in the clubhouse to change channels</span>`); };
+  if(!TV_OFF) line(`<span class="ct-k">const</span> <span class="ct-v">CLUBHOUSE_TV</span> = ${ctBool('tv_on',c.on)};  <span class="ct-c">// tap the TV in the clubhouse to change channels</span>`); };
 const _cb13=typeof cheatsBind==='function'?cheatsBind:null;
 cheatsBind=function(body){ if(_cb13) _cb13(body);
   const t=body.querySelector('[data-ct="tv_on"]'); if(t) t.addEventListener('click',()=>{ const c=tvCfg(); TEAM_SET.ticker={...(TEAM_SET.ticker||{}),on:!c.on}; }); };
@@ -9688,7 +9690,7 @@ body[data-tab="clubhouse"]:not(.on-club) .to-club{display:none!important}
     {k:'field',     n:'Under the Lights',  d:'Mowed grass, chalk lines and the clay track under the lights.', nw:1}
   ];
   const SW={standard:'CLEARY',notebook:'Log',chalk:'Today',scoreboard:'0 1 2',pinstripe:'CLEARY',glove:'Gamer',field:'Field'};
-  const SHOW={k:'show',n:'MLB the Show',d:'The clubhouse: the TV up top, your menu underneath.'};
+  const SHOW={k:'show',n:'MLB the Show',d:'The clubhouse: the practice plan up top, your menu underneath.'};
   const CLIP={k:'clipboard',n:"Coach's Clipboard",d:'Hardboard and metal clip on the wood desk. The original.'};
   const looksFor=s=>s==='clubhouse'?[SHOW,...LOOKS]:s==='coach-view'?[CLIP,...LOOKS.filter(x=>x.k!=='notebook')]:LOOKS;
   SW.show='The Show'; SW.clipboard='📋';
@@ -11827,18 +11829,30 @@ function planHTML(p,pid){
   return `<article class="pp-card"><div class="pp-hd"><img src="cu-logo.svg" alt=""><div><b>Cleary Baseball</b><span>${esc(nice(p.date))}</span></div><img src="cu-logo.svg" alt=""></div><div class="pp-secs">${SECS.map(sec).join('')}</div>${foot?`<div class="pp-ft">${foot}</div>`:''}</article>`;
 }
 function openPlans(list){ if(list.length) showSheet(`<div class="pp-sheet"><h3>Practice plan</h3>${list.map(p=>planHTML(p,myPid())).join('')}</div>`,'Practice plan'); }
-function barHTML(){
-  if(coachSide()){ if(!LOADED) return ''; const t=etToday(), p=PL[t], on=isLive(p);
-    return `<button type="button" class="pp-bar" data-ppgo="coach"><img src="cu-logo.svg" alt=""><span><small>Practice plan · Today</small><b>${on?'Posted until 11:59 PM':has(p)?'Saved, not posted':'Not posted'}</b></span><i aria-hidden="true">›</i></button>`; }
-  const L=live(); if(!L.length) return ''; const p=L[0];
-  const me=myPid(), at=k=>(p[k]||[]).find(r=>r.pid&&r.pid===me), pen=at('pen'), lbp=at('lbp'), mine=[pen&&'Your bullpen'+(pen.t?' · '+amount(p,'pen',pen):''),lbp&&(pen?'Live':"You're live")+(lbp.t?' · '+amount(p,'lbp',lbp):'')].filter(Boolean).join(', '), first=[...(p.team||[]),...(p.ind||[])].find(r=>/\d/.test(r.t||'')&&r.e);
-  const line=mine?mine:first?`${first.t} ${first.e}`:'See the plan';
-  return `<button type="button" class="pp-bar" data-ppgo="live"><img src="cu-logo.svg" alt=""><span><small>Practice plan · ${esc(rel(p.date))}${L.length>1?` · +${L.length-1} more`:''}</small><b>${esc(line)}</b></span><i aria-hidden="true">›</i></button>`;
+// The main screen: the plan itself, between the top bar and the menu (it took the clubhouse TV's spot)
+const nextPractice=()=>{ try{ const t=etToday(); return (calD||[]).filter(e=>calKind(e.t)==='prac'&&e.s.includes('T')&&e.s.slice(0,10)>=t).sort((a,b)=>a.s<b.s?-1:1)[0]||null; }catch(e){ return null; } };
+function mainHTML(){
+  if(!LOADED) return '';
+  const co=coachSide(), t=etToday(), L=co?Object.values(PL).filter(p=>has(p)&&p.date>=t).sort((a,b)=>a.date.localeCompare(b.date)):live(), p=L[0], pid=myPid(), np=nextPractice(), g=typeof nextGame==='function'?nextGame():null;
+  const state=!p||!co?'':isLive(p)?'Pitchers can see it':isSched(p)?`Pitchers see it ${short(p.from)}`:'Saved, not posted';
+  const mine=!co&&p&&pid?ARMS.flatMap(k=>(p[k]||[]).filter(r=>r.pid===pid).map(r=>`${k==='pen'?'Your bullpen':'You’re live'}${r.t?': '+amount(p,k,r):''}`)):[];
+  const secs=p?SECS.filter(([k])=>(p[k]||[]).some(filled)):[];
+  const out=p?(p.out||[]).map(manName).filter(Boolean):[], jobs=p?(p.jobs||[]).filter(x=>x.j&&x.w):[];
+  const body=p?`<div class="ppm-secs">${secs.map(([k,name])=>`<section><h4>${name}</h4>${(p[k]||[]).filter(filled).map(r=>{ const me=ARMS.includes(k)&&pid&&r.pid===pid; return `<div class="ppm-r ${me?'me':''}"><b>${esc(ARMS.includes(k)?amount(p,k,r):r.t||'')}</b><span>${esc(r.e||'')}${me?' <em>You</em>':''}${r.m||r.n?`<small>${esc([r.m?r.m+' min':'',r.n].filter(Boolean).join(' · '))}</small>`:''}</span></div>`; }).join('')}</section>`).join('')||'<p class="ppm-no">Nothing filled in yet.</p>'}</div>
+      ${out.length?`<p class="ppm-x"><b>Injured / Limited</b> ${out.map(esc).join(', ')}</p>`:''}${jobs.length?`<p class="ppm-x"><b>Jobs</b> ${jobs.map(x=>`${esc(x.j)}: ${esc(x.w)}`).join(' · ')}</p>`:''}${p.quote?`<p class="ppm-x"><b>Quote of the week</b> ${esc(p.quote)}</p>`:''}`
+    :`<p class="ppm-no">${co?'No practice plan made yet.':'No practice plan posted yet.'}${np?` Next practice: <b>${esc(rel(np.s.slice(0,10)))}, ${calWhen(np,np.s.slice(0,10))}</b> (${esc(np.t)}).`:''}</p>`;
+  const n=g?Math.round((parse(g.d)-todayD)/864e5):0;
+  return `<div class="ppm-h"><div><small>Practice plan</small><b>${p?esc(rel(p.date))+(rel(p.date)===short(p.date)?'':` <span>${esc(short(p.date))}</span>`):'Up next'}</b>${state?`<em class="${isLive(p)?'on':''}">${esc(state)}</em>`:''}</div>
+      ${co?`<button type="button" data-ppgo="coach">${p?'Edit':'Make a plan'}</button>`:L.length>1?`<button type="button" data-ppgo="live">+${L.length-1} more</button>`:p?'<button type="button" data-ppgo="live">Open</button>':''}</div>
+    ${mine.length?`<p class="ppm-me">${esc(mine.join(' · '))}</p>`:''}<div class="ppm-b" tabindex="0" role="region" aria-label="Practice plan">${body}</div>${g?`<a class="ppm-g" href="#schedule">Next game: <b>${esc(gameVs(g))}</b> · ${esc(sFmt(g.d))} · ${n<=0?'today':n===1?'tomorrow':n+' days'}</a>`:''}`;
 }
+let mainWas='';
 function paintClub(){
   const room=document.getElementById('clubBody'), tab=document.getElementById('tab-clubhouse'); if(!room||!tab||tab.hidden) return;
-  const dock=room.querySelector('.cm-dock'); if(!dock) return; const old=dock.querySelector('.pp-bar'), h=barHTML();
-  if(old&&old.outerHTML===h) return; if(old) old.remove(); if(h){ const m=dock.querySelector('.cm-menu'); if(m) m.insertAdjacentHTML('beforebegin',h); else dock.insertAdjacentHTML('afterbegin',h); }
+  const dock=room.querySelector('.cm-dock'); if(!dock) return; let box=room.querySelector('.ppm'); const h=mainHTML();
+  if(!h){ if(box) box.remove(); return; } if(box&&mainWas===h) return;
+  const at=box?(box.querySelector('.ppm-b')||{}).scrollTop||0:0; if(!box){ dock.insertAdjacentHTML('beforebegin','<section class="ppm"></section>'); box=room.querySelector('.ppm'); }
+  box.innerHTML=mainWas=h; const b=box.querySelector('.ppm-b'); if(b) b.scrollTop=at;
 }
 // the plan on its own day: Weekly Schedule cards and Today's Work
 function dayBtn(k){ const p=PL[k]; return forPitchers(p)?`<button type="button" class="btn ghost sm pp-day" data-ppday="${k}">Practice plan ›</button>`:''; }
@@ -11848,7 +11862,7 @@ function paintDay(){ const el=document.getElementById('detail'); if(!el) return;
 const paint=()=>{ try{ paintClub(); paintWeek(); paintDay(); }catch(e){} };
 const refresh=async force=>{ await load(force); paint(); };
 
-const _rcP=renderClubhouse; renderClubhouse=function(){ _rcP.apply(this,arguments); paintClub(); if(!LOADED) refresh(); };
+const _rcP=renderClubhouse; renderClubhouse=function(){ _rcP.apply(this,arguments); paintClub(); if(!LOADED) refresh(); if(typeof calLoad==='function') calLoad().then(paintClub).catch(()=>{}); };
 const _rhP=renderHome; renderHome=function(){ _rhP.apply(this,arguments); try{ paintWeek(); }catch(e){} if(!LOADED) refresh(); };
 const _rdP=renderDetail; renderDetail=function(){ _rdP.apply(this,arguments); try{ paintDay(); }catch(e){} };
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') refresh(true); });
@@ -11989,6 +12003,17 @@ document.addEventListener('input',onEdit); document.addEventListener('change',on
 window.addEventListener('beforeunload',e=>{ if(PP.ed&&PP.dirty){ e.preventDefault(); e.returnValue=''; } });
 
 const css=document.createElement('style'); css.textContent=`
+.cm-ui>.ppm{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;width:100%;max-width:1000px;margin:0 auto;box-sizing:border-box;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:rgba(9,17,35,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;overflow:hidden;pointer-events:auto}
+.cm-dock{flex:none}
+.ppm-h{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 10px 16px;border-bottom:1px solid rgba(255,255,255,.12)} .ppm-h>div{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 10px} .ppm-h small{flex:1 0 100%;font:600 13px var(--body);color:#B4C1D6} .ppm-h b{font:700 25px/1.05 var(--display)} .ppm-h b span{font-size:17px;color:#C9D8EC} .ppm-h em{font:600 13px var(--body);font-style:normal;color:#F2C14E} .ppm-h em.on{color:#8FE3B0}
+.ppm-h button{flex:none;min-height:44px;padding:0 16px;border-radius:11px;border:1px solid rgba(255,255,255,.24);background:#002B5C;color:#fff;font:700 16px var(--display);cursor:pointer} .ppm-h button:hover{background:#0A3F7E}
+.ppm-me{flex:none;margin:0;padding:9px 16px;background:#B30838;font:700 18px/1.15 var(--display);color:#fff}
+.ppm-b{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 16px 12px} .ppm-b:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+.ppm-secs{display:grid;gap:12px 26px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))} .ppm-secs h4{margin:0 0 4px;font:700 18px var(--display);color:#FF8AA5}
+.ppm-r{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;padding:5px 0;font:500 15.5px/1.3 var(--body);border-top:1px solid rgba(255,255,255,.08)} .ppm-r b{font-weight:700;color:#C9D8EC;overflow-wrap:anywhere} .ppm-r span{overflow-wrap:anywhere} .ppm-r small{display:block;font-size:13px;color:#B4C1D6} .ppm-r.me{margin:0 -8px;padding:6px 8px;border-radius:8px;background:rgba(179,8,56,.4)} .ppm-r em{font:700 12px var(--body);font-style:normal;padding:1px 7px;border-radius:6px;background:#B30838}
+.ppm-x{margin:10px 0 0;font:400 14.5px/1.4 var(--body);color:#DDE6F3} .ppm-x b{color:#fff} .ppm-no{margin:2px 0;font:400 15.5px/1.45 var(--body);color:#DDE6F3} .ppm-no b{color:#fff}
+.ppm-g{flex:none;display:block;padding:11px 16px;border-top:1px solid rgba(255,255,255,.12);font:500 14px var(--body);color:#C9D8EC;text-decoration:none} .ppm-g b{color:#fff}
+@media (max-height:520px) and (min-aspect-ratio:1/1){ .ppm-g{display:none} .ppm-h small{display:none} .ppm-h{padding:6px 8px 6px 14px} }
 .pp-bar{pointer-events:auto;align-self:center;display:flex;align-items:center;gap:12px;width:100%;max-width:560px;min-height:54px;padding:8px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.22);border-left:5px solid #B30838;background:rgba(0,43,92,.94);color:#fff;text-align:left;cursor:pointer;box-sizing:border-box}
 .pp-bar img{width:40px;height:auto;flex:none}.pp-bar span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.pp-bar small{font:600 12px var(--body);color:#C9D8EC}.pp-bar b{font:700 18px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pp-bar i{font:400 26px/1 var(--body)}
 .cm-dock>.pp-bar{margin:0 auto}
