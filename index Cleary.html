@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261228114540';
+window.APP_BUILD='20261229092749';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -7154,29 +7154,66 @@ function clubModeBar(){
       <p class="club-eye">You're seeing exactly what <b>${esc(cvName((C.athletes[cur]||{}).name||''))}</b> sees</p>`:''}</div>`;
 }
 document.addEventListener('change',e=>{ if(e.target.id==='clubPick') viewAs(e.target.value); });
+// Icons for the clubhouse menu (24x24 line art)
+const CM_IC={
+  'daily-work':'<circle cx="12" cy="12" r="9"/><path d="M6.2 5.2c2.4 3.6 2.4 10 0 13.6M17.8 5.2c-2.4 3.6-2.4 10 0 13.6"/>',
+  'coach-view':'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 17.5h4"/>',
+  'personal-plan':'<path d="M4 20l1-4.2L16.2 4.6a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19z"/><path d="M14.4 6.4l3.2 3.2"/>',
+  chat:'<path d="M4 5h16v11H10.5L6 20v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+  home:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8.8 15l2.3 2.2 4.2-4.4"/>',
+  schedule:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8 13.2h.01M12 13.2h.01M16 13.2h.01M8 16.8h.01M12 16.8h.01"/>',
+  leaders:'<path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0zM7.5 5.5H4.2c0 3 1.3 4.7 3.6 5M16.5 5.5h3.3c0 3-1.3 4.7-3.6 5M12 13.5V17M8.5 20.5h7M9.5 20.5c0-2 1-3.5 2.5-3.5s2.5 1.5 2.5 3.5"/>',
+  stats:'<path d="M4 20.5h16M6.5 17v-5M12 17V5M17.5 17V9"/>',
+  profile:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.4-6.3 7.5-6.3s6.900 2.300 7.500 6.300"/>',
+  cheats:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  pens:'<path d="M6 4h12v16H6zM10 4v16M14 4v16M6 9.300h12M6 14.700h12"/>',
+  lab:'<path d="M9.500 3h5M10.500 3v6L5 18.500a1.600 1.600 0 0 0 1.400 2.500h11.200a1.600 1.600 0 0 0 1.400-2.500L13.500 9V3M7.500 15h9"/>',
+  '@help':'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.300a2.600 2.600 0 1 1 3.700 2.500c-.8.4-1.200.9-1.200 1.900M12 16.800h.01"/>',
+  '@account':'<circle cx="12" cy="12" r="3.200"/><path d="M12 3v2.600M12 18.400V21M3 12h2.600M18.400 12H21M5.600 5.600l1.900 1.900M16.500 16.500l1.900 1.900M18.400 5.600l-1.900 1.900M7.500 16.500l-1.900 1.900"/>',
+  '@look':'<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800H18a3 3 0 0 0 3-3.200C20.700 7 17 3 12 3z"/><path d="M7.800 12h.01M9.800 8h.01M14.500 7.500h.01"/>',
+  '@ann':'<path d="M4 10v4h3l8 4.500v-13L7 10zM18.500 9.500c1 1.500 1 3.500 0 5M8 14.300l1.200 5h2.300l-1-4"/>'};
+const cmIcon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CM_IC[k]||CM_IC['daily-work']}</svg>`;
+// The menu order: the big button, the one beside it, then the tiles
+const CM_ORDER={p:['daily-work','personal-plan','home','chat','schedule','leaders','stats','profile','lab'],c:['coach-view','chat','pens','schedule','leaders','stats','lab','cheats']};
 function renderClubhouse(allowed){
   const el=document.getElementById('clubBody'); if(!el) return;
   const coach=isCoachUser()&&!window.VIEW_AS;
   const unread=(()=>{ try{ return chatUnreadTotal(); }catch(e){ return 0; } })();
-  const stops=CLUB_STOPS.map(s=>{ const r=coach?s.c:s.p; if(!r) return null; const [label,dest]=r; if(dest[0]!=='@'&&!allowed.includes(dest)) return null; return {...s,label,dest}; }).filter(Boolean);
+  const names={pens:'Bullpens'}; CLUB_STOPS.forEach(s=>{ const r=coach?s.c:s.p; if(r) names[r[1]]=r[0]; });
+  const [main,side,...rest]=CM_ORDER[coach?'c':'p'].filter(d=>names[d]&&allowed.includes(d));
+  if(rest.length%3&&rest.length%4) rest.push('@help');   // keeps the last row full
   const nm=(typeof S!=='undefined'&&S&&S.name)||(document.getElementById('heyName')||{}).textContent||(coach?'Coach':'Pitcher');
-  const role=coach?'Coaching staff':['Pitcher',S&&S.throws?(S.throws==='L'?'LHP':'RHP'):''].filter(Boolean).join(' · ');
   const velo=!coach&&S&&S.velo?S.velo:'';
-  const newB=d=>d==='chat'&&unread?`<i class="hs-new">${unread}</i>`:'';
-  el.innerHTML=`<div class="club" id="clubRoom">
-    <div class="club-stage">${CLUB_SCENE}
-      ${stops.map(s=>`<button type="button" class="hs ${s.primary?'primary':''} ${s.flip?'flip':''} ${s.pflip?'pflip':''}" style="--x:${s.x}%;--y:${s.y}%;--px:${s.px}%;--py:${s.py}%" data-clubgo="${s.dest}"><span class="hs-dot"></span><span>${esc(s.label)}</span>${newB(s.dest)}</button>`).join('')}
-    </div></div>
-    ${isCoachUser()?clubModeBar():''}
-    <button type="button" class="club-card" data-clubgo="${coach?'home':'profile'}" aria-label="Open your profile">
-      <span class="club-ava">${esc(initials(nm))}${unread?'<i class="club-alert" title="New messages">!</i>':''}</span>
-      <span class="club-who"><b>${esc(nm)}</b><span>${esc(role)}</span>${velo?`<span class="club-ovr"><i>${esc(String(velo))}</i> VELO</span>`:''}${window.VIEW_AS?'<span class="club-pv">👁 Player view</span>':''}</span>
-    </button>
-    `;
-  const logo=document.querySelector('header .logo img'); const li=el.querySelector('.club-logo'); if(logo&&li) li.setAttribute('href',logo.getAttribute('src'));
-  const room=document.getElementById('clubRoom');   // start looking at the tunnel to the field
+  const role=coach?'Coaching staff':['Pitcher',S&&S.throws?(S.throws==='L'?'LHP':'RHP'):'',velo?`${velo} mph`:''].filter(Boolean).join(' · ');
+  const p=coach?null:dayPlan(TODAY), day=`${DOW[todayD.getDay()]} ${todayD.getMonth()+1}/${todayD.getDate()}`;
+  const logged=!coach&&!!(LOG.entries||{})[TODAY];
+  const eye=coach?day:`${day}${p?' · '+label(p):''}`;
+  const sideSub=side==='chat'?(unread?`${unread} new`:'Player messages'):(logged?'Done today':'Not logged yet');
+  const newB=d=>d==='chat'&&unread?`<i class="cm-new">${unread}</i>`:'';
+  const ib=(k,attr,lbl)=>`<button type="button" class="cm-ib" ${attr} aria-label="${lbl}" title="${lbl}">${cmIcon(k)}</button>`;
+  el.innerHTML=`<div class="club" id="clubRoom"><div class="club-stage">${CLUB_SCENE}</div></div>
+    <div class="cm-ui">
+      <div class="cm-top">
+        <button type="button" class="club-card" data-clubgo="${coach?'home':'profile'}" aria-label="${coach?'Open the staff board':'Open your profile'}">
+          <span class="club-ava">${esc(initials(nm))}</span>
+          <span class="club-who"><b>${esc(nm)}</b><span>${esc(role)}</span></span></button>
+        <div class="cm-ibs">${coach?ib('@ann','data-annall','Announcements'):''}${ib('@look','data-cmlook','Change the look')}${ib('@help','data-clubgo="@help"','Help')}${ib('@account','data-clubgo="@account"','Settings')}</div>
+        ${isCoachUser()?clubModeBar():''}
+      </div>
+      <div class="cm-dock">
+        <div class="cm-ann"></div>
+        <div class="cm-menu n${rest.length}">
+          <button type="button" class="cm-tile cm-main" data-clubgo="${main}"><span class="cm-ic">${cmIcon(main)}</span><span class="cm-tx"><small>${esc(eye)}</small><b>${esc(names[main])}</b><span class="cm-sub">${coach?'Every pitcher, at a glance':''}</span></span></button>
+          <button type="button" class="cm-tile cm-side ${logged?'done':''}" data-clubgo="${side}">${cmIcon(side)}<b>${esc(names[side])}</b><small>${sideSub}</small>${newB(side)}</button>
+          <div class="cm-grid" style="--n:${rest.length}">${rest.map(d=>`<button type="button" class="cm-tile" data-clubgo="${d}">${cmIcon(d)}<b>${esc(d==='@help'?'Help':names[d])}</b>${newB(d)}</button>`).join('')}</div>
+        </div>
+      </div>
+    </div>`;
+  const room=document.getElementById('clubRoom'), dock=el.querySelector('.cm-dock');
+  if(window.ResizeObserver){ if(window._cmRO) window._cmRO.disconnect(); window._cmRO=new ResizeObserver(()=>{ document.body.style.setProperty('--dockh',(innerHeight-dock.getBoundingClientRect().top)+'px'); if(typeof tvPlace==='function') tvPlace(); }); window._cmRO.observe(dock); }
   requestAnimationFrame(()=>{ if(!matchMedia('(max-aspect-ratio: 1/1)').matches && room.scrollWidth>room.clientWidth) room.scrollLeft=room.scrollWidth*0.52-room.clientWidth/2; });
 }
+document.addEventListener('click',e=>{ if(e.target.closest('[data-cmlook]')){ const b=document.querySelector('.lk-btn'); if(b) b.click(); } });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-clubgo]'); if(b) clubGo(b.dataset.clubgo); });
 
 // ===== IMMERSIVE ROOMS: dress each section as the object it is in the clubhouse =====
@@ -7237,12 +7274,12 @@ function padBits(){
 })();
 // Tapping a spot in the clubhouse walks you into it
 document.addEventListener('click',e=>{
-  const b=e.target.closest('.hs[data-clubgo]'); if(!b||b.dataset.clubgo[0]==='@') return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const b=e.target.closest('.cm-tile[data-clubgo]'); if(!b||b.dataset.clubgo[0]==='@') return;
+  const st=document.querySelector('#clubBody .club-stage');
+  if(!st||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   e.stopImmediatePropagation();
-  const st=b.closest('.club-stage'); const r=st.getBoundingClientRect(), br=b.getBoundingClientRect();
-  st.style.transformOrigin=`${((br.left+18-r.left)/r.width*100).toFixed(1)}% ${((br.top+br.height/2-r.top)/r.height*100).toFixed(1)}%`;
-  st.classList.add('zoom'); setTimeout(()=>clubGo(b.dataset.clubgo),360);
+  st.style.transformOrigin='50% 54%'; st.closest('#clubBody').classList.add('cm-out');
+  st.classList.add('zoom'); setTimeout(()=>clubGo(b.dataset.clubgo),240);
 },true);
 
 // Back to the clubhouse from any screen
@@ -8707,9 +8744,9 @@ function annRerender(){
 function annClubPill(){
   const room=document.getElementById('clubBody'); if(!room) return;
   room.querySelector('.ann-pill')?.remove();
-  const a=ANN[0], coach=annCoach(); if(!a&&!coach) return;
+  const a=ANN[0], coach=annCoach(); if(!a) return;
   const n=annUnread();
-  room.insertAdjacentHTML('beforeend',`<button type="button" class="ann-pill ${n?'hot':''}" data-annall>
+  (room.querySelector('.cm-ann')||room).insertAdjacentHTML('beforeend',`<button type="button" class="ann-pill ${n?'hot':''}" data-annall>
     <span class="ann-pin">📌</span><span class="ann-txt"><small>${a?'Announcement · '+annWhen(a.created_at):'Announcements'}</small><b>${a?esc(a.title):'Post one for the team'}</b></span><i ${n?'':'hidden'}>${n}</i></button>`);
 }
 const _rc12=renderClubhouse; renderClubhouse=function(allowed){
@@ -8802,11 +8839,15 @@ function tvHomog(w,h,q){
 }
 const tvPhone=()=>matchMedia('(max-aspect-ratio: 1/1)').matches;
 // hologram spot (% of stage): x,y = centre of the picture, w = width; lx,ly = projector lens
-window.CLUB_HOLO=window.CLUB_HOLO||{d:{x:24,y:52,w:27,lx:24,ly:11,tilt:-9},p:{x:50,y:30,w:58,lx:84,ly:16.5,tilt:0}};
+window.CLUB_HOLO=window.CLUB_HOLO||{d:{x:24,y:57.5,w:27,lx:24,ly:11,tilt:-9},p:{x:50,y:30,w:58,lx:84,ly:16.5,tilt:0}};
 let _ctvT=null, _ctvRO=null;
 function tvPlace(){ const st=document.querySelector('#clubBody .club-stage'); if(!st) return;
-  const W=st.clientWidth, H=st.clientHeight, P=tvPhone()?window.CLUB_HOLO.p:window.CLUB_HOLO.d;
-  const el=st.querySelector('.holo'); if(!el) return;
+  const W=st.clientWidth, H=st.clientHeight, P=(()=>{ const P=tvPhone()?window.CLUB_HOLO.p:window.CLUB_HOLO.d, tb=document.querySelector('#clubBody .cm-top'), dk=document.querySelector('#clubBody .cm-dock');
+    if(!tb||!dk) return P;
+    const r=st.getBoundingClientRect(), y0=Math.max(...[...tb.children].map(n=>n.getBoundingClientRect().bottom))+14, y1=dk.getBoundingClientRect().top-14, w=Math.max(0,Math.min(innerWidth-28,(y1-y0)*1.6,560));   // phones: fill the gap between the top bar and the menu
+    if(!tvPhone()){ const dw=Math.min(P.w/100*W,(y1-y0)*1.45), h2=dw/3.2*1.06; return {...P,w:dw/W*100,y:Math.max((y0+h2-r.top)/H*100,Math.min(P.y,(y1-h2-r.top)/H*100)),off:dw<230}; }   // wide screens: same spot in the room, never under the menu
+    return {...P,x:(innerWidth/2-r.left)/W*100,y:(y0+w/3.2-r.top)/H*100,w:w/W*100,off:w<190}; })();
+  const el=st.querySelector('.holo'); if(!el) return; el.hidden=!!P.off; st.classList.toggle('tv-off',!!P.off);
   const pw=P.w/100*W, s=pw/640, ph=400*s, cx=P.x/100*W, cy=P.y/100*H;
   el.style.transform=`translate(${cx-pw/2}px,${cy-ph/2}px) perspective(${1400*s}px) rotateY(${P.tilt}deg) scale(${s})`;
   const off=st.querySelector('.vw-off'); if(off){ off.hidden=tvPhone(); if(!tvPhone()){ const q=window.CLUB_WALL.flatMap(([x,y])=>[x/100*W,y/100*H]); off.style.transform=tvHomog(100,100,q); } }
@@ -9162,6 +9203,71 @@ setInterval(()=>{ const now=new Date(); now.setHours(0,0,0,0); if(ymd(now)!==TOD
 .lk-pad,.lk-pencil{display:none}
 #tab-personal-plan:not(.lk-notebook) .pad-clip,#tab-personal-plan:not(.lk-notebook) .pad-pencil{display:none!important}
 
+
+/* ===== Clubhouse menu: one top bar, the TV, one tidy menu ===== */
+.club-shade{background:linear-gradient(180deg,rgba(6,11,22,.72) 0,rgba(6,11,22,.12) 24%,rgba(6,11,22,.1) 46%,rgba(6,11,22,.9) 82%,#060B16 100%)}
+.holo[hidden],.tv-off .holo-beam,.tv-off .holo-proj,.tv-off .vw-off{display:none}
+.cm-ui{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:space-between;gap:12px;pointer-events:none;transition:opacity .2s;
+  padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+.cm-out .cm-ui{opacity:0}
+.cm-ui button,.cm-ui select{pointer-events:auto}
+.cm-top{display:flex;align-items:center;gap:12px}
+.cm-top .club-card{position:static;transform:none;min-width:0;padding:4px 10px 4px 4px;border:0;border-radius:14px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;margin-right:auto}
+.cm-top .club-card:hover{background:rgba(255,255,255,.08)}
+.cm-top .club-ava{width:46px;height:46px;border-width:2px} .cm-top .club-ava img.cu{width:34px}
+.cm-top .club-who{min-width:0} .cm-top .club-who b{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .cm-top .club-who span{white-space:nowrap}
+.cm-ibs{display:flex;gap:8px;order:3}
+.cm-ib{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(8,15,30,.6);color:#E6ECF6;cursor:pointer}
+.cm-ib svg{width:21px;height:21px} .cm-ib:hover{background:rgba(255,255,255,.16)}
+.cm-top .club-mode{position:static;flex-direction:row;align-items:center;gap:8px;max-width:none}
+.cm-top .club-seg button{padding:9px 14px}
+.cm-top .club-mode select{height:44px;border-radius:999px}
+.cm-top .club-eye{display:none}
+.cm-dock{width:100%;max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.cm-menu{display:grid;grid-template-columns:minmax(270px,1.25fr) 150px minmax(0,3fr);gap:10px;min-height:0}
+.cm-grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px}
+.cm-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:104px;padding:12px 6px;border-radius:16px;border:1px solid rgba(255,255,255,.12);
+  background:rgba(11,21,42,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;cursor:pointer;text-align:center;transition:background .15s,border-color .15s,transform .12s;-webkit-tap-highlight-color:transparent}
+.cm-tile:hover{background:rgba(24,42,78,.9);border-color:rgba(255,255,255,.3)} .cm-tile:active{transform:scale(.97)}
+.cm-tile>svg{width:26px;height:26px;color:#9DB4D8}
+.cm-tile b{font:700 17px/1.1 var(--display);letter-spacing:.02em}
+.cm-tile small{font:600 12.5px/1.2 var(--body);color:#B4C1D6}
+.cm-main{flex-direction:row;justify-content:flex-start;gap:14px;padding:14px 18px;text-align:left;background:linear-gradient(105deg,#B30838,#8E0A35);border-color:rgba(255,255,255,.2)}
+.cm-main:hover{background:linear-gradient(105deg,#C40C41,#9E0D3D)}
+.cm-ic{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.15)} .cm-ic svg{width:29px;height:29px}
+.cm-tx{min-width:0;display:flex;flex-direction:column;gap:3px}
+.cm-main b{font-size:29px;line-height:1} .cm-main small{color:#FFDCE5;font-size:13.5px}
+.cm-sub,.cm-sub .club-same .cs-s{font:500 13px/1.3 var(--body);color:#FFE9EF} .cm-sub:empty{display:none}
+.cm-side{background:rgba(0,43,92,.92)} .cm-side b{font-size:20px} .cm-side.done small{color:#8FE3B0}
+.cm-new{position:absolute;top:8px;right:8px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#E0242E;font:700 13px/22px var(--body);font-style:normal}
+.cm-ui :focus-visible{outline:3px solid #fff;outline-offset:2px}
+.cm-ann{position:relative;display:flex;align-items:center;justify-content:center} .cm-ann:empty{display:none}
+.cm-ann .ann-pill{position:static;transform:none;width:100%;max-width:560px;min-height:46px;padding:7px 46px 7px 12px;box-shadow:none;background:rgba(11,21,42,.85)}
+.cm-ann .ann-pad{display:none} .cm-ann .ann-txt{flex:1}
+.cm-ann .ann-pillx{position:static!important;flex:none;width:40px;height:40px;margin-left:-43px;border:0;background:none;box-shadow:none;font-size:14px}
+html body.on-club .lk-btn{display:none!important}
+body.on-club .hol-tree,body.on-club.club-coach .hol-tree{bottom:calc(var(--dockh,0px) + min(7vh,12vw))} body.on-club .hol-gifts,body.on-club.club-coach .hol-gifts{bottom:calc(var(--dockh,0px) + 4px)}
+@media (max-width:1100px){
+  .cm-menu{grid-template-columns:minmax(0,2fr) minmax(0,1fr)} .cm-grid{grid-column:1/-1} .cm-grid .cm-tile{min-height:86px}
+}
+@media (max-width:1000px) and (max-aspect-ratio:1/1){ .n8 .cm-grid{grid-template-columns:repeat(4,minmax(0,1fr))} .n6 .cm-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:760px){
+  .cm-ui{padding-left:12px;padding-right:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));padding-top:calc(10px + env(safe-area-inset-top))}
+  .cm-top{flex-wrap:wrap;gap:8px} .cm-ibs{order:0;gap:6px} .cm-top .club-card{flex:1 1 0;margin:0;padding-right:0;gap:9px} .cm-top .club-who b{font-size:19px} .cm-top .club-ava{width:42px;height:42px}
+  .cm-ib{width:40px;height:40px;background:rgba(8,15,30,.5)}
+  .cm-top .club-mode{flex:1 1 100%;order:4} .cm-top .club-seg{flex:1 1 0} .cm-top .club-seg button{flex:1;padding:8px 6px;font-size:13px} .cm-top .club-mode select{flex:1 1 0;max-width:none;min-width:0;height:42px}
+  .cm-dock,.cm-menu,.cm-grid{gap:8px}
+  .cm-grid{grid-template-columns:repeat(3,minmax(0,1fr))} .n4 .cm-grid,.n8 .cm-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .cm-grid .cm-tile{min-height:78px;padding:9px 4px;gap:6px} .cm-grid .cm-tile b{font-size:15px} .n8 .cm-grid .cm-tile b{font-size:clamp(12.5px,3.75vw,15px);letter-spacing:0}
+  .cm-main{padding:12px;gap:11px;min-height:98px} .cm-main b{font-size:25px} .cm-ic{width:44px;height:44px} .cm-ic svg{width:25px;height:25px}
+  .holo-beam,.holo-proj{display:none}
+}
+@media (max-height:520px) and (min-aspect-ratio:1/1){
+  .cm-tile,.cm-grid .cm-tile{min-height:62px;padding:7px 4px;gap:4px} .cm-tile>svg{width:20px;height:20px} .cm-tile b{font-size:14px} .cm-main b{font-size:21px} .cm-sub{display:none} .cm-ic{width:36px;height:36px} .cm-grid{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+  .cm-side small{display:none}
+}
+@media (prefers-reduced-motion:reduce){.cm-ui,.cm-tile{transition:none}}
+
 /* ---------- the 🎨 button ---------- */
 .lk-btn{position:fixed;z-index:60;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));display:none;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;
   border:1px solid rgba(255,255,255,.25);background:linear-gradient(90deg,rgba(10,14,24,.95),rgba(20,24,34,.92));color:#fff;font:700 14px var(--display);letter-spacing:.1em;text-transform:uppercase;
@@ -9482,7 +9588,7 @@ body[data-tab="clubhouse"]:not(.on-club) .to-club{display:none!important}
     {k:'field',     n:'Under the Lights',  d:'Mowed grass, chalk lines and the clay track under the lights.', nw:1}
   ];
   const SW={standard:'CLEARY',notebook:'Log',chalk:'Today',scoreboard:'0 1 2',pinstripe:'CLEARY',glove:'Gamer',field:'Field'};
-  const SHOW={k:'show',n:'MLB the Show',d:'The clubhouse: player card, TV and hotspots you tap.'};
+  const SHOW={k:'show',n:'MLB the Show',d:'The clubhouse: the TV up top, your menu underneath.'};
   const CLIP={k:'clipboard',n:"Coach's Clipboard",d:'Hardboard and metal clip on the wood desk. The original.'};
   const looksFor=s=>s==='clubhouse'?[SHOW,...LOOKS]:s==='coach-view'?[CLIP,...LOOKS.filter(x=>x.k!=='notebook')]:LOOKS;
   SW.show='The Show'; SW.clipboard='📋';
@@ -10567,9 +10673,9 @@ annCard=function(){
 annClubPill=function(){
   const room=document.getElementById('clubBody'); if(!room) return;
   room.querySelectorAll('.ann-pill,.ann-pillx').forEach(n=>n.remove());
-  const a=annVisible()[0], coach=annCoach(); if(!a&&!coach) return;
+  const a=annVisible()[0], coach=annCoach(); if(!a) return;
   const n=annVisible().filter(x=>x.created_at>annSeenAt()).length;
-  room.insertAdjacentHTML('beforeend',`<button type="button" class="ann-pill ${n?'hot':''}" data-annall>
+  (room.querySelector('.cm-ann')||room).insertAdjacentHTML('beforeend',`<button type="button" class="ann-pill ${n?'hot':''}" data-annall>
     <span class="ann-pin">📌</span><span class="ann-txt"><small>${a?'Announcement · '+annWhen(a.created_at):'Announcements'}</small><b>${a?esc(a.title):'Post one for the team'}</b></span><i ${n?'':'hidden'}>${n}</i>${a?'<span class="ann-pad"></span>':''}</button>
     ${a?`<button type="button" class="ann-pillx" data-annx="${esc(String(a.id))}" aria-label="Clear this announcement">✕</button>`:''}`);
   const place=()=>{ const pl=room.querySelector('.ann-pill'), x=room.querySelector('.ann-pillx'); if(!pl||!x) return; const r=pl.getBoundingClientRect(); if(!r.width){ x.style.display='none'; return; } x.style.display=''; x.style.left=(r.right-14)+'px'; x.style.top=(r.top-10)+'px'; };
@@ -10615,7 +10721,7 @@ function clubSameDay(){
   document.querySelectorAll('.club-same').forEach(n=>n.remove());
   if(isCoachUser()&&!window.VIEW_AS) return;
   const p=dayPlan(TODAY); if(!p||isPersonal()) return;
-  const altOn=alt&&!alt.hidden, card=!altOn&&room&&room.querySelector('.club-card .club-who');
+  const altOn=alt&&!alt.hidden, card=!altOn&&room&&room.querySelector('.cm-main .cm-sub');
   const host=altOn?alt:card; if(!host) return;
   const box=document.createElement(altOn?'section':'span'); box.className='club-same'+(altOn?' panel':' in-card'); host.appendChild(box);
   (window.boardForDay?window.boardForDay(TODAY):Promise.resolve(null)).then(list=>{
@@ -10624,7 +10730,7 @@ function clubSameDay(){
     const same=ppl.filter(x=>({pen:1,sb:1,live:1})[p.kind]?x.kind===p.kind:x.intensity===p.intensity).sort((a,b)=>a.name.localeCompare(b.name));
     const nm=n=>{ const q=String(n).trim().split(/\s+/); return q.length>1?`${q[0]} ${q[q.length-1][0]}.`:q[0]; };
     const n=altOn?4:2;
-    box.innerHTML=`<b class="cs-t">Today: ${esc(label(p))}</b><span class="cs-s">${same.length?`Same day: ${same.slice(0,n).map(x=>esc(nm(x.name))).join(', ')}${same.length>n?` +${same.length-n}`:''}`:'Nobody else has your day today.'}</span>`;
+    box.innerHTML=`${altOn?`<b class="cs-t">Today: ${esc(label(p))}</b>`:''}<span class="cs-s">${same.length?`Same day: ${same.slice(0,n).map(x=>esc(nm(x.name))).join(', ')}${same.length>n?` +${same.length-n}`:''}`:'Nobody else has your day today.'}</span>`;
     if(altOn) box.onclick=()=>{ location.hash='daily-work'; };
   });
 }
@@ -10648,7 +10754,6 @@ body:not([data-tab="clubhouse"]) .ann-pillx{display:none}
 .ac-tile p{margin:0}
 .club-same{display:flex;flex-direction:column;gap:1px;cursor:pointer}
 .club-same .cs-t{font:700 14px/1.1 var(--display);text-transform:uppercase;letter-spacing:.4px;color:#7FE7EA} .club-same .cs-s{font-size:12.5px;line-height:1.25;color:#DCE3EE}
-.club-same.in-card{margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,.18);max-width:220px;text-align:left}
 #clubAlt .club-same .cs-s{color:var(--muted)} #clubAlt .club-same .cs-t{color:var(--accent)}
 body:not([data-tab="clubhouse"]) .club-same{display:none}
 `;
