@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261229092749';
+window.APP_BUILD='20261229114540';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -7175,6 +7175,9 @@ const CM_IC={
 const cmIcon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CM_IC[k]||CM_IC['daily-work']}</svg>`;
 // The menu order: the big button, the one beside it, then the tiles
 const CM_ORDER={p:['daily-work','personal-plan','home','chat','schedule','leaders','stats','profile','lab'],c:['coach-view','chat','pens','schedule','leaders','stats','lab','cheats']};
+// Undo the walk-in fade, so the menu is there when you come back
+function clubReset(){ const c=document.getElementById('clubBody'); if(!c) return; c.classList.remove('cm-out'); const z=c.querySelector('.club-stage.zoom'); if(z) z.classList.remove('zoom'); }
+window.addEventListener('pageshow',clubReset); window.addEventListener('hashchange',clubReset);
 function renderClubhouse(allowed){
   const el=document.getElementById('clubBody'); if(!el) return;
   const coach=isCoachUser()&&!window.VIEW_AS;
@@ -7279,7 +7282,7 @@ document.addEventListener('click',e=>{
   if(!st||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   e.stopImmediatePropagation();
   st.style.transformOrigin='50% 54%'; st.closest('#clubBody').classList.add('cm-out');
-  st.classList.add('zoom'); setTimeout(()=>clubGo(b.dataset.clubgo),240);
+  st.classList.add('zoom'); setTimeout(()=>{ try{ clubGo(b.dataset.clubgo); } finally{ clubReset(); } },240);
 },true);
 
 // Back to the clubhouse from any screen
