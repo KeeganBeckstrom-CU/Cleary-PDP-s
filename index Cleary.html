@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261229151600';
+window.APP_BUILD='20261229151700';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -2817,6 +2817,7 @@ const CLEARY_ROSTER=[
  ["jelleyreid", "Wyatt Jelley-Reid", 2030, "R"],
  ["knott", "Wesley Knott", 2028, "R"],
  ["langdon", "Grady Langdon", 2030, "R"],
+ ["mcallister", "Mason McAllister", 2030, "L"],
  ["mcnicol", "John McNicol", 2028, "R"],
  ["miano", "Vincent Miano", 2030, "R"],
  ["montilla", "Hector Montilla", 2027, "R"],
@@ -2933,9 +2934,9 @@ function renderPicker(){
   document.getElementById('acctBody').innerHTML=`
     <p class="eyebrow2">Welcome to Cleary Pitching</p>
     <h3 id="acctH">Pick your profile</h3>
-    <p class="hint" style="margin:4px 0 0">Your coaches already built a profile for every fall 2026 pitcher. Find your name, check it's you, and it's yours: your stats, pitch shapes and plan come with it.</p>
+    <p class="hint" style="margin:4px 0 0">Your coaches already built a profile for every pitcher. Find your name, check it's you, and it's yours: your stats, pitch shapes and plan come with it.</p>
     <div class="field" style="margin-top:12px"><label for="pkQ">Search</label><input id="pkQ" type="search" placeholder="Type your name" value="${esc(pickQ)}" autocomplete="off"></div>
-    <div class="pklist" role="listbox" aria-label="Fall 2026 Cleary pitchers">${list.map(r=>{ const tk=taken.has(r.id); return `<button type="button" role="option" class="pkrow ${pickSel===r.id?'on':''}" data-pk="${r.id}" aria-selected="${pickSel===r.id}" ${tk?'disabled':''}><span class="ava sm">${esc(initials(r.n))}</span><span class="pkn"><b>${esc(r.n)}</b><small>${esc([CLASS_BY_GRAD[r.g]?GRADE_LONG[CLASS_BY_GRAD[r.g]]:'',r.h?(r.h==='L'?'LHP':'RHP'):'',r.town].filter(Boolean).join(' · '))}</small></span>${tk?'<em>Taken</em>':pickSel===r.id?'<em class="ok">✓</em>':r.test?'<em>Test profile</em>':''}</button>`; }).join('')||'<p class="hint">No pitcher by that name. Check the spelling, or ask your coaches to add you.</p>'}</div>
+    <div class="pklist" role="listbox" aria-label="Cleary pitchers">${list.map(r=>{ const tk=taken.has(r.id); return `<button type="button" role="option" class="pkrow ${pickSel===r.id?'on':''}" data-pk="${r.id}" aria-selected="${pickSel===r.id}" ${tk?'disabled':''}><span class="ava sm">${esc(initials(r.n))}</span><span class="pkn"><b>${esc(r.n)}</b><small>${esc([CLASS_BY_GRAD[r.g]?GRADE_LONG[CLASS_BY_GRAD[r.g]]:'',r.h?(r.h==='L'?'LHP':'RHP'):'',r.town].filter(Boolean).join(' · '))}</small></span>${tk?'<em>Taken</em>':pickSel===r.id?'<em class="ok">✓</em>':r.test?'<em>Test profile</em>':''}</button>`; }).join('')||'<p class="hint">No pitcher by that name. Check the spelling, or ask your coaches to add you.</p>'}</div>
     ${sel?`<div class="pkconf"><p><b>${esc(sel.n)}</b>${sel.town?' · '+esc(sel.town):''}</p><button type="button" class="btn big" id="pkGo">This is me, claim my profile</button></div>`:'<p class="hint">Not on the list? Ask your coaches to add you.</p>'}
     ${window.CLOUD_MODE?'':'<button type="button" class="linkbtn" id="pkSkip" style="margin-top:10px">Just looking around (coach preview)</button>'}`;
   const qi=document.getElementById('pkQ');
