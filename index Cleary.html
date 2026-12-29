@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261229135031';
+window.APP_BUILD='20261229135838';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -7663,7 +7663,7 @@ document.addEventListener('click',e=>{
 // ===== Schedule > Coach's copy (Dec 29, 2026): the team calendar again, for coaches only, with a pitching order and notes on every day =====
 // Notes are rows in the coaches-only pen_sessions table (pitcher_id '__coachcal'); players cannot read that table. Their "day" is a fixed old
 // date so the Bullpens tab, which loads the last 90 days, never picks them up; the real day is in data.k.
-//   ccal:order:<day>       one pitching order per day, shared by the coaches: o = [{id,n,w,p}] in order, t = the same list as text   (ccal:plan:<day> = the first version, a typed practice plan)
+//   ccal:order:<day>       one pitching order per day, shared by the coaches: o = [{id,n,w,p}] in order, t = the same list as text   (ccal:plan:<day> rows are the first version, typed practice plans: no longer shown)
 //       ccal:note:<day>:<user>   each coach's own notes (other coaches can read them)
 //   <day> is YYYY-MM-DD, or w:YYYY-MM-DD for the week's meeting notes
 // An order reaches players only when a coach presses "Show to players": a copy goes to team_settings (porder[day]).
@@ -7714,15 +7714,14 @@ const ccText=o=>o.map((x,i)=>`${i+1}. ${x.n}${x.w||x.p?' · ':''}${[x.w,x.p?x.p+
 function ccMound(id,k){ try{ const a=(staff().find(x=>x.id===id)||{}).a, p=a&&planFor(a,k); if(!p) return null; const w=p.game||p.kind==='game'?'Game':{live:'Live',pen:'Bullpen',sb:'Short Box'}[p.kind]; if(!w) return null; const m=String(p.event||'').match(/(\d+)\s*pitches/i); return {w,p:m?m[1]:''}; }catch(e){ return null; } }
 const ccStaff=()=>{ try{ return staff().map(({id,a})=>({id,n:a.name})).filter(x=>x.n).sort((a,b)=>a.n.localeCompare(b.n)); }catch(e){ return []; } };
 function ccOrdSet(k,o,redraw){ ccSet('ccal:order:'+k,k,ccText(o),{o}); const sh=document.querySelector(`[data-ccsh="${k}"]`); if(redraw){ const x=document.querySelector(`[data-ccord="${k}"]`); if(x) x.innerHTML=ccOrder(k); ccStat('ccal:order:'+k,'Saving…'); } else if(sh) sh.innerHTML=ccShare(k); }
-function ccOrder(k){ const id='ccal:order:'+k, m=ccData()[id]||{}, o=ccRows(k), inn=new Set(o.map(x=>x.id)), left=ccStaff().filter(x=>!inn.has(x.id)), due=left.filter(x=>ccMound(x.id,k)), old=(ccData()['ccal:plan:'+k]||{}).t;
+function ccOrder(k){ const id='ccal:order:'+k, m=ccData()[id]||{}, o=ccRows(k), inn=new Set(o.map(x=>x.id)), left=ccStaff().filter(x=>!inn.has(x.id)), due=left.filter(x=>ccMound(x.id,k));
   return `<div class="cc-f"><span>Pitching order<em data-ccstat="${id}">${m.dirty?'Not saved online yet':o.length&&m.by?`Last edit: ${esc(m.by)}`:''}</em></span></div>
     ${o.length?`<ol class="cc-ord">${o.map((x,i)=>`<li><i>${i+1}</i><b>${esc(x.n)}</b><div class="cc-mv"><button type="button" data-ccmv="${k}|${i}|-1" aria-label="Move ${esc(x.n)} up" ${i?'':'disabled'}>↑</button><button type="button" data-ccmv="${k}|${i}|1" aria-label="Move ${esc(x.n)} down" ${i<o.length-1?'':'disabled'}>↓</button><button type="button" data-ccrm="${k}|${i}" aria-label="Take ${esc(x.n)} out of the order">✕</button></div>
       <div class="cc-wk"><select data-ccw="${k}|${i}" aria-label="What ${esc(x.n)} is throwing">${CC_WORK.map(w=>`<option value="${w}" ${w===(x.w||'')?'selected':''}>${w||'Throwing…'}</option>`).join('')}</select><input data-ccp="${k}|${i}" inputmode="numeric" maxlength="3" value="${esc(x.p||'')}" placeholder="–" aria-label="Pitches for ${esc(x.n)}"><span>pitches</span></div></li>`).join('')}</ol>`:'<p class="tc-no">Nobody in the order yet.</p>'}
     <select class="cc-add" data-ccadd="${k}" aria-label="Add a pitcher"><option value="">+ Add a pitcher</option>${left.map(x=>{ const d=ccMound(x.id,k); return `<option value="${esc(x.id)}">${esc(x.n)}${d?` (${d.w}${d.p?' '+d.p:''})`:''}</option>`; }).join('')}</select>
     ${due.length?`<button type="button" class="cc-b cc-fill" data-ccfill="${k}">Add all ${due.length} scheduled on the mound</button>`:''}
     <div class="cc-sh" data-ccsh="${k}">${ccShare(k)}</div>
-    ${m.prev?`<details class="cc-o"><summary>${esc(m.prev.by||'Coach')}’s earlier order</summary><p>${esc(m.prev.t)}</p>${m.prev.o&&m.prev.o.length?`<button type="button" class="cc-b" data-ccback="${k}">Use this order</button>`:''}</details>`:''}
-    ${old&&old.trim()?`<details class="cc-o"><summary>Practice plan typed earlier</summary><p>${esc(old)}</p></details>`:''}`; }
+    ${m.prev?`<details class="cc-o"><summary>${esc(m.prev.by||'Coach')}’s earlier order</summary><p>${esc(m.prev.t)}</p>${m.prev.o&&m.prev.o.length?`<button type="button" class="cc-b" data-ccback="${k}">Use this order</button>`:''}</details>`:''}`; }
 document.addEventListener('click',e=>{ const g=a=>e.target.closest('['+a+']');
   let b=g('data-ccmv'); if(b){ const [k,i,d]=b.dataset.ccmv.split('|'), o=[...ccRows(k)], f=+i, t=f+ +d; if(!o[t]) return; [o[f],o[t]]=[o[t],o[f]]; ccOrdSet(k,o,1); const n=document.querySelector(`[data-ccmv="${k}|${t}|${d}"]`); if(n&&!n.disabled) n.focus({preventScroll:true}); return; }
   b=g('data-ccrm'); if(b){ const [k,i]=b.dataset.ccrm.split('|'); ccOrdSet(k,ccRows(k).filter((_,x)=>x!==+i),1); return; }
