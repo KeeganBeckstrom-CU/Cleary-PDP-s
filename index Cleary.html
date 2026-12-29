@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261229151900';
+window.APP_BUILD='20261229152500';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -3482,7 +3482,8 @@ const moundGap=(a,b)=>PENLIKE.includes(a)&&PENLIKE.includes(b)?3:2;
 // Would a mound day of this kind on date k sit too close to another one? Returns the clashing day or null.
 function moundClash(st,k,kind){
   if(!G_MOUND.includes(kind)) return null;
-  const pd=pickedDates(st,weekKeyOf(parse(k)));
+  let pd=pickedDates(st,weekKeyOf(parse(k)));
+  if(window.skGov&&skGov(st,k).tpl){ pd={}; for(let i=-4;i<=4;i++){ const x=ymd(addDays(parse(k),i)), q=planFor(st,x); if(i&&q&&G_MOUND.includes(q.kind)) pd[x]=q.kind; } }
   for(const x in pd){ if(x===k) continue; const gap=Math.abs(Math.round((parse(x)-parse(k))/864e5)); if(gap<moundGap(kind,pd[x])) return {k:x,kind:pd[x],gap}; }
   return null;
 }
@@ -5026,23 +5027,25 @@ function profileCardWLN(){
 }
 
 // ---------- this week: tap a day to set it ----------
-function pickedKind(c,i,k){ const ov=k&&allOv()[k]; if(ov&&ov!=='off') return ov; return c.liveDays.includes(i)?'live':c.penDays.includes(i)?'pen':(!c.sbHidden&&c.sbDays.includes(i))?'sb':c.offDays.includes(i)?'off':''; }
+function pickedKind(c,i,k){ if(k&&window.skGov){ const g=skGov(S,k); if(g.kind&&!g.own) return g.kind; } const ov=k&&allOv()[k]; if(ov&&ov!=='off') return ov; return c.liveDays.includes(i)?'live':c.penDays.includes(i)?'pen':(!c.sbHidden&&c.sbDays.includes(i))?'sb':c.offDays.includes(i)?'off':''; }
 function weekEditor(){
   const personal=isPersonal(), lg=LOG.entries||{};
   const ws=addDays(weekStart(todayD),7*hWeekOff), wk=ymd(ws), wdays=[...Array(7)].map((_,i)=>ymd(addDays(ws,i)));
   const coachSet=false&&!VIEWING()&&!!(S.coach&&S.coach.weeks&&S.coach.weeks[wKey(S,wk)]);
   const c=effectiveCfg(S,wk);
+  const tplOn=window.skWeekTpl?skWeekTpl(S,wk):null;
   const anyPick=wdays.some((x,i)=>pickedKind(c,i,x));
   const SH={live:'Live',pen:'Pen',sb:'SB',toss:'High',mod:'Mod',light:'Light',off:'Off',nothrow:'NT'};
   const strip=wdays.map((x,i)=>{ const pp=dayPlan(x), dd=parse(x), cls=pp?RX[pp.intensity].cls:'of', pk=pickedKind(c,i,x);
     return `<button type="button" class="hday ${cls} ${x===TODAY?'today':''} ${pk?'picked':''}" data-hday="${x}" aria-label="${DOWL[dd.getDay()]} ${dd.getMonth()+1}/${dd.getDate()}: ${pp?label(pp):'nothing set'}. Tap to change."><small>${DOW[dd.getDay()][0]}<span>${dd.getDate()}</span></small><i>${pk?'★':''}</i><b>${pp?(pp.pl?'P/L':SH[pp.kind]||label(pp)):'—'}</b><em>${lg[x]?'✓':''}</em></button>`; }).join('');
   return `<section class="panel stack hweekp">
     <div class="toolbar"><div class="nav"><button type="button" id="hWkPrev" aria-label="Previous week" ${hWeekOff<=-4?'disabled':''}>‹</button><button type="button" id="hWkNext" aria-label="Next week" ${hWeekOff>=8?'disabled':''}>›</button><div><h2 class="h2" style="font-size:22px">Set My Schedule</h2><span class="wkl">${hWeekOff===0?'This week':hWeekOff===1?'Next week':'Week of'} · ${weekLabel(ws)}</span></div></div>${hWeekOff?'<button type="button" class="btn ghost sm" id="hWkNow">This week</button>':''}</div>
-    <p class="hint">${coachSet?'<b>Your coach set this week.</b> Ask him if you need a change.':personal?'Tap a day to mark your bullpens, Marty’s Short Boxes, lives and off days, so your coach can see your week.':(ymd(addDays(ws,6))<SB_START?`<b>The plan has no mound work this week.</b> Marty’s Short Boxes start ${fmtWk(SB_START)}, bullpens ${fmtWk(PEN_START)}. You can still tap a day to add one, or set an <b>off</b> day.`:`Tap a day to set your <b>bullpen</b>, <b>Marty’s Short Box</b>, ${wk>=LIVE_START?'<b>live</b>, ':''}or <b>off</b> day. The rest of the week builds around it.${ymd(addDays(ws,6))<PEN_START?` The plan's bullpens start ${fmtWk(PEN_START)}.`:''}`)}</p>
+    <p class="hint" ${tplOn?'hidden':''}>${coachSet?'<b>Your coach set this week.</b> Ask him if you need a change.':personal?'Tap a day to mark your bullpens, Marty’s Short Boxes, lives and off days, so your coach can see your week.':(ymd(addDays(ws,6))<SB_START?`<b>The plan has no mound work this week.</b> Marty’s Short Boxes start ${fmtWk(SB_START)}, bullpens ${fmtWk(PEN_START)}. You can still tap a day to add one, or set an <b>off</b> day.`:`Tap a day to set your <b>bullpen</b>, <b>Marty’s Short Box</b>, ${wk>=LIVE_START?'<b>live</b>, ':''}or <b>off</b> day. The rest of the week builds around it.${ymd(addDays(ws,6))<PEN_START?` The plan's bullpens start ${fmtWk(PEN_START)}.`:''}`)}</p>
     <div class="hweek">${strip}</div>
-    ${coachSet||personal?'':genPanel(ws,c)}
-    ${coachSet?'':`<div class="row hreset"><button type="button" class="btn ghost sm" id="hResetWk">Reset this week</button><button type="button" class="btn ghost sm" id="hResetAll">Reset my whole schedule</button></div>`}
-    <div class="hwkey"><span><i class="star">★</i> Days you set</span><span><i class="chk">✓</i> Logged</span>${!anyPick&&!coachSet&&!personal?'<span class="warnt">Nothing set yet: this is the staff plan</span>':''}</div>
+    ${tplOn?`<p class="hint tplwk"><b>On a template from Coach's View: ${esc(tplOn.n)}.</b> ${VIEWING()?'Tap a day to change just that day for him. To change the whole week, use Schedules in Coach\'s View.':'Your coaches set this week. If you can\'t go on a day, tap it and pick what you need.'}</p>`:''}
+    ${coachSet||personal||tplOn?'':genPanel(ws,c)}
+    ${coachSet||tplOn?'':`<div class="row hreset"><button type="button" class="btn ghost sm" id="hResetWk">Reset this week</button><button type="button" class="btn ghost sm" id="hResetAll">Reset my whole schedule</button></div>`}
+    <div class="hwkey"><span><i class="star">★</i> ${tplOn?'Days set by a coach':'Days you set'}</span><span><i class="chk">✓</i> Logged</span>${!anyPick&&!coachSet&&!personal?'<span class="warnt">Nothing set yet: this is the staff plan</span>':''}</div>
   </section>`;
 }
 const VIEWING=()=>!!window.VIEW_AS;
@@ -5051,7 +5054,10 @@ const myOv=()=>VIEWING()?((S.coach=S.coach||{weeks:{},overrides:{}}).overrides=S
 const allOv=()=>({...(S.overrides||{}),...coachOvOf(S)});
 function commit(){ if(VIEWING()) coachChanged(window.VIEW_AS); else save(); }
 function weekCfgFor(wk){ const key=wKey(S,wk), W=myWeeks(); S.ownWk=S.ownWk||{}; if(VIEWING()) delete S.ownWk[key]; else S.ownWk[key]=new Date().toISOString(); if(!W[key]) W[key]=clone(effectiveCfg(S,wk)); const c=W[key]; c.pitches=c.pitches||{live:'',pen:'',sb:''}; ['liveDays','penDays','sbDays','offDays'].forEach(x=>c[x]=c[x]||[]); return c; }
+const lateTpl=k=>{ if(!window.skGov) return null; const g=skGov(S,k); return g.tpl||g.edit?g:null; };
 function setDayKind(k,kind){
+  { const g=lateTpl(k); if(g&&VIEWING()){ if(!kind&&!g.edit){ toast('This day already follows his template'); return; }
+      skSetDay(S,k,kind).then(()=>{ render(); renderHome(); }); clearCache(); render(); renderHome(); return; } }
   if(!isPersonal()){ const cl=moundClash(S,k,kind); if(cl){ closeDayMenu(); toast(PENLIKE.includes(kind)&&PENLIKE.includes(cl.kind)?`Too close to your ${lcLabel(label({kind:cl.kind}))} on ${DOWL[parse(cl.k).getDay()]}. Bullpens need at least 2 days between them.`:`Too close to your ${lcLabel(label({kind:cl.kind}))} on ${DOWL[parse(cl.k).getDay()]}. Leave a day between mound days.`); return; } }
   const d=parse(k), wk=weekKeyOf(d), c=weekCfgFor(wk), i=d.getDay();
   ['liveDays','penDays','sbDays','offDays'].forEach(x=>c[x]=c[x].filter(v=>v!==i));
@@ -5069,12 +5075,12 @@ function renderDayMenu(){
   const coachSet=false&&!VIEWING()&&(!!(S.coach&&S.coach.weeks&&S.coach.weeks[key])||!!(S.coach&&S.coach.overrides&&S.coach.overrides[k]));
   const c=effectiveCfg(S,wk), p=dayPlan(k), picked=pickedKind(c,i,k);
   const ok=v=>personal||moundAllowed(v,k), liveOk=personal||(moundAllowed('live',k)&&k>=LIVE_START);
-  const rec=personal?null:recommendedKind(k);
+  const gv=lateTpl(k), rec=personal||gv?null:recommendedKind(k);
   const opt=(v,t)=>`<button type="button" class="hmo ${{off:'of',light:'li',mod:'mo',nothrow:'no'}[v]||'hi'} ${rec===v?'isrec':''}" data-hm="${v}" aria-pressed="${picked===v}">${rec===v?'<i class="rec">Recommended</i>':''}${kindIcon(v)}<span>${t}</span></button>`;
   const REC_NAME={live:'Live',pen:'Bullpen',sb:'Marty’s Short Box',toss:'High throw',mod:'Moderate',light:'Light',nothrow:'No throw',off:'Off day'};
   const gateNote=personal?'':(k<SB_START?`Heads up: the plan has no Marty’s Short Boxes until ${fmtWk(SB_START)} and no bullpens until ${fmtWk(PEN_START)}. You can still add one.`:k<PEN_START?`Heads up: the plan has no bullpens until ${fmtWk(PEN_START)}. You can still add one.`:'');
   const hol=HOLIDAY_NAME[k];
-  const pcNow=(c.pcDay&&c.pcDay[i])||(c.pitches&&c.pitches[picked])||'';
+  const pcNow=(gv&&!gv.own&&p&&p.pitches)||(c.pcDay&&c.pcDay[i])||(c.pitches&&c.pitches[picked])||'';
   const every=S.penDay!=null&&S.penDay!==''&&+S.penDay===i;
   m.setAttribute('aria-label',`${DOWL[i]} ${d.getMonth()+1}/${d.getDate()}`);
   m.innerHTML=`<div class="mh"><b>${DOWL[i]} ${d.getMonth()+1}/${d.getDate()}</b> · ${p?esc(label(p)):(personal?'Nothing set':'Nothing planned')}</div>
@@ -5085,10 +5091,11 @@ function renderDayMenu(){
     <p class="hmsub">Throwing day or rest</p>
     <div class="hmgrid">${opt('light','Light')}${opt('mod','Moderate')}${opt('toss','High throw')}${opt('nothrow','No throw')}${opt('off','Off day')}</div>
     ${gateNote?`<p class="hmgate">${gateNote}</p>`:''}
-    ${['pen','sb','live'].includes(picked)?`<label class="hmpc"><span>Pitches</span><input type="number" id="hmPc" min="0" max="150" inputmode="numeric" value="${esc(pcNow)}" placeholder="e.g. 25"></label>`:''}
-    ${picked==='pen'&&!personal&&!VIEWING()?`<label class="check hmev"><input type="checkbox" id="hmEvery" ${every?'checked':''}><span>Make ${DOWL[i]} my bullpen day every week</span></label>`:''}
-    <div class="row hmfoot">${picked?`<button type="button" class="btn ghost sm" data-hm="">Back to plan</button>`:''}${!personal&&p?`<button type="button" class="btn ghost sm" data-hgo="${k}">See the work</button>`:''}<button type="button" class="btn sm" data-hmclose>Done</button></div>`}`;
-  const pc=document.getElementById('hmPc'); if(pc) pc.oninput=()=>{ const cc=weekCfgFor(wk); cc.pcDay=cc.pcDay||{}; if(pc.value) cc.pcDay[i]=pc.value; else delete cc.pcDay[i]; commit(); clearCache(); render(); };
+    ${['pen','sb','live'].includes(picked)&&(!gv||gv.own||VIEWING())?`<label class="hmpc"><span>Pitches</span><input type="number" id="hmPc" min="0" max="150" inputmode="numeric" value="${esc(pcNow)}" placeholder="e.g. 25"></label>`:''}
+    ${picked==='pen'&&!personal&&!VIEWING()&&!gv?`<label class="check hmev"><input type="checkbox" id="hmEvery" ${every?'checked':''}><span>Make ${DOWL[i]} my bullpen day every week</span></label>`:''}
+    <div class="row hmfoot">${picked&&(!gv||gv.own||(gv.edit&&VIEWING()))?`<button type="button" class="btn ghost sm" data-hm="">Back to ${gv&&gv.tpl?'template':'plan'}</button>`:''}${!personal&&p?`<button type="button" class="btn ghost sm" data-hgo="${k}">See the work</button>`:''}<button type="button" class="btn sm" data-hmclose>Done</button></div>`}`;
+  const pc=document.getElementById('hmPc'); if(pc&&gv&&VIEWING()) pc.onchange=()=>{ skSetDay(S,k,picked,pc.value).then(()=>{ render(); renderHome(); }); };
+  else if(pc) pc.oninput=()=>{ const cc=weekCfgFor(wk); cc.pcDay=cc.pcDay||{}; if(pc.value) cc.pcDay[i]=pc.value; else delete cc.pcDay[i]; commit(); clearCache(); render(); };
   const ev=document.getElementById('hmEvery'); if(ev) ev.onchange=()=>{ if(ev.checked) S.penDay=i; else delete S.penDay; save(); clearCache(); render(); renderHome(); toast(ev.checked?`${DOWL[i]} is your bullpen day every week`:'Weekly bullpen day removed'); };
 }
 function openDayMenu(btn,k){ const m=hMenuEl(); m.dataset.k=k; renderDayMenu(); placeMenu(m,btn); }
@@ -5686,6 +5693,8 @@ function whyDay(p,k,byCoachDay){
   const isSP=!monthInfo(weekMonth(weekKeyOf(parse(k)))).split||S.role!=='RP';
   if(typeof HOLIDAY_NAME!=='undefined'&&HOLIDAY_NAME[k]) return `${HOLIDAY_NAME[k]}: team off day. No throwing or training.`;
   if(byCoachDay) return 'Your coach changed this day for you.';
+  if(p.sk==='edit') return 'Your coach changed this day for you.';
+  if(p.sk==='tpl') return p.kind==='off'?'Off day in the week your coaches set. Full rest.':`Your coaches set this as a ${esc(lcLabel(label(p)))} day${HIGH.includes(p.kind)?'':nx?`. Next up: ${nxt}`:''}.`;
   if(p.gen&&p.kind==='off') return 'Your off day. The rest of your week is built around it.';
   if(p.gen&&p.tag==='gen'&&(p.kind==='light'||p.kind==='mod'||p.kind==='nothrow')) return `From the team plan, moved to fit your off day${nx?'. Next up: '+nxt:''}.`;
   if(p.manual) return `You changed this day to ${({off:'an off day',nothrow:'a no-throw day',light:'a light day',mod:'a moderate day'})[p.kind]||'this'}. Tap "Back to plan" to undo it.`;
@@ -5725,6 +5734,7 @@ function renderWhyWeek(){
   if(!plans.length) t='Nothing is scheduled this week.';
   else if(!hard.length && plans.every(([,p])=>p.tag==='build'||p.kind==='off')) t='<b>Why this week looks like this:</b> no throwing days are picked for this week, so you\'re on the staff\'s standard build week.';
   else if(!hard.length) t='<b>Why this week looks like this:</b> there are no hard days this week, so it\'s all light, moderate and rest days.';
+  else if(window.skWeekTpl&&skWeekTpl(S,ymd(viewWeek))) t=`<b>Your coaches set this week:</b> ${hard.map(([k,p])=>`${esc(label(p))} ${DOW[parse(k).getDay()]}`).join(', ')}${plans.some(([,p])=>p.kind==='off')?`. Off ${plans.filter(([,p])=>p.kind==='off').map(([k])=>DOW[parse(k).getDay()]).join(' and ')}`:''}.`;
   else {
     const names=hard.map(([k,p])=>`<b>${esc(label(p))} ${DOW[parse(k).getDay()]}</b>${p.auto?' (placed by the plan)':''}`);
     const list=names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0];
@@ -6326,7 +6336,7 @@ function routineRow(name,k,pp){
 function renderDetail(){
   const k=selected, p=dayPlan(k), d=parse(k), el=document.getElementById('detail');
   if(isPersonal()){ el.className='panel'; el.innerHTML=personalWorkCard(); return; }
-  const byCoachDay=!!(S.coach&&S.coach.overrides&&S.coach.overrides[k]), byCoach=byCoachDay||!!(S.coach&&S.coach.weeks&&S.coach.weeks[wKey(S,weekKeyOf(d))]);
+  const gv=window.skGov?skGov(S,k):{}, gOn=!!(gv.tpl||gv.edit), byCoachDay=!gOn&&!!(S.coach&&S.coach.overrides&&S.coach.overrides[k]), byCoach=byCoachDay||!!(gv.kind&&!gv.own)||!!(S.coach&&S.coach.weeks&&S.coach.weeks[wKey(S,weekKeyOf(d))]);
   const isToday=k===TODAY;
   const dateTxt=`${isToday?'Today · ':''}${DOWL[d.getDay()]}, ${MON[d.getMonth()].slice(0,3)} ${d.getDate()}`;
   const logged=(typeof window.getLog==='function')&&window.getLog(k);
@@ -6338,7 +6348,7 @@ function renderDetail(){
   const doneList=(S.done&&S.done[k]||[]).filter(n=>names.includes(n));
   let ovr='';
   if(byCoachDay) ovr='';
-  else if(S.overrides[k]) ovr=`<button class="btn ghost sm" type="button" id="ovClear">Back to plan</button>`;
+  else if(gOn&&VIEWING()?gv.edit||gv.own:S.overrides[k]&&(!gOn||gv.own)) ovr=`<button class="btn ghost sm" type="button" id="ovClear">Back to ${gv.tpl?'template':'plan'}</button>`;
   else if(p.kind==='off' && !(typeof HOLIDAY_NAME!=='undefined'&&HOLIDAY_NAME[k])) ovr=`<button class="btn ghost sm" type="button" id="ovLight">Make it a light day</button><button class="btn ghost sm" type="button" id="ovMod">Make it a moderate day</button>`;
   else if(!isHigh && p.kind!=='off') ovr=`<button class="btn ghost sm" type="button" id="ovOff">Make it an off day</button>${p.kind!=='nothrow'?'<button class="btn ghost sm" type="button" id="ovNT">Make it a no-throw day</button>':''}`;
   const pc=p.event&&/· (\d+) pitches/.exec(p.event);
@@ -6404,6 +6414,9 @@ document.getElementById('detail').addEventListener('click',e=>{
   if(id==='editWeek'){ hWeekOff=0; location.hash='home'; return; }
   if(id==='goToday'){ goWeek(todayD); selected=TODAY; render(); return; }
   if(id==='logThis'){ location.hash='personal-plan'; return; }
+  { const kd={ovOff:'off',ovNT:'nothrow',ovLight:'light',ovMod:'mod',ovClear:''}[id], g=kd==null?null:lateTpl(selected);
+    if(g&&VIEWING()){ if(id==='ovClear'&&g.own){ delete S.overrides[selected]; if(S.ownDay) delete S.ownDay[selected]; save(); } skSetDay(S,selected,kd||null).then(()=>render()); clearCache(); render(); return; }
+    if(kd!=null){ S.ownDay=S.ownDay||{}; if(kd) S.ownDay[selected]=new Date().toISOString(); else delete S.ownDay[selected]; } }
   if(id==='ovOff') S.overrides[selected]='off';
   else if(id==='ovNT') S.overrides[selected]='nothrow';
   else if(id==='ovLight') S.overrides[selected]='light';
@@ -6958,6 +6971,7 @@ function renderCompare(){
 // ======== Week ========
 function setDay(id,k,what){
   const a=C.athletes[id], wk=weekKeyOf(parse(k)), key=wKey(a,wk), dow=parse(k).getDay();
+  if(what!=='undoWeek'&&window.skGov){ const g=skGov(a,k); if(g.tpl||g.edit){ skSetDay(a,k,what==='reset'?null:what); return; } }
   a.coach=a.coach||{weeks:{},overrides:{}}; a.coach.weeks=a.coach.weeks||{}; a.coach.overrides=a.coach.overrides||{};
   if(what==='off'||what==='nothrow') a.coach.overrides[k]=what;
   else if(what==='reset') delete a.coach.overrides[k];
@@ -7056,7 +7070,7 @@ function renderPitcher(){
   const cb=document.getElementById('dChart'); cb.innerHTML=chartSVG(a.logs,null,cb.clientWidth||560);
   document.getElementById('dX').onclick=closePitcher; document.getElementById('dBack').onclick=closePitcher;
   { const db=document.querySelector('#cvDrawerBody .db'); if(db&&!db.querySelector('.dclose')){ const b=document.createElement('button'); b.type='button'; b.className='btn big dclose'; b.textContent='Close and go back'; b.onclick=closePitcher; db.appendChild(b); } }
-  document.querySelectorAll('[data-nx]').forEach(b=>b.onclick=()=>{ const k=b.dataset.nx, cur=a.coach&&a.coach.overrides&&a.coach.overrides[k]; setDay(dId,k,!cur?'off':cur==='off'?'nothrow':'reset'); renderPitcher(); renderCoach(); });
+  document.querySelectorAll('[data-nx]').forEach(b=>b.onclick=()=>{ const k=b.dataset.nx, gg=window.skGov?skGov(a,k):{}, cur=gg.tpl||gg.edit?gg.edit&&gg.edit.kind:a.coach&&a.coach.overrides&&a.coach.overrides[k]; setDay(dId,k,!cur?'off':cur==='off'?'nothrow':'reset'); renderPitcher(); renderCoach(); });
   document.querySelectorAll('[data-unh]').forEach(b=>b.onclick=()=>{ unHandle(dId,b.dataset.unh); refreshCoach(); });
   const rm=document.getElementById('dRemove'); if(rm) rm.onclick=()=>{ delete C.athletes[dId]; if(!Object.values(C.athletes).some(x=>x.ex)) C.examplesRemoved=true; saveC(); closePitcher(); renderCoach(); };
 }
@@ -11591,10 +11605,28 @@ function skWhere(pid,k){   // what sets this day: {tpl: assignment or null, edit
 // Pitchers with their own arm prep keep it, and anyone on a return-to-throw plan also keeps his own pre-throw and plyo. A single-day change can still set them.
 const ownPlan=a=>{ try{ return !!NT(a); }catch(e){ return false; } };
 function skForHim(st,d){ if(!d) return d; const own=ownPlan(st), lock=own?['arm','preThrow','plyo']:ARM_KEEP.includes(pidOfSt(st))?['arm']:[]; if(!lock.length) return d; const o={...d,x:{...(d.x||{})}}; lock.forEach(f=>{ o[f]='keep'; delete o.x[f]; }); return o; }
+// Who decides this day? {kind: what a template or a coach's day change sets (null = his regular plan), edit, own: the pitcher changed it himself after that}
+function skGov(st,k){
+  const none={kind:null,edit:null,tpl:null,own:false}, pid=pidOfSt(st); if(!pid) return none;
+  const w=skWhere(pid,k); if(!w.tpl&&!w.edit) return none;
+  const real=d=>d&&d.kind&&d.kind!=='keep'?d.kind:null, at=[w.tpl&&w.tpl.at,w.edit&&w.edit.at].filter(Boolean).sort().pop()||'';
+  const kind=real(w.edit)||(w.tpl&&real(skTplDay(w.tpl,k)))||null, mine=st.ownDay&&st.ownDay[k], i=parse(k).getDay(), c=st.weeks&&st.weeks[wKey(st,weekKeyOf(parse(k)))];
+  const picked=!!((st.overrides&&st.overrides[k])||(c&&['liveDays','penDays','sbDays','offDays'].some(x=>(c[x]||[]).includes(i))));
+  return {kind,edit:w.edit||null,tpl:w.tpl,own:!!(mine&&picked&&mine>at)};
+}
+window.skGov=skGov;
+window.skWeekTpl=(st,wk)=>{ for(let i=0;i<7;i++){ const g=skGov(st,ymd(addDays(parse(wk),i))); if(g.tpl) return g.tpl; } return null; };
+// a coach changes one day of a templated week from the pitcher's own page: it becomes a day change (kind null = back to the template)
+window.skSetDay=async (st,k,kind,pitches)=>{
+  const pid=pidOfSt(st), D=pdata(pid), days={...D.days};
+  if(!kind) delete days[k]; else days[k]={...packDay({...(days[k]||newDay()),kind,pitches:pitches==null?'':String(pitches)}),at:new Date().toISOString()};
+  TEAM_SET[pkey(pid)]={asg:D.asg,days}; return skSave();
+};
 function skApplyWeek(st,wk,W){
   const pid=pidOfSt(st); if(!pid||!W) return W; const D=pdata(pid); if(!D.asg.length&&!Object.keys(D.days).length) return W;
   for(let i=0;i<7;i++){ const k=ymd(addDays(parse(wk),i)), w=skWhere(pid,k); let p=W[k]||null;
-    if(w.tpl) p=skDay(k,p,skForHim(st,skTplDay(w.tpl,k))); if(w.edit) p=skDay(k,p,w.edit);
+    const g=skGov(st,k);
+    if(!g.own){ if(w.tpl) p=skDay(k,p,skForHim(st,skTplDay(w.tpl,k))); if(w.edit) p=skDay(k,p,w.edit); if(p&&g.kind) p={...p,sk:w.edit&&w.edit.kind&&w.edit.kind!=='keep'?'edit':'tpl'}; }
     if(p) W[k]=p; }
   return W;
 }
@@ -11604,13 +11636,35 @@ function skFresh(){ try{ planCaches.delete(S); if(typeof C!=='undefined') for(co
 // team settings load after the page: redraw once they are in so templates show up
 if(typeof loadTeamSet==='function') loadTeamSet().then(()=>{ if(Object.keys(TS()).some(x=>x==='sched_tpls'||x.startsWith('sched_p_'))){ skFresh(); try{ render(); }catch(e){} } });
 
+// An app that is already open picks up schedule changes too: when it comes back to the front, and every minute while it is open
+const sigNow=()=>{ const t=TS(); return JSON.stringify(Object.keys(t).filter(x=>x.startsWith('sched_')).sort().map(x=>[x,t[x]])); };
+let skSig=null;
+function skRedraw(){
+  const now=sigNow(); if(now===skSig) return; const first=skSig===null; skSig=now; if(first) return;
+  skFresh(); const a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; if(SC.ed||SC.pd.day) return;
+  const m=document.getElementById('hMenu'); if(m&&!m.hidden) return;
+  try{ const y=window.scrollY; render(); if(typeof renderHome==='function') renderHome(); const t=document.body.dataset.tab; if(t==='clubhouse'&&typeof renderClubhouse==='function') renderClubhouse(); if(t==='coach-view'&&cvTab==='sched') renderSched(); window.scrollTo(0,y); }catch(e){}
+}
+if(typeof loadTeamSet==='function'){
+  const _lts=loadTeamSet; loadTeamSet=function(force){ const q=_lts.apply(this,arguments); if(force) q.then(()=>{ if(!skBusy) skRedraw(); }).catch(()=>{}); return q; };
+  _lts().then(()=>{ if(skSig===null) skSig=sigNow(); });
+  // look at the time stamp first, and take in only the schedule parts, so nothing a coach is changing elsewhere is touched
+  let seenAt=null;
+  window.skPoll=async()=>{ if(document.visibilityState!=='visible'||skBusy||!window.CLOUD_MODE||!TEAM_BASE) return;
+    try{ const q=await sb.from('team_settings').select('updated_at').eq('id','main').maybeSingle(), at=q.data&&q.data.updated_at; if(!at||at===seenAt) return;
+      const r=await sb.from('team_settings').select('data,updated_at').eq('id','main').maybeSingle(); if(skBusy||!r.data||!r.data.data) return; seenAt=r.data.updated_at;
+      for(const k in r.data.data) if(k.startsWith('sched_')){ TEAM_SET[k]=r.data.data[k]; TEAM_BASE[k]=clone(r.data.data[k]); } skRedraw(); }catch(e){} };
+  setInterval(skPoll,60000);
+}
+
 // the pitcher sees a coach's note on the day
 const _rdS=renderDetail;
 renderDetail=function(){ _rdS.apply(this,arguments); try{ const p=dayPlan(selected), b=document.querySelector('#detail .hero-body'); if(p&&p.cnote&&b&&!b.querySelector('.sk-note')) b.insertAdjacentHTML('afterbegin',`<div class="sk-note"><span>Note from your coach</span><p>${esc(p.cnote)}</p></div>`); }catch(e){} };
 
 // ---------- the coach's page ----------
 const SC={tab:'tpl',ed:null,ap:{tpl:'',ids:{},start:'',weeks:4,role:'all'},pd:{pid:'',wk:'',day:null,draft:null}};
-const skSave=async keys=>{ const r=await saveTeamSet(); skFresh(); if(!(r&&r.ok)) toast('Could not save. Check your connection and try again.'); return r&&r.ok; };
+let skBusy=0;
+const skSave=async keys=>{ skBusy++; skFresh(); let r; try{ r=await saveTeamSet(); }catch(e){} finally{ skBusy--; } skFresh(); skSig=sigNow(); if(!(r&&r.ok)) toast('Could not save. Check your connection and try again.'); return r&&r.ok; };
 const opt=(list,cur)=>list.map(([v,l])=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(l)}</option>`).join('');
 const roster=()=>staff().filter(({a})=>a.pid&&!(ROSTER_BY_ID[a.pid]&&ROSTER_BY_ID[a.pid].test)).sort((x,y)=>x.a.name.split(' ').slice(-1)[0].localeCompare(y.a.name.split(' ').slice(-1)[0]));
 const nextSun=()=>{ const s=sunOf(TODAY); return ymd(addDays(parse(s),7)); };
@@ -11740,7 +11794,7 @@ document.addEventListener('click',async e=>{
   else if(act==='openday'){ const k=b.dataset.k, cur=pdata(SC.pd.pid).days[k]; SC.pd.day=k; SC.pd.draft=cur?clone(cur):newDay(); keepY(renderSched); }
   else if(act==='closeday'){ SC.pd.day=null; keepY(renderSched); }
   else if(act==='saveday'||act==='resetday'){ const P=SC.pd, D=pdata(P.pid), days={...D.days};
-    if(act==='resetday') delete days[P.day]; else days[P.day]=packDay(P.draft);
+    if(act==='resetday') delete days[P.day]; else days[P.day]={...packDay(P.draft),at:new Date().toISOString()};
     TEAM_SET[pkey(P.pid)]={asg:D.asg,days}; b.disabled=true; if(await skSave()){ toast(act==='resetday'?'Day set back':'Day saved'); P.day=null; } keepY(renderSched); }
   else if(act==='unasg'){ const P=SC.pd, D=pdata(P.pid), A=D.asg[+b.dataset.i]; if(!A||!confirm(`Take ${A.n} off this pitcher? His days go back to his regular plan.`)) return;
     TEAM_SET[pkey(P.pid)]={asg:D.asg.filter((_,i)=>i!==+b.dataset.i),days:D.days}; await skSave(); toast('Template removed'); keepY(renderSched); }
@@ -11907,7 +11961,7 @@ function draft(base,k){
   const b=base?clone(base):{}, prev=plans().find(p=>p.date<=k&&p.date>=ymd(addDays(parse(k),-7)));
   const rows=(l,n)=>{ const o=(l||[]).map(r=>({...row(),...r})); while(o.length<n) o.push(row()); return o; };
   return {date:k,was:null,seen:'',live:false,keep:b.keep!==false,ind:rows(b.ind,3),team:rows(b.team,3),pen:rows(b.pen,3),lbp:rows(b.lbp,1),hd:{...(b.hd||{})},
-    quote:b.quote||(prev&&prev.quote)||'',out:clone(b.out||(prev&&prev.out)||[]),jobs:b.jobs&&b.jobs.length?b.jobs:JOBS()};
+    quote:b.quote||(prev&&prev.quote)||'',out:clone(b.out||(prev&&prev.out)||[]),jobs:Array.isArray(b.jobs)?b.jobs:JOBS()};
 }
 function edit(p){ PP.ed={...draft(p,p.date),was:p.date,seen:p.upd||'',live:!!p.live,from:p.from||'',at:p.at||''}; PP.dirty=false; }
 function tfix(v){ v=String(v||'').trim(); let m=v.match(/^(\d{1,2}):?(\d{2})$/)||v.match(/^(\d{1,2})$/); if(!m) return v; const h=+m[1], n=+(m[2]||0); if(h>23||n>59||h<1||(m[2]===undefined&&h>12)) return v; return `${h>12?h-12:h}:${String(n).padStart(2,'0')}`; }
@@ -11936,7 +11990,7 @@ function editorHTML(){
     <section class="panel stack"><p class="hint">Everything here is optional. Blank parts don't show.</p>
       <label class="sk-f"><span>Quote of the week</span><input data-pd="quote" value="${esc(D.quote)}" maxlength="240"></label>
       <details class="pp-out"><summary>Injured / Limited: <b id="ppOutL">${esc(D.out.map(manName).filter(Boolean).join(', ')||'None')}</b></summary><p class="hint">Every pitcher can see these names.</p><div class="pp-men">${men().map(m=>`<label><input type="checkbox" data-ppout="${m.id}" ${D.out.includes(m.id)?'checked':''}>${esc(RN(m))}</label>`).join('')}</div></details>
-      ${D.jobs.map((j,i)=>`<div class="pp-job"><input data-pj="j" data-i="${i}" value="${esc(j.j)}" aria-label="Job ${i+1}" maxlength="60"><input data-pj="w" data-i="${i}" value="${esc(j.w)}" placeholder="Who" aria-label="Who does job ${i+1}" maxlength="80"></div>`).join('')}
+      ${D.jobs.map((j,i)=>`<div class="pp-job"><input data-pj="j" data-i="${i}" value="${esc(j.j)}" aria-label="Job ${i+1}" maxlength="60"><input data-pj="w" data-i="${i}" value="${esc(j.w)}" placeholder="Who" aria-label="Who does job ${i+1}" maxlength="80"><button type="button" class="pp-x" data-pp="deljob" data-j="${i}" aria-label="Delete job ${i+1}${j.j?': '+esc(j.j):''}" title="Delete job">✕</button></div>`).join('')}
       <button type="button" class="btn ghost sm" style="align-self:flex-start" data-pp="addjob">+ Add job</button></section>
     <section class="panel stack"><label class="pp-keep"><input type="checkbox" data-pd="keep" ${D.keep?'checked':''}><span><b>Keep in the app after that day</b><small>On: pitchers can still open it on ${esc(short(D.date))} in their schedule. Off: it's gone for them at midnight, and only coaches keep it.</small></span></label>
       <div class="row pp-save">${past?'<button type="button" class="btn" data-pp="save">Save</button>':`${fut&&!on?`<button type="button" class="btn" data-pp="sched">${sch?'Save, goes up':'Schedule for'} ${esc(short(D.date))}</button><button type="button" class="btn ghost" data-pp="post">Post now</button>`:`<button type="button" class="btn" data-pp="post">${on?'Update for pitchers':'Post to pitchers'}</button>`}${on||sch?'':'<button type="button" class="btn ghost" data-pp="save">Save, don\'t post</button>'}`}<button type="button" class="btn ghost" data-pp="astpl">Save as template</button></div>
@@ -12004,6 +12058,7 @@ document.addEventListener('click',async e=>{
   else if(act==='auto'){ let n=0; D[s].forEach((x,j)=>{ const q=D[s][j-1]; if(!q||!q.m) return; const t=addMin(tfix(q.t),q.m); if(t){ x.t=t; n++; } }); PP.dirty=true; draw(); if(!n) toast('Tap ⋯ to put minutes on each row first'); }
   else if(act==='hd'){ D.hd[s]=b.dataset.v; PP.dirty=true; draw(); }
   else if(act==='addjob'){ D.jobs.push({j:'',w:''}); draw(); }
+  else if(act==='deljob'){ D.jobs.splice(+b.dataset.j,1); PP.dirty=true; draw(); }
   else if(act==='post'||act==='save'||act==='sched') commitPlan(act,b);
   else if(act==='down1'||act==='del'){
     if(act==='del'&&!confirm(`Delete the plan for ${nice(k)}? It goes away for pitchers and coaches.`)) return;
@@ -12072,7 +12127,7 @@ body[data-tab="coach-view"]:has(#ppEd) :is(.to-club,.lk-btn){display:none!import
 .pp-r input,.pp-r select,.pp-job input{min-width:0;width:100%;min-height:42px;box-sizing:border-box;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;font:500 16px var(--body)}
 .pp-r select option{color:#111;background:#fff}
 .pp-x,.pp-mv button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;cursor:pointer;min-height:42px}.pp-mv{grid-column:1/-1;display:flex;justify-content:flex-end;gap:6px;padding-bottom:8px}.pp-mv button{width:44px;padding:0}.pp-r input[data-pf=n]{grid-column:2/-1}.pp-mv button:disabled{opacity:.3}
-.pp-job{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pp-job{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px}
 .pp-out summary{cursor:pointer;min-height:32px}.pp-men{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 10px}.pp-men label{display:flex;align-items:center;gap:8px;min-height:38px}.pp-men input,.pp-keep input{width:20px;height:20px;flex:none}
 .pp-keep{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.pp-keep small{display:block;color:var(--muted);font-size:13px}.pp-save{flex-wrap:wrap}
 .pp-it{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 0;border-top:1px solid var(--line)}.pp-it .linkbtn{color:inherit;text-decoration:underline;text-underline-offset:3px;min-height:36px}.pp-it em{font:500 13px var(--body);font-style:normal;color:var(--muted)}.pp-it em.on{color:inherit;font-weight:700}.pp-it>.row{margin-left:auto;flex-wrap:wrap}
