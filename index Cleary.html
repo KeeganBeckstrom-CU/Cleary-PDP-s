@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261229150000';
+window.APP_BUILD='20261229151500';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -11763,6 +11763,7 @@ const css=document.createElement('style'); css.textContent=`
 //   {date, live, keep, at, by, upd, ind:[row], team:[row], pen:[row] (Bullpen), lbp:[row] (Live), quote, out:[roster ids], jobs:[{j,w}], del}
 //   row: {t: time as typed, e: event (or the pitcher's name in Bullpen and Live), m: minutes, n: notes, pid: roster id (Bullpen and Live)}
 // live: posted. It shows from the moment it is posted until 11:59:59 PM Eastern of its date, then comes down by itself.
+// from: a plan made ahead can be scheduled; it stays hidden from pitchers until 12:00 AM Eastern of this date ('' = shows as soon as it is posted).
 // keep: after that night it stays on its own day (Weekly Schedule and Today's Work). Not kept = only coaches still see it.
 (function(){
 const SECS=[['ind','Individual','Event'],['team','Team','Event'],['pen','Bullpen','Pitcher'],['lbp','Live','Pitcher']], ARMS=['pen','lbp'];
@@ -11774,7 +11775,9 @@ let PL={}, TPL=[], LOADED=false, BUSY=null;
 const PP={ed:null,view:null,date:''};
 const etToday=()=>{ try{ const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value])); return `${p.year}-${p.month}-${p.day}`; }catch(e){ return ymd(new Date()); } };
 const myPid=()=>{ try{ return (S&&(S.pid||(window.VIEW_AS?pidOf(S)||(String(window.VIEW_AS).startsWith('pre-')?String(window.VIEW_AS).slice(4):null):null)))||null; }catch(e){ return null; } };
-const has=p=>!!(p&&!p.del), isLive=p=>has(p)&&p.live&&p.date>=etToday(), forPitchers=p=>isLive(p)||(has(p)&&p.live&&p.keep);
+const has=p=>!!(p&&!p.del), isSched=p=>has(p)&&p.live&&!!p.from&&p.from>etToday(), isLive=p=>has(p)&&p.live&&p.date>=etToday()&&!isSched(p), forPitchers=p=>isLive(p)||(has(p)&&p.live&&p.keep&&!isSched(p));
+// the next day from tomorrow on with no plan yet
+const nextFree=()=>{ let d=addDays(parse(etToday()),1); while(has(PL[ymd(d)])) d=addDays(d,1); return ymd(d); };
 const live=()=>Object.values(PL).filter(isLive).sort((a,b)=>a.date.localeCompare(b.date));
 const coachSide=()=>isCoachUser()&&!window.VIEW_AS;
 const nice=k=>{ const d=parse(k); return `${DOWL[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}`; };
@@ -11864,7 +11867,7 @@ function draft(base,k){
   return {date:k,was:null,seen:'',live:false,keep:b.keep!==false,ind:rows(b.ind,3),team:rows(b.team,3),pen:rows(b.pen,3),lbp:rows(b.lbp,1),hd:{...(b.hd||{})},
     quote:b.quote||(prev&&prev.quote)||'',out:clone(b.out||(prev&&prev.out)||[]),jobs:b.jobs&&b.jobs.length?b.jobs:JOBS()};
 }
-function edit(p){ PP.ed={...draft(p,p.date),was:p.date,seen:p.upd||'',live:!!p.live,at:p.at||''}; PP.dirty=false; }
+function edit(p){ PP.ed={...draft(p,p.date),was:p.date,seen:p.upd||'',live:!!p.live,from:p.from||'',at:p.at||''}; PP.dirty=false; }
 function tfix(v){ v=String(v||'').trim(); let m=v.match(/^(\d{1,2}):?(\d{2})$/)||v.match(/^(\d{1,2})$/); if(!m) return v; const h=+m[1], n=+(m[2]||0); if(h>23||n>59||h<1||(m[2]===undefined&&h>12)) return v; return `${h>12?h-12:h}:${String(n).padStart(2,'0')}`; }
 // a plain number is only read as a clock time where the column is a time; in Bullpen and Live it takes 3 or 4 digits (15 stays 15)
 const tcell=(D,k,v)=>!isTime(D,k)||(ARMS.includes(k)&&/^\s*\d{1,2}\s*$/.test(v))?String(v||'').trim():tfix(v);
@@ -11882,7 +11885,7 @@ function secEd([k,name,col]){
     <div class="row"><button type="button" class="btn ghost sm" data-pp="addrow" data-s="${k}">+ Add row</button>${isTime(D,k)?`<button type="button" class="btn ghost sm" data-pp="auto" data-s="${k}" title="Each time = the row above plus its minutes">Auto-fill times</button>`:''}</div></section>`;
 }
 function editorHTML(){
-  const D=PP.ed, past=D.date<etToday(), on=D.live&&!past;
+  const D=PP.ed, past=D.date<etToday(), fut=D.date>etToday(), sch=isSched({...D,date:D.date}), on=D.live&&!past&&!sch;
   return `<div id="ppEd" class="stack"><section class="panel stack"><div class="lrow"><h2 class="h2" style="font-size:22px">${D.was?'Edit plan':'New plan'}</h2><button type="button" class="btn ghost sm" data-pp="close">Back</button></div>
       <div class="pp-top"><label class="sk-f"><span>Date</span><input type="date" data-pd="date" value="${D.date}"></label>
       ${D.was?'':`<label class="sk-f"><span>Start from</span><select data-pd="from"><option value="">Choose…</option>${plans().length?`<optgroup label="Past plans">${plans().slice(0,15).map(p=>`<option value="p:${p.date}">${esc(short(p.date))}</option>`).join('')}</optgroup>`:''}<optgroup label="Templates">${[STARTER,...TPL].map(t=>`<option value="t:${esc(t.id)}">${esc(t.n)}</option>`).join('')}</optgroup></select></label>`}</div>
@@ -11894,15 +11897,15 @@ function editorHTML(){
       ${D.jobs.map((j,i)=>`<div class="pp-job"><input data-pj="j" data-i="${i}" value="${esc(j.j)}" aria-label="Job ${i+1}" maxlength="60"><input data-pj="w" data-i="${i}" value="${esc(j.w)}" placeholder="Who" aria-label="Who does job ${i+1}" maxlength="80"></div>`).join('')}
       <button type="button" class="btn ghost sm" style="align-self:flex-start" data-pp="addjob">+ Add job</button></section>
     <section class="panel stack"><label class="pp-keep"><input type="checkbox" data-pd="keep" ${D.keep?'checked':''}><span><b>Keep in the app after that day</b><small>On: pitchers can still open it on ${esc(short(D.date))} in their schedule. Off: it's gone for them at midnight, and only coaches keep it.</small></span></label>
-      <div class="row pp-save">${past?'<button type="button" class="btn" data-pp="save">Save</button>':`<button type="button" class="btn" data-pp="post">${on?'Update for pitchers':'Post to pitchers'}</button>${on?'':'<button type="button" class="btn ghost" data-pp="save">Save, don\'t post</button>'}`}<button type="button" class="btn ghost" data-pp="astpl">Save as template</button></div>
-      <p class="hint">${past?'This day is over, so it won\'t go on their home screen.':`Shows on their home screen from when you post until 11:59 PM ${D.date===etToday()?'tonight':nice(D.date)}.`}</p></section></div>`;
+      <div class="row pp-save">${past?'<button type="button" class="btn" data-pp="save">Save</button>':`${fut&&!on?`<button type="button" class="btn" data-pp="sched">${sch?'Save, goes up':'Schedule for'} ${esc(short(D.date))}</button><button type="button" class="btn ghost" data-pp="post">Post now</button>`:`<button type="button" class="btn" data-pp="post">${on?'Update for pitchers':'Post to pitchers'}</button>`}${on||sch?'':'<button type="button" class="btn ghost" data-pp="save">Save, don\'t post</button>'}`}<button type="button" class="btn ghost" data-pp="astpl">Save as template</button></div>
+      <p class="hint">${past?'This day is over, so it won\'t go on their home screen.':fut&&!on?`Scheduled plans go up by themselves at 12:00 AM on ${esc(nice(D.date))} and come down at 11:59 PM that night. "Post now" shows it to pitchers from today until then.`:`Shows on their home screen from when you post until 11:59 PM ${D.date===etToday()?'tonight':nice(D.date)}.`}</p></section></div>`;
 }
 function listHTML(){
   const t=etToday(), all=plans(), p=PL[t];
-  const st=x=>isLive(x)?'<em class="on">On home screens now</em>':x.date>=t?'<em>Not posted</em>':x.live&&x.keep?'<em>Kept on its day</em>':'<em>Coaches only</em>';
+  const st=x=>isSched(x)?`<em class="on">Goes up ${esc(short(x.from))}</em>`:isLive(x)?'<em class="on">On home screens now</em>':x.date>=t?'<em>Not posted</em>':x.live&&x.keep?'<em>Kept on its day</em>':'<em>Coaches only</em>';
   return `<section class="panel stack"><div class="lrow pp-lh"><div><h2 class="h2" style="font-size:22px">Practice plan</h2><p class="hint">${esc(nice(t))} · ${isLive(p)?'posted, comes down at 11:59 PM':has(p)?'saved, pitchers can\'t see it yet':'nothing posted, so pitchers see nothing'}</p></div>
-      <div class="row">${has(p)?`<button type="button" class="btn" data-pp="edit" data-k="${t}">Edit today's plan</button><button type="button" class="btn ghost" data-pp="new">Another day</button>`:'<button type="button" class="btn" data-pp="new">Make today\'s plan</button>'}</div></div>${has(p)?planHTML(p):''}</section>
-    ${all.length?`<section class="panel stack"><h2 class="h2" style="font-size:18px">All plans</h2>${all.map(x=>`<div class="pp-it"><button type="button" class="linkbtn" data-pp="view" data-k="${x.date}">${esc(short(x.date))}, ${x.date.slice(0,4)}</button>${st(x)}<span class="row"><button type="button" class="btn ghost sm" data-pp="edit" data-k="${x.date}">Edit</button>${isLive(x)?`<button type="button" class="btn ghost sm" data-pp="down1" data-k="${x.date}">Take down</button>`:''}<button type="button" class="btn ghost sm" data-pp="copy" data-k="${x.date}">Copy</button><button type="button" class="btn ghost sm" data-pp="astpl" data-k="${x.date}">Save as template</button><button type="button" class="btn ghost sm sk-del" data-pp="del" data-k="${x.date}">Delete</button></span></div>`).join('')}</section>`:''}
+      <div class="row">${has(p)?`<button type="button" class="btn" data-pp="edit" data-k="${t}">Edit today's plan</button>`:'<button type="button" class="btn" data-pp="new">Make today\'s plan</button>'}<button type="button" class="btn ghost" data-pp="ahead">Plan ahead</button></div></div>${has(p)?planHTML(p):''}</section>
+    ${all.length?`<section class="panel stack"><h2 class="h2" style="font-size:18px">All plans</h2>${all.map(x=>`<div class="pp-it"><button type="button" class="linkbtn" data-pp="view" data-k="${x.date}">${esc(short(x.date))}, ${x.date.slice(0,4)}</button>${st(x)}<span class="row"><button type="button" class="btn ghost sm" data-pp="edit" data-k="${x.date}">Edit</button>${isLive(x)||isSched(x)?`<button type="button" class="btn ghost sm" data-pp="down1" data-k="${x.date}">${isSched(x)?'Unschedule':'Take down'}</button>`:''}<button type="button" class="btn ghost sm" data-pp="copy" data-k="${x.date}">Copy</button><button type="button" class="btn ghost sm" data-pp="astpl" data-k="${x.date}">Save as template</button><button type="button" class="btn ghost sm sk-del" data-pp="del" data-k="${x.date}">Delete</button></span></div>`).join('')}</section>`:''}
     ${TPL.length?`<section class="panel stack"><h2 class="h2" style="font-size:18px">Templates</h2>${TPL.map(x=>`<div class="pp-it"><b>${esc(x.n)}</b><span class="row"><button type="button" class="btn ghost sm" data-pp="usetpl" data-id="${esc(x.id)}">Use</button><button type="button" class="btn ghost sm sk-del" data-pp="deltpl" data-id="${esc(x.id)}">Delete</button></span></div>`).join('')}</section>`:''}`;
 }
 function draw(){
@@ -11926,16 +11929,17 @@ async function saveTpl(c,k,btn){
   btn.disabled=true; TPL=same?TPL.map(x=>x===same?t:x):[...TPL,t]; const ok=await put('practice_tpls',{list:TPL}); if(!ok) TPL=was; btn.disabled=false;
   toast(ok?'Template saved. Pick it under Start from':'Could not save. Check your connection and try again.'); if(ok&&!PP.ed) draw();
 }
-async function commitPlan(post,btn){
+async function commitPlan(mode,btn){
+  const post=mode==='post', sched=mode==='sched';
   const D=PP.ed, b=body4(); if(!SECS.some(([s])=>b[s].length)) return toast('Add at least one time first');
   btn.disabled=true; const now=await newest(D.date);
   if(!now){ btn.disabled=false; return toast('Could not save. Check your connection and try again.'); }
   if(has(now.p)&&(D.was!==D.date||(now.p.upd||'')!==D.seen)&&!confirm(D.was===D.date?`${now.p.by||'Another coach'} changed this plan while you had it open. Replace it with yours?`:`There is already a plan for ${nice(D.date)}. Replace it?`)){ btn.disabled=false; return; }
-  const stamp=new Date().toISOString(), moved=D.was&&D.was!==D.date, old=moved?PL[D.was]:null, on=D.date<etToday()?(moved?false:D.live):(post||(D.live&&!moved));
-  const p={date:D.date,live:on,keep:D.keep,at:on?(D.at||stamp):'',by:(typeof coachBy==='function'&&coachBy())||'',upd:stamp,...b};
+  const stamp=new Date().toISOString(), moved=D.was&&D.was!==D.date, old=moved?PL[D.was]:null, on=D.date<etToday()?(moved?false:D.live):(post||sched||(D.live&&!moved));
+  const p={date:D.date,live:on,keep:D.keep,from:sched?D.date:on&&!post?(D.from||''):'',at:on?(D.at||stamp):'',by:(typeof coachBy==='function'&&coachBy())||'',upd:stamp,...b};
   if(!await savePlan(p)){ btn.disabled=false; return toast('Could not save. Check your connection and try again.'); }
   if(old&&!await savePlan({date:old.date,del:true,upd:stamp})) toast(`Saved, but the old copy on ${short(old.date)} is still there`);
-  else toast(on&&p.date>=etToday()?'Posted. Pitchers can see it now':'Plan saved');
+  else toast(isSched(p)?`Scheduled. Pitchers see it on ${short(p.date)}`:isLive(p)?'Posted. Pitchers can see it now':'Plan saved');
   PP.ed=null; PP.dirty=false; draw(); window.scrollTo(0,0);
 }
 document.addEventListener('click',async e=>{
@@ -11944,10 +11948,11 @@ document.addEventListener('click',async e=>{
   b=e.target.closest('#cvBody [data-pp]'); if(!b||!isCoachUser()) return;
   const act=b.dataset.pp, k=b.dataset.k, D=PP.ed, r=b.closest('.pp-r'), s=r?r.dataset.s:b.dataset.s, i=r?+r.dataset.i:-1;
   if(act==='retry') draw();
-  else if(act==='new'){ const t=etToday(); PP.ed=draft(null,has(PL[t])?ymd(addDays(parse(t),1)):t); PP.dirty=false; draw(); window.scrollTo(0,0); }
+  else if(act==='new'){ const t=etToday(); PP.ed=draft(null,has(PL[t])?nextFree():t); PP.dirty=false; draw(); window.scrollTo(0,0); }
+  else if(act==='ahead'){ PP.ed=draft(null,nextFree()); PP.dirty=false; draw(); window.scrollTo(0,0); }
   else if(act==='edit'){ edit(PL[k]); draw(); window.scrollTo(0,0); }
-  else if(act==='copy'){ const t=etToday(); PP.ed=draft(PL[k],has(PL[t])?ymd(addDays(parse(t),1)):t); PP.dirty=true; draw(); window.scrollTo(0,0); toast('Copied. Check the date and times'); }
-  else if(act==='usetpl'){ const t=etToday(); PP.ed=draft(TPL.find(x=>x.id===b.dataset.id),has(PL[t])?ymd(addDays(parse(t),1)):t); PP.dirty=true; draw(); window.scrollTo(0,0); }
+  else if(act==='copy'){ const t=etToday(); PP.ed=draft(PL[k],has(PL[t])?nextFree():t); PP.dirty=true; draw(); window.scrollTo(0,0); toast('Copied. Check the date and times'); }
+  else if(act==='usetpl'){ const t=etToday(); PP.ed=draft(TPL.find(x=>x.id===b.dataset.id),has(PL[t])?nextFree():t); PP.dirty=true; draw(); window.scrollTo(0,0); }
   else if(act==='view') showSheet(`<div class="pp-sheet"><h3>Practice plan</h3>${planHTML(PL[k])}</div>`,'Practice plan');
   else if(act==='close'){ if(PP.dirty&&!confirm('Leave without saving this plan?')) return; PP.ed=null; PP.dirty=false; draw(); }
   else if(act==='addrow'){ D[s].push(row()); draw(); const l=document.querySelectorAll(`.pp-r[data-s="${s}"]`); l[l.length-1].querySelector('input').focus(); }
@@ -11957,11 +11962,11 @@ document.addEventListener('click',async e=>{
   else if(act==='auto'){ let n=0; D[s].forEach((x,j)=>{ const q=D[s][j-1]; if(!q||!q.m) return; const t=addMin(tfix(q.t),q.m); if(t){ x.t=t; n++; } }); PP.dirty=true; draw(); if(!n) toast('Tap ⋯ to put minutes on each row first'); }
   else if(act==='hd'){ D.hd[s]=b.dataset.v; PP.dirty=true; draw(); }
   else if(act==='addjob'){ D.jobs.push({j:'',w:''}); draw(); }
-  else if(act==='post'||act==='save') commitPlan(act==='post',b);
+  else if(act==='post'||act==='save'||act==='sched') commitPlan(act,b);
   else if(act==='down1'||act==='del'){
     if(act==='del'&&!confirm(`Delete the plan for ${nice(k)}? It goes away for pitchers and coaches.`)) return;
-    b.disabled=true; const upd=new Date().toISOString(), ok=await savePlan(act==='del'?{date:k,del:true,upd}:{...PL[k],live:false,at:'',upd});
-    toast(!ok?'Could not save. Check your connection and try again.':act==='del'?'Plan deleted':'Taken down. Pitchers no longer see it'); draw(); }
+    b.disabled=true; const upd=new Date().toISOString(), wasS=isSched(PL[k]), ok=await savePlan(act==='del'?{date:k,del:true,upd}:{...PL[k],live:false,from:'',at:'',upd});
+    toast(!ok?'Could not save. Check your connection and try again.':act==='del'?'Plan deleted':wasS?'Unscheduled. It is saved, but it won\'t go up':'Taken down. Pitchers no longer see it'); draw(); }
   else if(act==='astpl') saveTpl(k?PL[k]:body4(),k||D.date,b);
   else if(act==='deltpl'){ const x=TPL.find(y=>y.id===b.dataset.id); if(!x||!confirm(`Delete the template "${x.n}"?`)) return; const was=TPL; TPL=TPL.filter(y=>y!==x); if(!await put('practice_tpls',{list:TPL})){ TPL=was; toast('Could not delete. Try again.'); } draw(); }
 });
