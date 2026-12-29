@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261229134847';
+window.APP_BUILD='20261229135031';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -7200,7 +7200,7 @@ function renderClubhouse(allowed){
         <button type="button" class="club-card" data-clubgo="${coach?'home':'profile'}" aria-label="${coach?'Open the staff board':'Open your profile'}">
           <span class="club-ava">${esc(initials(nm))}</span>
           <span class="club-who"><b>${esc(nm)}</b><span>${esc(role)}</span></span></button>
-        <div class="cm-ibs">${coach?ib('@ann','data-annall','Announcements'):''}${ib('@look','data-cmlook','Change the look')}${ib('@help','data-clubgo="@help"','Help')}${ib('@account','data-clubgo="@account"','Settings')}</div>
+        <div class="cm-ibs">${coach&&!ANN_OFF?ib('@ann','data-annall','Announcements'):''}${ib('@look','data-cmlook','Change the look')}${ib('@help','data-clubgo="@help"','Help')}${ib('@account','data-clubgo="@account"','Settings')}</div>
         ${isCoachUser()?clubModeBar():''}
       </div>
       <div class="cm-dock">
@@ -8790,7 +8790,8 @@ function cheatsBind(body){
 
 
 /* ===== v12: team announcements (coaches post, everyone sees, optional push) ===== */
-let ANN=[], ANN_STATE=null, _annP=null;
+const ANN_OFF=true;   // announcements removed from the app (Keegan, Dec 29, 2026). Old posts stay in the database; set to false to bring them back.
+let ANN=[], ANN_STATE=ANN_OFF?true:null, _annP=null;
 const annSeenAt=()=>{ try{ return localStorage.getItem('clyAnnSeen')||''; }catch(e){ return ''; } };
 const annMarkSeen=()=>{ if(ANN[0]) try{ localStorage.setItem('clyAnnSeen',ANN[0].created_at); }catch(e){} };
 const annUnread=()=>ANN.filter(a=>a.created_at>annSeenAt()).length;
@@ -8799,6 +8800,7 @@ function annWhen(iso){ const d=new Date(iso), now=new Date(), m=Math.round((now-
   const days=Math.round(h/24); if(days<7) return days===1?'yesterday':days+' days ago';
   return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
 function loadAnn(force){
+  if(ANN_OFF) return Promise.resolve(ANN);
   if(_annP&&!force) return _annP;
   _annP=(async()=>{
     if(!cloudOn()){ try{ ANN=JSON.parse(localStorage.getItem('clyAnnLocal')||'[]'); }catch(e){ ANN=[]; } ANN_STATE=true; return ANN; }
@@ -8828,6 +8830,7 @@ function annItem(a,coach){
     <small>${esc(a.author||'Coach')} · ${annWhen(a.created_at)}${coach&&a.push?(a.pushed_at?' · 🔔 sent':' · 🔔 sending…'):''}</small></article>`;
 }
 function annCard(){
+  if(ANN_OFF) return '';
   const coach=annCoach();
   if(!ANN.length&&!coach) return '';
   const list=ANN.slice(0,3);
@@ -8908,7 +8911,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 // desktop: the lounge's curved video wall (% of the stage): top-left, top-right, bottom-left, bottom-right
 window.CLUB_WALL=window.CLUB_WALL||[[10.4,53.7],[34.4,54.4],[10.4,77.6],[34.4,62.6]];
 const TV_CH=[
- ['ann','Coach announcements','The last 3 things you posted'],
+ ...(ANN_OFF?[]:[['ann','Coach announcements','The last 3 things you posted']]),
  ['game','Next game','Opponent, date and days to go'],
  ['count','First pitch countdown','Days until opening day'],
  ['today',"Today's work","Each player sees his own plan for today"],
@@ -9011,6 +9014,7 @@ const _rc13=renderClubhouse; renderClubhouse=function(allowed){
 };
 document.addEventListener('click',async e=>{ if(!e.target.closest('[data-tvtap]')) return; e.preventDefault();
   if(typeof isCoachUser==='function'&&isCoachUser()&&!window.VIEW_AS) tvGuide();
+  else if(ANN_OFF) location.hash='schedule';   // players: the TV opens the schedule
   else { if(typeof ANN_STATE!=='undefined'&&ANN_STATE===null) await loadAnn(); if(typeof annSheetAll==='function') annSheetAll(); } });
 // ---------- coach channel guide ----------
 let TVG=null;
@@ -10789,6 +10793,7 @@ annItem=function(a,coach){
     <small>${esc(a.author||'Coach')} · ${annWhen(a.created_at)}${coach&&a.push?(a.pushed_at?' · 🔔 sent':' · 🔔 sending…'):''}</small></article>`;
 };
 annCard=function(){
+  if(ANN_OFF) return '';
   const coach=annCoach(), V=annVisible();
   if(!V.length&&!coach) return '';
   const list=V.slice(0,3);
