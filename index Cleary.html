@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261229151800';
+window.APP_BUILD='20261229151900';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -11587,10 +11587,14 @@ function skWhere(pid,k){   // what sets this day: {tpl: assignment or null, edit
   const D=pdata(pid); let tpl=null; for(let i=D.asg.length-1;i>=0;i--){ if(skTplDay(D.asg[i],k)){ tpl=D.asg[i]; break; } }
   return {tpl,edit:D.days[k]||null};
 }
+// Hand-picked work stays his. A group template only names the routine; the drills inside Pre-Throw and Plyo come from his own list (PLAYER_LIB).
+// Pitchers with their own arm prep keep it, and anyone on a return-to-throw plan also keeps his own pre-throw and plyo. A single-day change can still set them.
+const ownPlan=a=>{ try{ return !!NT(a); }catch(e){ return false; } };
+function skForHim(st,d){ if(!d) return d; const own=ownPlan(st), lock=own?['arm','preThrow','plyo']:ARM_KEEP.includes(pidOfSt(st))?['arm']:[]; if(!lock.length) return d; const o={...d,x:{...(d.x||{})}}; lock.forEach(f=>{ o[f]='keep'; delete o.x[f]; }); return o; }
 function skApplyWeek(st,wk,W){
   const pid=pidOfSt(st); if(!pid||!W) return W; const D=pdata(pid); if(!D.asg.length&&!Object.keys(D.days).length) return W;
   for(let i=0;i<7;i++){ const k=ymd(addDays(parse(wk),i)), w=skWhere(pid,k); let p=W[k]||null;
-    if(w.tpl) p=skDay(k,p,skTplDay(w.tpl,k)); if(w.edit) p=skDay(k,p,w.edit);
+    if(w.tpl) p=skDay(k,p,skForHim(st,skTplDay(w.tpl,k))); if(w.edit) p=skDay(k,p,w.edit);
     if(p) W[k]=p; }
   return W;
 }
@@ -11647,14 +11651,14 @@ function applyHTML(){
   if(!A.tpl||!tpls()[A.tpl]) A.tpl=T[0][0];
   const list=roster().filter(({a})=>A.role==='all'||(a.role||'SP')===A.role), n=Object.values(A.ids).filter(Boolean).length;
   const ws=parse(sunOf(A.start)), end=addDays(ws,7*A.weeks-1);
-  return `<section class="panel stack"><div><h2 class="h2" style="font-size:20px">Apply a template</h2><p class="hint">Pick the template, the first day and how long it runs, then check off the pitchers. It repeats for as many weeks as you choose.</p></div>
+  return `<section class="panel stack"><div><h2 class="h2" style="font-size:20px">Apply a template</h2><p class="hint">Pick the template, the first day and how long it runs, then check off the pitchers. It repeats for as many weeks as you choose. The template sets which routines he does; each pitcher still gets his own drills inside them.</p></div>
     <div class="sk-top"><label class="sk-f sk-name"><span>Template</span><select data-ska="tpl">${opt(T.map(([id,t])=>[id,t.n]),A.tpl)}</select></label>
       <label class="sk-f"><span>Starts</span><input type="date" data-ska="start" value="${A.start}"></label>
       <label class="sk-f"><span>Runs for</span><select data-ska="weeks">${opt([...Array(24)].map((_,i)=>[i+1,`${i+1} week${i?'s':''}`]),A.weeks)}</select></label></div>
     <p class="sk-range">${DOWL[parse(A.start).getDay()]}, ${MON[parse(A.start).getMonth()].slice(0,3)} ${parse(A.start).getDate()} through Saturday, ${MON[end.getMonth()].slice(0,3)} ${end.getDate()}${A.start!==ymd(ws)?` · the days before ${DOWL[parse(A.start).getDay()]} that first week stay as they are`:''}</p>
     <div class="lrow"><div class="seg3 sk-role">${[['all','All'],['SP','Starters'],['RP','Relievers']].map(([v,l])=>`<button type="button" data-skrole="${v}" aria-pressed="${A.role===v}">${l}</button>`).join('')}</div>
       <div class="row"><button type="button" class="btn ghost sm" data-sk="all">Select all shown</button><button type="button" class="btn ghost sm" data-sk="none">Clear</button></div></div>
-    <div class="sk-who">${list.map(({a})=>{ const w=skWhere(a.pid,A.start).tpl; return `<label class="sk-p"><input type="checkbox" data-skp="${a.pid}" ${A.ids[a.pid]?'checked':''}><span><b>${esc(a.name)}</b><small>${esc(a.role||'SP')}${w?' · on '+esc(w.n):''}</small></span></label>`; }).join('')}</div>
+    <div class="sk-who">${list.map(({a})=>{ const w=skWhere(a.pid,A.start).tpl; return `<label class="sk-p"><input type="checkbox" data-skp="${a.pid}" ${A.ids[a.pid]?'checked':''}><span><b>${esc(a.name)}</b><small>${esc(a.role||'SP')}${w?' · on '+esc(w.n):''}</small><small class="${ownPlan(a)?'sk-own':''}">${ownPlan(a)?'On his own return-to-throw plan':PLAYER_LIB[a.pid]?'His own drills':'Team drills'}</small></span></label>`; }).join('')}</div>
     <div class="row sk-acts"><button type="button" class="btn" data-sk="doapply" ${n?'':'disabled'}>Apply to ${n} pitcher${n===1?'':'s'}</button></div>
     <p class="hint">A pitcher's single-day changes in those weeks still win. Applying again over the same weeks replaces his template there.</p>
   </section>`;
@@ -11724,8 +11728,9 @@ document.addEventListener('click',async e=>{
     TEAM_SET.sched_tpls=all; b.disabled=true; if(await skSave()){ SC.ed=null; toast('Template saved'); } renderSched(); }
   else if(act==='del'){ if(!confirm(`Delete the template "${tpls()[id].n}"? Pitchers already on it keep their days.`)) return; const all={...tpls()}; delete all[id]; TEAM_SET.sched_tpls=all; await skSave(); toast('Template deleted'); renderSched(); }
   else if(act==='apply'){ SC.tab='apply'; SC.ap.tpl=id; renderSched(); window.scrollTo(0,0); }
-  else if(act==='all'||act==='none'){ roster().filter(({a})=>SC.ap.role==='all'||(a.role||'SP')===SC.ap.role).forEach(({a})=>{ SC.ap.ids[a.pid]=act==='all'; }); keepY(renderSched); }
+  else if(act==='all'||act==='none'){ roster().filter(({a})=>SC.ap.role==='all'||(a.role||'SP')===SC.ap.role).forEach(({a})=>{ SC.ap.ids[a.pid]=act==='all'&&!ownPlan(a); }); keepY(renderSched); }
   else if(act==='doapply'){ const A=SC.ap, t=tpls()[A.tpl]; if(!t) return; const ids=Object.keys(A.ids).filter(k=>A.ids[k]); if(!ids.length) return;
+    const own=roster().filter(({a})=>ids.includes(a.pid)&&ownPlan(a)).map(({a})=>a.name); if(own.length&&!confirm(`${own.join(' and ')} ${own.length>1?'are':'is'} on a return-to-throw plan. This template would replace his throwing days. Apply it anyway?`)) return;
     const from=sunOf(A.start), rec={n:t.n,tpl:A.tpl,from,start:A.start,weeks:A.weeks,days:clone(t.days),at:new Date().toISOString()};
     const endK=ymd(addDays(parse(from),7*A.weeks-1));
     ids.forEach(pid=>{ const D=pdata(pid); const asg=D.asg.filter(x=>{ const xe=ymd(addDays(parse(x.from),7*x.weeks-1)); return !((x.start||x.from)>=A.start&&xe<=endK); });   // ones the new run covers fully go away
@@ -11765,7 +11770,7 @@ const css=document.createElement('style'); css.textContent=`
 .sk-role{max-width:340px}
 .sk-who{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
 .sk-p{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
-.sk-p input{width:20px;height:20px;flex:none}.sk-p span{display:flex;flex-direction:column;min-width:0}.sk-p small{color:var(--muted);font-size:12px}
+.sk-p input{width:20px;height:20px;flex:none}.sk-p span{display:flex;flex-direction:column;min-width:0}.sk-p small{color:var(--muted);font-size:12px}.sk-p small.sk-own{color:#C2410C;font-weight:700}
 .sk-nav{display:flex;align-items:center;gap:8px}.sk-nav b{font:700 16px var(--display);letter-spacing:.04em;min-width:130px;text-align:center}
 .sk-pweek{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media (max-width:1100px){.sk-pweek{grid-template-columns:repeat(4,minmax(0,1fr))}}
