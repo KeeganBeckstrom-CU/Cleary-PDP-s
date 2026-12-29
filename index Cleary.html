@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261229140040';
+window.APP_BUILD='20261229151500';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -11755,6 +11755,278 @@ const css=document.createElement('style'); css.textContent=`
 .sk-day.k-live,.sk-day.k-pen,.sk-day.k-sb,.sk-day.k-toss,.sk-pday.k-live,.sk-pday.k-pen,.sk-pday.k-sb,.sk-pday.k-toss{border-top:4px solid #E24A40}.sk-day.k-mod,.sk-pday.k-mod{border-top:4px solid #F2C94C}.sk-day.k-light,.sk-pday.k-light{border-top:4px solid #3BB273}.sk-day.k-nothrow,.sk-pday.k-nothrow{border-top:4px solid #8A94A6}.sk-day.k-off,.sk-pday.k-off{border-top:4px solid #4A5568}
 .sk-note{border-left:4px solid var(--accent);background:rgba(127,140,160,.12);border-radius:8px;padding:8px 12px}.sk-note span{font:600 11px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}.sk-note p{margin:2px 0 0;font-weight:600}
 `; document.head.appendChild(css);
+})();
+</script>
+<script>
+// ===== Practice plan (Dec 29, 2026): one plan per day, made in Coach's View > Practice, shown on the pitchers' clubhouse =====
+// Each day is a row in team_data (coaches write, pitchers read; no setup needed): id 'pplan_YYYY-MM-DD'. Coaches' templates: id 'practice_tpls'.
+//   {date, live, keep, at, by, upd, ind:[row], team:[row], pen:[row] (Bullpen), lbp:[row] (Live), quote, out:[roster ids], jobs:[{j,w}], del}
+//   row: {t: time as typed, e: event (or the pitcher's name in Bullpen and Live), m: minutes, n: notes, pid: roster id (Bullpen and Live)}
+// live: posted. It shows from the moment it is posted until 11:59:59 PM Eastern of its date, then comes down by itself.
+// from: a plan made ahead can be scheduled; it stays hidden from pitchers until 12:00 AM Eastern of this date ('' = shows as soon as it is posted).
+// keep: after that night it stays on its own day (Weekly Schedule and Today's Work). Not kept = only coaches still see it.
+(function(){
+const SECS=[['ind','Individual','Event'],['team','Team','Event'],['pen','Bullpen','Pitcher'],['lbp','Live','Pitcher']], ARMS=['pen','lbp'];
+// hd: what the first column of Bullpen / Live is called that day (Time unless a coach types Innings, Pitches...)
+const hdOf=(p,k)=>String((ARMS.includes(k)&&p&&p.hd&&p.hd[k])||'').trim()||'Time', isTime=(p,k)=>/^time$/i.test(hdOf(p,k));
+const amount=(p,k,r)=>{ const v=String(r.t||'').trim(); if(!v||isTime(p,k)||!/^[\d\s.\-–+]+$/.test(v)) return v; const u=hdOf(p,k).toLowerCase(); return `${v} ${v==='1'?u.replace(/s$/,''):u}`; };
+const PRE='pplan_', LKEY='cu_pplans', CKEY='clyPPlan';
+let PL={}, TPL=[], LOADED=false, BUSY=null;
+const PP={ed:null,view:null,date:''};
+const etToday=()=>{ try{ const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value])); return `${p.year}-${p.month}-${p.day}`; }catch(e){ return ymd(new Date()); } };
+const myPid=()=>{ try{ return (S&&(S.pid||(window.VIEW_AS?pidOf(S)||(String(window.VIEW_AS).startsWith('pre-')?String(window.VIEW_AS).slice(4):null):null)))||null; }catch(e){ return null; } };
+const has=p=>!!(p&&!p.del), isSched=p=>has(p)&&p.live&&!!p.from&&p.from>etToday(), isLive=p=>has(p)&&p.live&&p.date>=etToday()&&!isSched(p), forPitchers=p=>isLive(p)||(has(p)&&p.live&&p.keep&&!isSched(p));
+// the next day from tomorrow on with no plan yet
+const nextFree=()=>{ let d=addDays(parse(etToday()),1); while(has(PL[ymd(d)])) d=addDays(d,1); return ymd(d); };
+const live=()=>Object.values(PL).filter(isLive).sort((a,b)=>a.date.localeCompare(b.date));
+const coachSide=()=>isCoachUser()&&!window.VIEW_AS;
+const nice=k=>{ const d=parse(k); return `${DOWL[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}`; };
+const short=k=>{ const d=parse(k); return `${DOW[d.getDay()]}, ${MON[d.getMonth()].slice(0,3)} ${d.getDate()}`; };
+const rel=k=>{ const t=etToday(); return k===t?'Today':k===ymd(addDays(parse(t),1))?'Tomorrow':short(k); };
+const last=n=>String(n||'').trim().split(/\s+/).slice(1).join(' ')||String(n||'');
+const RN=r=>r.name||r.n||'', men=()=>Object.values(ROSTER_BY_ID).filter(r=>!r.test).sort((a,b)=>last(RN(a)).localeCompare(last(RN(b))));
+const manName=id=>ROSTER_BY_ID[id]?last(RN(ROSTER_BY_ID[id])):'';
+const filled=r=>!!(r&&(r.t||r.e||r.n));
+
+// ---------- load and save ----------
+async function load(force){
+  if(BUSY) return BUSY; if(LOADED&&!force) return;
+  BUSY=(async()=>{
+    if(!cloudOn()){ if(window.CLOUD_MODE) return; try{ const l=JSON.parse(localStorage.getItem(LKEY)||'{}'); PL=l.p||{}; TPL=l.t||[]; }catch(e){} LOADED=true; return; }
+    if(typeof ME==='undefined'||!ME) return;
+    if(!LOADED) try{ PL=JSON.parse(localStorage.getItem(CKEY)||'{}')||{}; }catch(e){}
+    try{
+      const r=await sb.from('team_data').select('id,data').like('id',PRE+'%').order('id',{ascending:false}).limit(200); if(r.error) throw r.error;
+      PL={}; (r.data||[]).forEach(x=>{ if(x.data&&x.data.date) PL[x.data.date]=x.data; });
+      if(isCoachUser()){ const t=await sb.from('team_data').select('data').eq('id','practice_tpls').maybeSingle(); if(!t.error) TPL=(t.data&&t.data.data&&t.data.data.list)||[]; }
+      LOADED=true; try{ localStorage.setItem(CKEY,JSON.stringify(PL)); }catch(e){}
+    }catch(e){}
+  })();
+  try{ await BUSY; }finally{ BUSY=null; }
+}
+async function put(id,data){
+  if(!cloudOn()){ if(window.CLOUD_MODE) return false; try{ localStorage.setItem(LKEY,JSON.stringify({p:PL,t:TPL})); }catch(e){} return true; }
+  try{ const r=await sb.from('team_data').upsert({id,data,updated_at:new Date().toISOString()},{onConflict:'id'}).select('id'); return !r.error&&!!(r.data&&r.data.length); }catch(e){ return false; }
+}
+// what is saved for a day right now, so two coaches can't write over each other without knowing
+async function newest(k){ if(!cloudOn()) return {p:PL[k]||null}; try{ const r=await sb.from('team_data').select('data').eq('id',PRE+k).maybeSingle(); return r.error?null:{p:(r.data&&r.data.data)||null}; }catch(e){ return null; } }
+async function savePlan(p){
+  const old=PL[p.date]; PL[p.date]=p; const ok=await put(PRE+p.date,p);
+  if(!ok){ if(old) PL[p.date]=old; else delete PL[p.date]; } else if(cloudOn()) try{ localStorage.setItem(CKEY,JSON.stringify(PL)); }catch(e){}
+  return ok;
+}
+if(typeof clearLocal==='function'){ const _cl=clearLocal; clearLocal=function(){ _cl.apply(this,arguments); PL={}; TPL=[]; LOADED=false; PP.ed=null; try{ localStorage.removeItem(CKEY); }catch(e){} }; }
+
+// ---------- the plan itself ----------
+function planHTML(p,pid){
+  const sec=([k,name,col])=>{ const rows=(p[k]||[]).filter(filled);
+    return `<section class="pp-sec"><h4>${name}</h4>${rows.length?`<table><thead><tr><th>${esc(hdOf(p,k))}</th><th>${col}</th></tr></thead><tbody>${rows.map(r=>{ const me=ARMS.includes(k)&&pid&&r.pid===pid;
+      return `<tr class="${me?'me':''}"><td>${esc(r.t||'')}</td><td>${esc(r.e||'')}${me?'<em>You</em>':''}${r.m||r.n?`<small>${esc([r.m?r.m+' min':'',r.n].filter(Boolean).join(' · '))}</small>`:''}</td></tr>`; }).join('')}</tbody></table>`:'<p class="pp-none">Nothing listed</p>'}</section>`; };
+  const out=(p.out||[]).map(manName).filter(Boolean), jobs=(p.jobs||[]).filter(j=>j.j&&j.w);
+  const foot=[p.quote?`<div><h5>Quote of the week</h5><p>${esc(p.quote)}</p></div>`:'', out.length?`<div><h5>Injured / Limited</h5><p>${out.map(esc).join('<br>')}</p></div>`:'', jobs.length?`<div><h5>Practice jobs</h5>${jobs.map(j=>`<p><b>${esc(j.j)}</b><br>${esc(j.w)}</p>`).join('')}</div>`:''].join('');
+  return `<article class="pp-card"><div class="pp-hd"><img src="cu-logo.svg" alt=""><div><b>Cleary Baseball</b><span>${esc(nice(p.date))}</span></div><img src="cu-logo.svg" alt=""></div><div class="pp-secs">${SECS.map(sec).join('')}</div>${foot?`<div class="pp-ft">${foot}</div>`:''}</article>`;
+}
+function openPlans(list){ if(list.length) showSheet(`<div class="pp-sheet"><h3>Practice plan</h3>${list.map(p=>planHTML(p,myPid())).join('')}</div>`,'Practice plan'); }
+function barHTML(){
+  if(coachSide()){ if(!LOADED) return ''; const t=etToday(), p=PL[t], on=isLive(p);
+    return `<button type="button" class="pp-bar" data-ppgo="coach"><img src="cu-logo.svg" alt=""><span><small>Practice plan · Today</small><b>${on?'Posted until 11:59 PM':has(p)?'Saved, not posted':'Not posted'}</b></span><i aria-hidden="true">›</i></button>`; }
+  const L=live(); if(!L.length) return ''; const p=L[0];
+  const me=myPid(), at=k=>(p[k]||[]).find(r=>r.pid&&r.pid===me), pen=at('pen'), lbp=at('lbp'), mine=[pen&&'Your bullpen'+(pen.t?' · '+amount(p,'pen',pen):''),lbp&&(pen?'Live':"You're live")+(lbp.t?' · '+amount(p,'lbp',lbp):'')].filter(Boolean).join(', '), first=[...(p.team||[]),...(p.ind||[])].find(r=>/\d/.test(r.t||'')&&r.e);
+  const line=mine?mine:first?`${first.t} ${first.e}`:'See the plan';
+  return `<button type="button" class="pp-bar" data-ppgo="live"><img src="cu-logo.svg" alt=""><span><small>Practice plan · ${esc(rel(p.date))}${L.length>1?` · +${L.length-1} more`:''}</small><b>${esc(line)}</b></span><i aria-hidden="true">›</i></button>`;
+}
+function paintClub(){
+  const room=document.getElementById('clubBody'), tab=document.getElementById('tab-clubhouse'); if(!room||!tab||tab.hidden) return;
+  const dock=room.querySelector('.cm-dock'); if(!dock) return; const old=dock.querySelector('.pp-bar'), h=barHTML();
+  if(old&&old.outerHTML===h) return; if(old) old.remove(); if(h){ const m=dock.querySelector('.cm-menu'); if(m) m.insertAdjacentHTML('beforebegin',h); else dock.insertAdjacentHTML('afterbegin',h); }
+}
+// the plan on its own day: Weekly Schedule cards and Today's Work
+function dayBtn(k){ const p=PL[k]; return forPitchers(p)?`<button type="button" class="btn ghost sm pp-day" data-ppday="${k}">Practice plan ›</button>`:''; }
+function paintWeek(){ const g=document.querySelector('#homeBody .ws-grid'); if(!g) return; const ws=addDays(weekStart(todayD),7*hWeekOff);
+  [...g.children].forEach((c,i)=>{ const o=c.querySelector('.pp-day'); if(o) o.remove(); const h=dayBtn(ymd(addDays(ws,i))); if(h){ const go=c.querySelector('.wsd-go'); if(go) go.insertAdjacentHTML('beforebegin',h); else c.insertAdjacentHTML('beforeend',h); } }); }
+function paintDay(){ const el=document.getElementById('detail'); if(!el) return; const o=el.querySelector('.pp-day'); if(o) o.remove(); const h=dayBtn(selected); if(h) (el.querySelector('.hero-body')||el).insertAdjacentHTML('afterbegin',h); }
+const paint=()=>{ try{ paintClub(); paintWeek(); paintDay(); }catch(e){} };
+const refresh=async force=>{ await load(force); paint(); };
+
+const _rcP=renderClubhouse; renderClubhouse=function(){ _rcP.apply(this,arguments); paintClub(); if(!LOADED) refresh(); };
+const _rhP=renderHome; renderHome=function(){ _rhP.apply(this,arguments); try{ paintWeek(); }catch(e){} if(!LOADED) refresh(); };
+const _rdP=renderDetail; renderDetail=function(){ _rdP.apply(this,arguments); try{ paintDay(); }catch(e){} };
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') refresh(true); });
+setInterval(()=>{ if(document.visibilityState==='visible') refresh(true); },90e3);
+// comes down at midnight Eastern even if the app is sitting open
+let dayWas=etToday(); setInterval(()=>{ const t=etToday(); if(t===dayWas) return; dayWas=t; paint(); if(document.querySelector('#sheet:not([hidden]) .pp-sheet')) closeSheet(); },1000);
+
+// ---------- Coach's View > Practice ----------
+const row=(t,e,m,n)=>({t:t||'',e:e||'',m:m||'',n:n||'',pid:''});
+const STARTER={id:'starter',n:'Regular practice day',ind:[row('12:50','Pre-Throw'),row('1:10','Catch Play'),row('After throwing','Post-Throw')],team:[row('12:30','Stretch/Mobility'),row('1:30','Bunt Defense'),row('1:45','1st/3rds'),row('2:00','Cuts & Relays'),row('2:10','3 Line PFPs'),row('2:20','MIF/Looks')],pen:[row('1:15'),row('1:15'),row('1:30'),row('1:30'),row('1:45')],lbp:[]};
+const JOBS=()=>[{j:'Bring out pitcher bin',w:''},{j:'Put away pitcher bin',w:''}];
+const plans=()=>Object.values(PL).filter(has).sort((a,b)=>b.date.localeCompare(a.date));
+function draft(base,k){
+  const b=base?clone(base):{}, prev=plans().find(p=>p.date<=k&&p.date>=ymd(addDays(parse(k),-7)));
+  const rows=(l,n)=>{ const o=(l||[]).map(r=>({...row(),...r})); while(o.length<n) o.push(row()); return o; };
+  return {date:k,was:null,seen:'',live:false,keep:b.keep!==false,ind:rows(b.ind,3),team:rows(b.team,3),pen:rows(b.pen,3),lbp:rows(b.lbp,1),hd:{...(b.hd||{})},
+    quote:b.quote||(prev&&prev.quote)||'',out:clone(b.out||(prev&&prev.out)||[]),jobs:b.jobs&&b.jobs.length?b.jobs:JOBS()};
+}
+function edit(p){ PP.ed={...draft(p,p.date),was:p.date,seen:p.upd||'',live:!!p.live,from:p.from||'',at:p.at||''}; PP.dirty=false; }
+function tfix(v){ v=String(v||'').trim(); let m=v.match(/^(\d{1,2}):?(\d{2})$/)||v.match(/^(\d{1,2})$/); if(!m) return v; const h=+m[1], n=+(m[2]||0); if(h>23||n>59||h<1||(m[2]===undefined&&h>12)) return v; return `${h>12?h-12:h}:${String(n).padStart(2,'0')}`; }
+// a plain number is only read as a clock time where the column is a time; in Bullpen and Live it takes 3 or 4 digits (15 stays 15)
+const tcell=(D,k,v)=>!isTime(D,k)||(ARMS.includes(k)&&/^\s*\d{1,2}\s*$/.test(v))?String(v||'').trim():tfix(v);
+const addMin=(t,m)=>{ const x=/^(\d{1,2}):(\d{2})$/.exec(t); if(!x) return ''; const n=((+x[1]%12)*60+ +x[2]+ +m)%720, h=Math.floor(n/60)||12; return `${h}:${String(n%60).padStart(2,'0')}`; };
+function secEd([k,name,col]){
+  const D=PP.ed, rows=D[k];
+  return `<section class="pp-es"><h3>${name}</h3>${ARMS.includes(k)?`<label class="pp-hdn"><span>First column</span><input data-phd="${k}" value="${esc(hdOf(D,k))}" maxlength="16" autocomplete="off"></label><div class="row pp-hq">${['Time','Innings','Pitches'].map(x=>`<button type="button" class="btn ghost sm" data-pp="hd" data-s="${k}" data-v="${x}" aria-pressed="${hdOf(D,k)===x}">${x}</button>`).join('')}</div>`:''}${rows.map((r,i)=>`<div class="pp-r" data-s="${k}" data-i="${i}">
+      <input data-pf="t" value="${esc(r.t)}" placeholder="${esc(hdOf(D,k))}" aria-label="${name} ${esc(hdOf(D,k))} ${i+1}" autocomplete="off">
+      ${ARMS.includes(k)?`<select data-pf="pid" aria-label="Pitcher ${i+1}"><option value="">Pick a pitcher</option>${men().map(m=>`<option value="${m.id}"${r.pid===m.id?' selected':''}>${esc(RN(m))}</option>`).join('')}${r.e&&!r.pid?`<option value="" selected>${esc(r.e)}</option>`:''}</select>`
+        :`<input data-pf="e" value="${esc(r.e)}" placeholder="${col}" aria-label="${name} event ${i+1}" maxlength="80">`}
+      <button type="button" class="pp-x" data-pp="more" aria-expanded="${!!(r.x||r.m||r.n)}" aria-label="Minutes, notes, move or remove">⋯</button>
+      ${r.x||r.m||r.n?`<input data-pf="m" value="${esc(r.m)}" type="number" inputmode="numeric" min="0" max="240" placeholder="Min" aria-label="Minutes">
+      <input data-pf="n" value="${esc(r.n)}" placeholder="Notes (optional)" aria-label="Notes" maxlength="140">
+      <span class="pp-mv"><button type="button" data-pp="up" aria-label="Move up" ${i?'':'disabled'}>▲</button><button type="button" data-pp="down" aria-label="Move down" ${i<rows.length-1?'':'disabled'}>▼</button><button type="button" data-pp="delrow" aria-label="Remove row">✕</button></span>`:''}</div>`).join('')}
+    <div class="row"><button type="button" class="btn ghost sm" data-pp="addrow" data-s="${k}">+ Add row</button>${isTime(D,k)?`<button type="button" class="btn ghost sm" data-pp="auto" data-s="${k}" title="Each time = the row above plus its minutes">Auto-fill times</button>`:''}</div></section>`;
+}
+function editorHTML(){
+  const D=PP.ed, past=D.date<etToday(), fut=D.date>etToday(), sch=isSched({...D,date:D.date}), on=D.live&&!past&&!sch;
+  return `<div id="ppEd" class="stack"><section class="panel stack"><div class="lrow"><h2 class="h2" style="font-size:22px">${D.was?'Edit plan':'New plan'}</h2><button type="button" class="btn ghost sm" data-pp="close">Back</button></div>
+      <div class="pp-top"><label class="sk-f"><span>Date</span><input type="date" data-pd="date" value="${D.date}"></label>
+      ${D.was?'':`<label class="sk-f"><span>Start from</span><select data-pd="from"><option value="">Choose…</option>${plans().length?`<optgroup label="Past plans">${plans().slice(0,15).map(p=>`<option value="p:${p.date}">${esc(short(p.date))}</option>`).join('')}</optgroup>`:''}<optgroup label="Templates">${[STARTER,...TPL].map(t=>`<option value="t:${esc(t.id)}">${esc(t.n)}</option>`).join('')}</optgroup></select></label>`}</div>
+      <p class="hint">Type times like 1250 or 12:50, or words like "After throwing".</p></section>
+    <div class="panel pp-eds">${SECS.map(secEd).join('')}</div>
+    <section class="panel stack"><p class="hint">Everything here is optional. Blank parts don't show.</p>
+      <label class="sk-f"><span>Quote of the week</span><input data-pd="quote" value="${esc(D.quote)}" maxlength="240"></label>
+      <details class="pp-out"><summary>Injured / Limited: <b id="ppOutL">${esc(D.out.map(manName).filter(Boolean).join(', ')||'None')}</b></summary><p class="hint">Every pitcher can see these names.</p><div class="pp-men">${men().map(m=>`<label><input type="checkbox" data-ppout="${m.id}" ${D.out.includes(m.id)?'checked':''}>${esc(RN(m))}</label>`).join('')}</div></details>
+      ${D.jobs.map((j,i)=>`<div class="pp-job"><input data-pj="j" data-i="${i}" value="${esc(j.j)}" aria-label="Job ${i+1}" maxlength="60"><input data-pj="w" data-i="${i}" value="${esc(j.w)}" placeholder="Who" aria-label="Who does job ${i+1}" maxlength="80"></div>`).join('')}
+      <button type="button" class="btn ghost sm" style="align-self:flex-start" data-pp="addjob">+ Add job</button></section>
+    <section class="panel stack"><label class="pp-keep"><input type="checkbox" data-pd="keep" ${D.keep?'checked':''}><span><b>Keep in the app after that day</b><small>On: pitchers can still open it on ${esc(short(D.date))} in their schedule. Off: it's gone for them at midnight, and only coaches keep it.</small></span></label>
+      <div class="row pp-save">${past?'<button type="button" class="btn" data-pp="save">Save</button>':`${fut&&!on?`<button type="button" class="btn" data-pp="sched">${sch?'Save, goes up':'Schedule for'} ${esc(short(D.date))}</button><button type="button" class="btn ghost" data-pp="post">Post now</button>`:`<button type="button" class="btn" data-pp="post">${on?'Update for pitchers':'Post to pitchers'}</button>`}${on||sch?'':'<button type="button" class="btn ghost" data-pp="save">Save, don\'t post</button>'}`}<button type="button" class="btn ghost" data-pp="astpl">Save as template</button></div>
+      <p class="hint">${past?'This day is over, so it won\'t go on their home screen.':fut&&!on?`Scheduled plans go up by themselves at 12:00 AM on ${esc(nice(D.date))} and come down at 11:59 PM that night. "Post now" shows it to pitchers from today until then.`:`Shows on their home screen from when you post until 11:59 PM ${D.date===etToday()?'tonight':nice(D.date)}.`}</p></section></div>`;
+}
+function listHTML(){
+  const t=etToday(), all=plans(), p=PL[t];
+  const st=x=>isSched(x)?`<em class="on">Goes up ${esc(short(x.from))}</em>`:isLive(x)?'<em class="on">On home screens now</em>':x.date>=t?'<em>Not posted</em>':x.live&&x.keep?'<em>Kept on its day</em>':'<em>Coaches only</em>';
+  return `<section class="panel stack"><div class="lrow pp-lh"><div><h2 class="h2" style="font-size:22px">Practice plan</h2><p class="hint">${esc(nice(t))} · ${isLive(p)?'posted, comes down at 11:59 PM':has(p)?'saved, pitchers can\'t see it yet':'nothing posted, so pitchers see nothing'}</p></div>
+      <div class="row">${has(p)?`<button type="button" class="btn" data-pp="edit" data-k="${t}">Edit today's plan</button>`:'<button type="button" class="btn" data-pp="new">Make today\'s plan</button>'}<button type="button" class="btn ghost" data-pp="ahead">Plan ahead</button></div></div>${has(p)?planHTML(p):''}</section>
+    ${all.length?`<section class="panel stack"><h2 class="h2" style="font-size:18px">All plans</h2>${all.map(x=>`<div class="pp-it"><button type="button" class="linkbtn" data-pp="view" data-k="${x.date}">${esc(short(x.date))}, ${x.date.slice(0,4)}</button>${st(x)}<span class="row"><button type="button" class="btn ghost sm" data-pp="edit" data-k="${x.date}">Edit</button>${isLive(x)||isSched(x)?`<button type="button" class="btn ghost sm" data-pp="down1" data-k="${x.date}">${isSched(x)?'Unschedule':'Take down'}</button>`:''}<button type="button" class="btn ghost sm" data-pp="copy" data-k="${x.date}">Copy</button><button type="button" class="btn ghost sm" data-pp="astpl" data-k="${x.date}">Save as template</button><button type="button" class="btn ghost sm sk-del" data-pp="del" data-k="${x.date}">Delete</button></span></div>`).join('')}</section>`:''}
+    ${TPL.length?`<section class="panel stack"><h2 class="h2" style="font-size:18px">Templates</h2>${TPL.map(x=>`<div class="pp-it"><b>${esc(x.n)}</b><span class="row"><button type="button" class="btn ghost sm" data-pp="usetpl" data-id="${esc(x.id)}">Use</button><button type="button" class="btn ghost sm sk-del" data-pp="deltpl" data-id="${esc(x.id)}">Delete</button></span></div>`).join('')}</section>`:''}`;
+}
+function draw(){
+  const body=document.getElementById('cvBody'); if(!body||cvTab!=='practice') return;
+  document.querySelectorAll('#cvNav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==='practice'));
+  if(!LOADED){ body.innerHTML='<section class="panel stack"><p class="hint">Loading practice plans…</p></section>'; load().then(()=>{ if(cvTab!=='practice') return; if(LOADED) draw(); else body.innerHTML='<section class="panel stack"><p class="hint">Practice plans did not load. Check your connection.</p><button type="button" class="btn sm" data-pp="retry" style="align-self:flex-start">Try again</button></section>'; }); return; }
+  const y=window.scrollY; body.innerHTML=PP.ed?editorHTML():listHTML(); window.scrollTo(0,y);
+}
+(function(){ const nav=document.getElementById('cvNav'); if(!nav) return; const a=nav.querySelector('[data-v="today"]'); if(a) a.insertAdjacentHTML('afterend','<button type="button" data-v="practice">Practice</button>'); })();
+const _rcvP=renderCoach;
+renderCoach=function(){ if(cvTab!=='practice') return _rcvP.apply(this,arguments); if(PP.ed&&document.getElementById('ppEd')) return; draw(); };   // the once-a-minute refresh never redraws over what a coach is typing
+window.renderCoachView=renderCoach;
+function goCoach(){ cvTab='practice'; try{ localStorage.setItem('clyCvTab',cvTab); }catch(e){} location.hash='coach-view'; }
+const body4=()=>{ const D=PP.ed, rows=k=>D[k].map(r=>({t:tcell(D,k,r.t),e:String(r.e||'').trim(),m:String(r.m||''),n:String(r.n||'').trim(),...(r.pid?{pid:r.pid}:{})})).filter(ARMS.includes(k)?r=>r.e||r.n:filled);
+  return {ind:rows('ind'),team:rows('team'),pen:rows('pen'),lbp:rows('lbp'),hd:Object.fromEntries(ARMS.map(k=>[k,hdOf(D,k)])),quote:D.quote.trim(),out:D.out,jobs:D.jobs.map(j=>({j:j.j.trim(),w:j.w.trim()})).filter(j=>j.j)}; };
+async function saveTpl(c,k,btn){
+  if(!SECS.some(([s])=>(c[s]||[]).length)) return toast('Add at least one time first');
+  const n=(prompt('Name this template',`${DOWL[parse(k).getDay()]} practice`)||'').trim().slice(0,60); if(!n) return;
+  const same=TPL.find(x=>x.n.toLowerCase()===n.toLowerCase()); if(same&&!confirm(`Replace the template "${same.n}"?`)) return;
+  const was=TPL, t={id:same?same.id:Date.now().toString(36),n,ind:clone(c.ind||[]),team:clone(c.team||[]),pen:clone(c.pen||[]),lbp:clone(c.lbp||[]),hd:{...(c.hd||{})},jobs:clone(c.jobs||[])};
+  btn.disabled=true; TPL=same?TPL.map(x=>x===same?t:x):[...TPL,t]; const ok=await put('practice_tpls',{list:TPL}); if(!ok) TPL=was; btn.disabled=false;
+  toast(ok?'Template saved. Pick it under Start from':'Could not save. Check your connection and try again.'); if(ok&&!PP.ed) draw();
+}
+async function commitPlan(mode,btn){
+  const post=mode==='post', sched=mode==='sched';
+  const D=PP.ed, b=body4(); if(!SECS.some(([s])=>b[s].length)) return toast('Add at least one time first');
+  btn.disabled=true; const now=await newest(D.date);
+  if(!now){ btn.disabled=false; return toast('Could not save. Check your connection and try again.'); }
+  if(has(now.p)&&(D.was!==D.date||(now.p.upd||'')!==D.seen)&&!confirm(D.was===D.date?`${now.p.by||'Another coach'} changed this plan while you had it open. Replace it with yours?`:`There is already a plan for ${nice(D.date)}. Replace it?`)){ btn.disabled=false; return; }
+  const stamp=new Date().toISOString(), moved=D.was&&D.was!==D.date, old=moved?PL[D.was]:null, on=D.date<etToday()?(moved?false:D.live):(post||sched||(D.live&&!moved));
+  const p={date:D.date,live:on,keep:D.keep,from:sched?D.date:on&&!post?(D.from||''):'',at:on?(D.at||stamp):'',by:(typeof coachBy==='function'&&coachBy())||'',upd:stamp,...b};
+  if(!await savePlan(p)){ btn.disabled=false; return toast('Could not save. Check your connection and try again.'); }
+  if(old&&!await savePlan({date:old.date,del:true,upd:stamp})) toast(`Saved, but the old copy on ${short(old.date)} is still there`);
+  else toast(isSched(p)?`Scheduled. Pitchers see it on ${short(p.date)}`:isLive(p)?'Posted. Pitchers can see it now':'Plan saved');
+  PP.ed=null; PP.dirty=false; draw(); window.scrollTo(0,0);
+}
+document.addEventListener('click',async e=>{
+  let b=e.target.closest('[data-ppgo]'); if(b){ if(b.dataset.ppgo==='coach') goCoach(); else openPlans(live()); return; }
+  b=e.target.closest('[data-ppday]'); if(b){ const p=PL[b.dataset.ppday]; if(forPitchers(p)) openPlans([p]); return; }
+  b=e.target.closest('#cvBody [data-pp]'); if(!b||!isCoachUser()) return;
+  const act=b.dataset.pp, k=b.dataset.k, D=PP.ed, r=b.closest('.pp-r'), s=r?r.dataset.s:b.dataset.s, i=r?+r.dataset.i:-1;
+  if(act==='retry') draw();
+  else if(act==='new'){ const t=etToday(); PP.ed=draft(null,has(PL[t])?nextFree():t); PP.dirty=false; draw(); window.scrollTo(0,0); }
+  else if(act==='ahead'){ PP.ed=draft(null,nextFree()); PP.dirty=false; draw(); window.scrollTo(0,0); }
+  else if(act==='edit'){ edit(PL[k]); draw(); window.scrollTo(0,0); }
+  else if(act==='copy'){ const t=etToday(); PP.ed=draft(PL[k],has(PL[t])?nextFree():t); PP.dirty=true; draw(); window.scrollTo(0,0); toast('Copied. Check the date and times'); }
+  else if(act==='usetpl'){ const t=etToday(); PP.ed=draft(TPL.find(x=>x.id===b.dataset.id),has(PL[t])?nextFree():t); PP.dirty=true; draw(); window.scrollTo(0,0); }
+  else if(act==='view') showSheet(`<div class="pp-sheet"><h3>Practice plan</h3>${planHTML(PL[k])}</div>`,'Practice plan');
+  else if(act==='close'){ if(PP.dirty&&!confirm('Leave without saving this plan?')) return; PP.ed=null; PP.dirty=false; draw(); }
+  else if(act==='addrow'){ D[s].push(row()); draw(); const l=document.querySelectorAll(`.pp-r[data-s="${s}"]`); l[l.length-1].querySelector('input').focus(); }
+  else if(act==='more'){ const x=D[s][i]; if(x.m||x.n) return toast('Clear the minutes and notes to close this'); x.x=!x.x; draw(); }
+  else if(act==='delrow'){ D[s].splice(i,1); PP.dirty=true; draw(); }
+  else if(act==='up'||act==='down'){ const j=i+(act==='up'?-1:1); [D[s][i],D[s][j]]=[D[s][j],D[s][i]]; PP.dirty=true; draw(); }
+  else if(act==='auto'){ let n=0; D[s].forEach((x,j)=>{ const q=D[s][j-1]; if(!q||!q.m) return; const t=addMin(tfix(q.t),q.m); if(t){ x.t=t; n++; } }); PP.dirty=true; draw(); if(!n) toast('Tap ⋯ to put minutes on each row first'); }
+  else if(act==='hd'){ D.hd[s]=b.dataset.v; PP.dirty=true; draw(); }
+  else if(act==='addjob'){ D.jobs.push({j:'',w:''}); draw(); }
+  else if(act==='post'||act==='save'||act==='sched') commitPlan(act,b);
+  else if(act==='down1'||act==='del'){
+    if(act==='del'&&!confirm(`Delete the plan for ${nice(k)}? It goes away for pitchers and coaches.`)) return;
+    b.disabled=true; const upd=new Date().toISOString(), wasS=isSched(PL[k]), ok=await savePlan(act==='del'?{date:k,del:true,upd}:{...PL[k],live:false,from:'',at:'',upd});
+    toast(!ok?'Could not save. Check your connection and try again.':act==='del'?'Plan deleted':wasS?'Unscheduled. It is saved, but it won\'t go up':'Taken down. Pitchers no longer see it'); draw(); }
+  else if(act==='astpl') saveTpl(k?PL[k]:body4(),k||D.date,b);
+  else if(act==='deltpl'){ const x=TPL.find(y=>y.id===b.dataset.id); if(!x||!confirm(`Delete the template "${x.n}"?`)) return; const was=TPL; TPL=TPL.filter(y=>y!==x); if(!await put('practice_tpls',{list:TPL})){ TPL=was; toast('Could not delete. Try again.'); } draw(); }
+});
+function onEdit(e){
+  const t=e.target, D=PP.ed; if(!D||!t.closest||!t.closest('#ppEd')) return; const d=t.dataset, done=e.type==='change';
+  if(d.pf){ const w=t.closest('.pp-r'), r=D[w.dataset.s][+w.dataset.i]; PP.dirty=true;
+    if(d.pf==='pid'){ if(t.value){ r.pid=t.value; r.e=manName(t.value); } else { r.pid=''; r.e=''; } return; }
+    r[d.pf]=t.value; if(done&&d.pf==='t'){ r.t=t.value=tcell(D,w.dataset.s,t.value); } return; }
+  if(d.phd){ D.hd[d.phd]=t.value; PP.dirty=true; if(done) draw(); return; }
+  if(d.pj){ D.jobs[+d.i][d.pj]=t.value; PP.dirty=true; return; }
+  if(d.ppout){ if(done){ D.out=t.checked?[...new Set([...D.out,d.ppout])]:D.out.filter(x=>x!==d.ppout); PP.dirty=true; document.getElementById('ppOutL').textContent=D.out.map(manName).filter(Boolean).join(', ')||'None'; } return; }
+  if(d.pd==='quote'){ D.quote=t.value; PP.dirty=true; }
+  else if(!done) return;
+  else if(d.pd==='keep'){ D.keep=t.checked; PP.dirty=true; }
+  else if(d.pd==='date'){ if(t.value){ D.date=t.value; PP.dirty=true; } draw(); }
+  else if(d.pd==='from'&&t.value){ const [a,id]=[t.value.slice(0,1),t.value.slice(2)]; if(PP.dirty&&!confirm('Replace what you have typed?')){ t.value=''; return; }
+    PP.ed=draft(a==='p'?PL[id]:[STARTER,...TPL].find(x=>x.id===id),D.date); PP.dirty=true; draw(); }
+}
+document.addEventListener('input',onEdit); document.addEventListener('change',onEdit);
+window.addEventListener('beforeunload',e=>{ if(PP.ed&&PP.dirty){ e.preventDefault(); e.returnValue=''; } });
+
+const css=document.createElement('style'); css.textContent=`
+.pp-bar{pointer-events:auto;align-self:center;display:flex;align-items:center;gap:12px;width:100%;max-width:560px;min-height:54px;padding:8px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.22);border-left:5px solid #B30838;background:rgba(0,43,92,.94);color:#fff;text-align:left;cursor:pointer;box-sizing:border-box}
+.pp-bar img{width:40px;height:auto;flex:none}.pp-bar span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.pp-bar small{font:600 12px var(--body);color:#C9D8EC}.pp-bar b{font:700 18px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pp-bar i{font:400 26px/1 var(--body)}
+.cm-dock>.pp-bar{margin:0 auto}
+.pp-day{align-self:flex-start;margin:4px 0}
+.pp-sheet{display:flex;flex-direction:column;gap:14px}.pp-sheet h3{margin:0;padding-right:96px}
+.pp-card{background:#fff;color:#002B5C;border:2px solid #002B5C;border-radius:12px;overflow:hidden;container-type:inline-size}
+.pp-card .pp-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#002B5C;color:#fff;text-align:center}
+.pp-card .pp-hd img{width:46px;height:auto}.pp-card .pp-hd>div{min-width:0}.pp-card .pp-hd b{display:block;color:#fff;font:700 24px/1.1 var(--display)}.pp-card .pp-hd span{color:#fff;font:500 14px var(--body)}
+.pp-sec{padding:10px 14px 12px;border-top:1px solid #C5D0DE}.pp-sec:first-child{border-top:0}
+.pp-sec h4{margin:0 0 4px;font:700 18px var(--display);color:#B30838}
+.pp-card table{width:100%;border-collapse:collapse}.pp-card th{text-align:left;font:600 12px var(--body);color:#52647D;padding:2px 0;background:none;border:0}
+.pp-card td{padding:5px 0;border:0;font:500 15px/1.35 var(--body);color:#002B5C;vertical-align:top;background:none}.pp-card th:first-child,.pp-card td:first-child{width:92px;padding-right:10px;font-variant-numeric:tabular-nums;white-space:normal}
+.pp-card td:first-child{font-weight:700}.pp-card td small{display:block;color:#52647D;font-size:13px}.pp-card tr.me td{background:#FBE6EB}.pp-card tr.me td:first-child{box-shadow:inset 4px 0 #B30838;padding-left:10px}
+.pp-card td em{font:700 12px var(--body);font-style:normal;color:#fff;background:#B30838;border-radius:6px;padding:1px 7px;margin-left:8px}.pp-none{margin:0;color:#52647D;font-size:14px}
+.pp-card .pp-ft{display:grid;gap:12px;padding:12px 14px;background:#002B5C;color:#fff}.pp-card h5{margin:0 0 3px;font:700 15px var(--display);color:#fff}.pp-card .pp-ft p{margin:0 0 5px;font:400 14px/1.4 var(--body);color:#fff}
+@container (min-width:560px){.pp-secs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.pp-sec:nth-child(2){border-top:0}.pp-sec:nth-child(even){border-left:1px solid #C5D0DE}.pp-card .pp-ft{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
+.pp-lh{flex-wrap:wrap;gap:10px}.pp-lh>div:first-child{flex:1 1 220px}.pp-lh>.row{flex-wrap:wrap}
+body[data-tab="coach-view"]:has(#ppEd) :is(.to-club,.lk-btn){display:none!important}
+.pp-card,.pp-card .pp-sec h4,.pp-card h5,.pp-card p,.pp-card th,.pp-card td{text-align:center!important}
+.pp-card table{table-layout:fixed}.pp-card th:first-child,.pp-card td:first-child{width:42%;padding-right:0}.pp-card tr.me td:first-child{padding-left:0}
+@container (min-width:760px){.pp-secs{grid-template-columns:repeat(4,minmax(0,1fr))}.pp-card .pp-sec{border-top:0;padding-inline:6px}.pp-card .pp-sec:nth-child(n+2){border-left:1px solid #C5D0DE}.pp-card th:first-child,.pp-card td:first-child{width:36%}}.pp-card td{overflow-wrap:anywhere}
+.sheet-p:has(.pp-sheet){width:min(980px,100%)}
+.pp-hdn{display:flex;align-items:center;gap:10px;font:500 14px var(--body)}.pp-hdn span{flex:none}.pp-hdn input{flex:1;min-width:0;min-height:42px;box-sizing:border-box;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;font:500 16px var(--body)}.pp-hq{flex-wrap:wrap}.pp-hq [aria-pressed="true"]{background:#002B5C;border-color:#002B5C;color:#fff}
+.pp-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.pp-eds{display:grid;gap:22px}@media (min-width:800px){.pp-eds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pp-es{display:flex;flex-direction:column;gap:10px;min-width:0}.pp-es h3{margin:0;font:700 19px var(--display);color:var(--ink)}
+.pp-r{display:grid;grid-template-columns:96px minmax(0,1fr) 44px;gap:6px;}
+.pp-r input,.pp-r select,.pp-job input{min-width:0;width:100%;min-height:42px;box-sizing:border-box;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;font:500 16px var(--body)}
+.pp-r select option{color:#111;background:#fff}
+.pp-x,.pp-mv button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;cursor:pointer;min-height:42px}.pp-mv{grid-column:1/-1;display:flex;justify-content:flex-end;gap:6px;padding-bottom:8px}.pp-mv button{width:44px;padding:0}.pp-r input[data-pf=n]{grid-column:2/-1}.pp-mv button:disabled{opacity:.3}
+.pp-job{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pp-out summary{cursor:pointer;min-height:32px}.pp-men{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 10px}.pp-men label{display:flex;align-items:center;gap:8px;min-height:38px}.pp-men input,.pp-keep input{width:20px;height:20px;flex:none}
+.pp-keep{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.pp-keep small{display:block;color:var(--muted);font-size:13px}.pp-save{flex-wrap:wrap}
+.pp-it{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 0;border-top:1px solid var(--line)}.pp-it .linkbtn{color:inherit;text-decoration:underline;text-underline-offset:3px;min-height:36px}.pp-it em{font:500 13px var(--body);font-style:normal;color:var(--muted)}.pp-it em.on{color:inherit;font-weight:700}.pp-it>.row{margin-left:auto;flex-wrap:wrap}
+`; document.head.appendChild(css);
+refresh();
+if(cvTab==='practice'&&document.body.dataset.tab==='coach-view') renderCoach();
+if(document.body.dataset.tab==='clubhouse') paintClub();
 })();
 </script>
 </body>
