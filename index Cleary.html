@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261230160500';
+window.APP_BUILD='20261230163000';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -3626,6 +3626,7 @@ function dayGlance(p){
   if(p.rtt||p.nt){ if(p.kind==='off') return '<div class="glance"><div><span>Today</span><b>Day off.</b></div></div>';
     const wu=[...mobPre(p),...partOf(p,'preThrow')].join(' → '), thr=p.kind!=='nothrow'; let j=0;
     const rw=(t,v,c)=>v?`<div><i>${++j}</i><span>${t}</span><b${c?' class="rttg"':''}>${v}</b></div>`:'';
+    if(p.order) return `<div class="glance">${ordClean(p.order).map(f=>f==='throw'?(thr?rw('Throw',rttThrowHTML(p),1):rw('No throw','No throwing today')):rw(ORD_L[f],esc(ordNames(p,f).join(' → ')))).join('')}</div>`;
     return `<div class="glance">${rw('Warm-up',esc(wu))}${rw('Nerve glides',p.nerve?'Follow the video':'')}${rw('Shoulder stability',p.stab?'25 drills · follow the video':'')}${thr?rw('Throw',rttThrowHTML(p),1):rw('No throw','No throwing today')}${rw(thr?'After you throw':'Arm care',esc(partOf(p,'post').join(' → ')))}${rw('Mobility',esc(mobEnd(p).join(' → ')))}${rw('Your arm care sheet',p.cond?esc(p.cond):'')}</div>`; }
   if(p.kind==='off') return '<div class="glance"><div><span>Today</span><b>Off day. No throwing or training.</b></div></div>';
   const rx=RX[p.intensity]||{}, pcn=((p.event||'').match(/· (\d+) pitches/)||[])[1];
@@ -3633,7 +3634,8 @@ function dayGlance(p){
   const thr=p.kind==='nothrow'?'No throwing today':[G_MOUND.includes(p.kind)?`${(p.event||label(p)).replace(/ · \d+ pitches/,'')}${pcn?` · ${pcn} pitches`:''}`:p.kind==='toss'?'High-intensity throw, no mound':`${label(p)} catch play`,rx.vol?`${rx.rpe} effort · ${rx.dist} · ${rx.vol}`:''].filter(Boolean).join('<br>');
   const row=(n,t,v)=>v?`<div><i>${n}</i><span>${t}</span><b>${v}</b></div>`:'';
   let i=0;
-  return `<div class="glance">${before?row(++i,'Before you throw',esc(before)):''}${row(++i,'Throw',thr)}${partOf(p,'post').length?row(++i,'After you throw',esc(partOf(p,'post').join(' → '))):''}${mobEnd(p).length?row(++i,'Mobility',esc(mobEnd(p).join(' → '))):''}${p.cond?row(++i,'Finish',esc(p.cond)):''}</div>`;
+  if(p.order) return `<div class="glance">${ordClean(p.order).map(f=>{ const v=f==='throw'?thr:esc(ordNames(p,f).join(' → ')); return v?row(++i,f==='throw'?'Throw':ORD_L[f],v):''; }).join('')}</div>`;
+  return `<div class="glance">${before?row(++i,'Before you throw',esc(before)):''}${row(++i,'Throw',thr)}${partOf(p,'post').length?row(++i,'After you throw',esc(partOf(p,'post').join(' → '))):''}${mobEnd(p).length?row(++i,'Mobility',esc(mobEnd(p).join(' → '))):''}${p.cond?row(++i,'Finish',esc(partOf(p,'cond').join(' → '))):''}</div>`;
 }
 let profOpen=false; try{ profOpen=localStorage.getItem('clyProfOpen')==='1'; }catch(e){}
 document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.id==='hprofD'){ profOpen=d.open; try{ localStorage.setItem('clyProfOpen',profOpen?'1':'0'); }catch(err){} } },true);
@@ -4483,15 +4485,17 @@ function rttStepsHTML(p,k){
   if(p.kind==='off') return '';
   const pre=[...mobPre(p),...partOf(p,'arm'),...partOf(p,'preThrow'),...(p.rtt&&(p.rtt.v2||p.rtt.custom)?partOf(p,'plyo'):moreOf(p,'plyo'))], throws=p.kind!=='nothrow', r=p.rtt;
   let n=0; const step=(cls,title,sub,body)=>`<div class="step ${cls}"><div class="stephead"><span class="snum">${++n}</span><div><b>${title}</b><small>${sub}</small></div></div>${body?`<div class="stepbody">${body}</div>`:''}</div>`;
-  return `<div class="steps"><div class="lrow"><span class="lbl">Today's work, in order</span><span class="hint">${r?`Week ${r.week} · day ${r.day}`:'Tap ✓ when a routine is done'}</span></div>
-    ${pre.length?step('pre','Warm-up',r&&r.custom?'Your plan from your coaches, in this order.':r&&r.v2?(p.preThrow?'Arm prep, then pre-throw, then plyo. Your own plan.':'Arm prep. Your own plan.'):(mobEnd(p).length&&!mobPre(p).length?(p.arm?'Arm prep, then pre-throw. Same as the team.':'Pre-throw. Same as the team.'):p.arm?'Mobility, arm prep, then pre-throw. Same as the team.':'Mobility, then pre-throw. Same as the team.'),pre.map(x=>routineRow(x,k)).join('')):''}
-    ${p.nerve?step('pre','Nerve glides','Every day you have work. Slow and easy, never push into pain or tingling.',routineRow(p.nerve,k)):''}
+  const midS=()=>`    ${p.nerve?step('pre','Nerve glides','Every day you have work. Slow and easy, never push into pain or tingling.',routineRow(p.nerve,k)):''}
     ${p.stab?step('pre','Shoulder stability','Every day you have work. Controlled reps, shoulder stays packed. Stop if anything pinches or feels unstable.',routineRow(p.stab,k)):''}
     ${throws?step('thr','Throw','Arc and easy "massage" throws. Self-regulate: stop or back off if anything feels wrong.',`<div class="throwc ${RX[p.intensity].cls} rttc"><div>${rttThrowHTML(p)}</div></div>`)
-      :step('thr','No throw',r&&r.opt?'Rest, or an easy light throw if your arm feels good.':'No throwing today.',`<div class="throwc no"><b>No throwing today</b><span>${r?(r.custom?'No throwing today. Do the rest of your work.':r.v2?'Arm prep and J-Bands only.':'A rest day in your throwing plan.'):'Everything else on the page is the same work the team does.'}</span>${r&&r.note?`<span>${esc(r.note)}</span>`:''}</div>`)}
+      :step('thr','No throw',r&&r.opt?'Rest, or an easy light throw if your arm feels good.':'No throwing today.',`<div class="throwc no"><b>No throwing today</b><span>${r?(r.custom?'No throwing today. Do the rest of your work.':r.v2?'Arm prep and J-Bands only.':'A rest day in your throwing plan.'):'Everything else on the page is the same work the team does.'}</span>${r&&r.note?`<span>${esc(r.note)}</span>`:''}</div>`)}`;
+  const ordS=p.order?ordClean(p.order).map(f=>f==='throw'?midS():ordStep(step,p,k,f)).join(''):'';
+  return `<div class="steps"><div class="lrow"><span class="lbl">Today's work, in order</span><span class="hint">${r?`Week ${r.week} · day ${r.day}`:'Tap ✓ when a routine is done'}</span></div>
+    ${p.order?ordS:`${pre.length?step('pre','Warm-up',r&&r.custom?'Your plan from your coaches, in this order.':r&&r.v2?(p.preThrow?'Arm prep, then pre-throw, then plyo. Your own plan.':'Arm prep. Your own plan.'):(mobEnd(p).length&&!mobPre(p).length?(p.arm?'Arm prep, then pre-throw. Same as the team.':'Pre-throw. Same as the team.'):p.arm?'Mobility, arm prep, then pre-throw. Same as the team.':'Mobility, then pre-throw. Same as the team.'),pre.map(x=>routineRow(x,k)).join('')):''}
+    ${midS()}
     ${partOf(p,'post').length?step('post',throws?'After you throw':'Arm care','The team\'s post-throw routine: rotator cuff, scap and mobility work.',partOf(p,'post').map(x=>routineRow(x,k)).join('')):''}
     ${mobEnd(p).length?step('post','Mobility','End of practice, or any time today.',mobEnd(p).map(x=>routineRow(x,k)).join('')):''}
-    ${p.cond?step('cond','Your arm care sheet','Your own exercises. Follow the sets and reps on your sheet.',routineRow(p.cond,k)):''}
+    ${p.cond?(/^Conditioning/.test(p.cond)?step('cond','Conditioning','Last thing of the day.',partOf(p,'cond').map(x=>routineRow(x,k)).join('')):step('cond','Your arm care sheet','Your own exercises. Follow the sets and reps on your sheet.',routineRow(p.cond,k))):''}`}
   </div>${r?(r.custom?`<p class="hint" style="margin-top:8px">${esc(r.pname)}${r.by?`, from ${esc(r.by)}`:''}. Listen to your arm: any sharp pain, tingling in your fingers or a drop in grip, stop and tell a coach.</p>`:r.v2?`<p class="hint" style="margin-top:8px">Coach Marty's return-to-throw plan, built on Jaeger long toss. Before you throw: arm check 1–10 (8–10 go, 6–7 stretch out only, 5 or less J-Bands only). Tingling in your ring or pinky finger, or a drop in grip: stop and tell a coach. The day after pull-downs or a pen is stretch out only.</p><p class="hint" style="margin-top:6px"><b>Avoid during the program:</b> overhead tricep stretches and anything that holds the elbow fully bent with the arm overhead (max tension on the ulnar nerve); leaning on the elbow; sleeping with it bent; full-range skull crushers. Keep tricep work to pressdowns and extensions with the shoulder in a neutral position.</p>`:`<p class="hint" style="margin-top:8px">Throwing progression from the <a href="${RTT_SRC}" target="_blank" rel="noopener">Jaeger Sports Return to Throwing schedule</a>.</p>`):''}`;
 }
 document.addEventListener('DOMContentLoaded',()=>{ try{ LIB[NERVE_GLIDES]=[['Nerve Glides','Follow the video']]; LINKS.nerveglides='https://youtu.be/Xlom_o0Qt9g'; }catch(e){}
@@ -5259,13 +5263,15 @@ function dayStepsHTML(p,k){ return dayStepsCore(p,k)+(typeof liftDayRow==='funct
 function dayStepsCore(p,k){
   if(p&&(p.rtt||p.nt)) return injStepHTML(p)+rttStepsHTML(p,k);
   p=injApply(p);
-  const pre=[...mobPre(p),...['mobility2','arm','preThrow','plyo'].flatMap(f=>partOf(p,f))], post=partOf(p,'post'), mob=mobEnd(p), cond=[p.cond].filter(Boolean);
+  const pre=[...mobPre(p),...['mobility2','arm','preThrow','plyo'].flatMap(f=>partOf(p,f))], post=partOf(p,'post'), mob=mobEnd(p), cond=partOf(p,'cond');
   if(!pre.length&&!post.length&&!mob.length&&!cond.length) return injStepHTML(p)+myDrillsHTML(k,p);
   const rx=RX[p.intensity], pc=pitchesOf(p), mound=['live','pen','sb'].includes(p.kind);
   let n=0; const step=(cls,title,sub,body)=>`<div class="step ${cls}"><div class="stephead"><span class="snum">${++n}</span><div><b>${title}</b><small>${sub}</small></div></div>${body?`<div class="stepbody">${body}</div>`:''}</div>`;
   const throwBody = p.kind==='nothrow'
     ? `<div class="throwc no"><b>No throwing today</b><span>${p._injNone?'You are on the injured list. No throwing until your coaches say so.':'Your arm rests. Don\'t pick up a ball.'}</span></div>`
     : `<div class="throwc ${rx.cls}">${kindIcon(p.kind)}<div><b>${mound?esc(label(p))+(pc?` · ${pc} pitches`:''):p.kind==='toss'?'High-intensity throw (no mound)':esc(label(p))+' catch play'}</b><span>${p.game?'Game day. Do your full warm-up, then pitch your game. Log your pitch count after.':p.kind==='sb'?`Catcher stays at home plate. You move up in front of the rubber but stay on the mound, so you still stride down the slope. About 80% effort${pc?`. ${pc} pitches`:''}. Follow the script below.`:mound?`After your warm-up, throw your ${esc(lcLabel(label(p)))}${pc?`: ${pc} pitches`:''} with game intent. Follow the script below, pitch by pitch.`:`Effort ${rx.rpe} · ${rx.dist} · ${rx.vol}`}</span></div><button type="button" class="whatbtn" data-info="${p.kind}">What's this?</button></div>${earlyNote(p.kind,k)?`<p class="earlynote">${esc(earlyNote(p.kind,k))}</p>`:''}${mound&&!p.game?penScriptHTML(p):''}`;
+  if(p.order){ const thrS=()=>step('thr',p.kind==='nothrow'?'No throw':'Throw',p.kind==='nothrow'?'Rest day for your arm.':'Your throwing for today.',throwBody+(p.rtNote?`<p class="earlynote rtnote">${esc(p.rtNote)}</p>`:''))+(p.kind==='nothrow'?'':myGripsHTML())+myDrillsHTML(k,p)+myVidsHTML(k);
+    return `<div class="steps">${injStepHTML(p)}<div class="lrow"><span class="lbl">Today's work, in order</span><span class="hint">Order set by your coach</span></div>${ordClean(p.order).map(f=>f==='throw'?thrS():ordStep(step,p,k,f)).join('')}</div>`; }
   return `<div class="steps">
     ${injStepHTML(p)}
     <div class="lrow"><span class="lbl">Today's work, in order</span><span class="hint">Open a routine and check off each drill and stretch as you go, or tap the big ✓ for the whole thing</span></div>
@@ -5680,7 +5686,8 @@ function openIntInfo(int){
 function colorKey(){
   return `<span class="lbl">Color key</span>`+['high','mod','light','none','off'].map(k=>`<button type="button" class="${RX[k].cls}" data-int="${k}">${esc(RX[k].label.replace(' intensity',''))}</button>`).join('');
 }
-function routineWhy(name,k){ if(/^Arm Prep [123]$/.test(name)) return armWhy(name,k); if(isMobSet(name)) return mobWhy(name); return ROUTINE_INFO[SECTION_OF(name)]||''; }
+function routineWhy(name,k){ const t=routineWhy0(name,k); let p=null; try{ p=k&&dayPlan(k); }catch(e){} return p&&p.order?t.replace(/ (On a game day, d|D)o it [^.]*\./g,''):t; }
+function routineWhy0(name,k){ if(/^Arm Prep [123]$/.test(name)) return armWhy(name,k); if(isMobSet(name)) return mobWhy(name); return ROUTINE_INFO[SECTION_OF(name)]||''; }
 
 // ===== Why is today planned this way? =====
 const dayName=k=>DOWL[parse(k).getDay()];
@@ -6035,6 +6042,15 @@ const isMob=n=>/^Mobility [A-D]$/.test(n)||isMobSet(n);
 const mobCue=(rt,drill)=>{ const r=isMobSet(rt)&&MOB_SETS[rt].rows.find(x=>x[0]===drill); return r?r[2]:''; };
 const mobWhy=n=>{ const w={Upper:'Neck, wrists, fingers, lats and shoulders',Lower:'Feet, ankles, hamstrings and quads',Hips:'Hip rotation, groin and hip flexors','T-Spine':'Ribs, breathing and upper-back rotation','Full Body':'Head to toe, in one spot',Express:'Neck to ankles, anywhere, no equipment. No clean floor? Do the first five'}[n.replace(/ [123]$/,'')];
   return `<b>${w}.</b> About ${MOB_SETS[n].min} minutes. Do it at the end of practice, or any time that day. On a game day, do it before your dynamic warm-up. "Ea" means each side.`; };
+// ===== Order of the day: a coach can set the order a pitcher sees his work in (p.order, from Coach's View > Schedules) =====
+// No order set = the usual layout. With one, every part is its own numbered step, and parts that are not on his day are skipped.
+const ORD_USUAL=['mobility','arm','preThrow','plyo','throw','post','cond'];
+const ORD_L={mobility:'Mobility',arm:'Arm prep',preThrow:'Pre-throw',plyo:'Plyo',throw:'Catch / throwing',post:'Post-throw',cond:'Conditioning'};
+const ordClean=o=>{ const l=[...new Set((Array.isArray(o)?o:[]).filter(f=>ORD_USUAL.includes(f)))]; ORD_USUAL.forEach(f=>{ if(!l.includes(f)) l.push(f); }); return l; };
+const ordNames=(p,f)=>f==='mobility'?[...partOf(p,'mobility'),...partOf(p,'mobility2')]:f==='plyo'&&(p.rtt||p.nt)&&!(p.rtt&&(p.rtt.v2||p.rtt.custom))?moreOf(p,'plyo'):partOf(p,f);
+const ORD_STEP={mobility:['pre','Mobility','Take your time and own each position.'],arm:['pre','Arm prep','Wakes up your shoulder, shoulder blade and forearm.'],preThrow:['pre','Pre-throw','Gets your body moving in the right order.'],plyo:['pre','Plyo','Weighted balls into the wall, heavy to light.'],post:['post','Post-throw','Arm care: rotator cuff, scap and mobility work.'],cond:['cond','Conditioning','Running or cardio.']};
+function ordStep(step,p,k,f){ const l=ordNames(p,f); if(!l.length) return ''; const [c,t,sub]=ORD_STEP[f], sheet=f==='cond'&&!/^Conditioning/.test(l[0]);
+  return step(c,sheet?'Your arm care sheet':t,sheet?'Your own exercises. Follow the sets and reps on your sheet.':sub,l.map(x=>routineRow(x,k,p)).join('')+(f==='preThrow'&&!p.rtt&&!p.nt?sheetExtrasHTML():'')); }
 // mobility that goes before throwing, and mobility that goes at the end of the day's work
 const mobPre=p=>partOf(p,'mobility').filter(n=>p.game||!isMobSet(n)), mobEnd=p=>partOf(p,'mobility').filter(n=>!p.game&&isMobSet(n));
 Object.entries(MOB_SETS).forEach(([n,v])=>{ LIB[n]=v.rows.map(r=>[r[0],r[1]]); EQUIP[n]=v.need; });
@@ -11581,6 +11597,7 @@ if(document.body.dataset.tab==='stats') window.renderStats();
 // ===== Schedules (Coach's View): week templates for groups of pitchers, and day-by-day changes =====
 // Weeks run Sunday to Saturday. Everything lives in team_settings, readable by every Cleary account and changed only by coaches:
 //   sched_tpls          {id: {n, weeks, days:[7 x weeks day settings]}}             the templates
+//   a day setting can also carry order: [parts, first to last]; missing = the usual order (or the template's)
 //   sched_p_<pid>       {asg:[{n, from, start, weeks, days:[...]}], days:{date: day settings}}   one pitcher (roster id)
 // A day setting: {kind, pitches, mobility, arm, preThrow, plyo, post, note, x}. 'keep' (or missing) leaves that part of his day alone.
 // x: {mobility:[], arm:[], preThrow:[], plyo:[], post:[]} = any more routines added to that part, done after the first one.
@@ -11594,10 +11611,11 @@ const SK_EVENT={live:'Live / Game',pen:'Bullpen',sb:'Marty’s Short Box'}, SK_P
 const SK_MOB=[['keep','Keep his plan'],['Mobility A','Mobility A'],['Mobility B','Mobility B'],['Mobility C','Mobility C'],['Mobility D','Mobility D'],...Object.keys(MOB_SETS).map(n=>[n,n]),['','None']];
 const SK_POST=[['keep','Keep his plan'],...['Rotator Cuff 1','Rotator Cuff 2','Rotator Cuff 3','Scap 1','Scap 2','Scap 3','Mobility 1','Mobility 2','Mobility 3'].map(x=>[x,x]),['','None']];
 const n123=(n,k)=>[['keep',k],...[1,2,3].map(i=>[`${n} ${i}`,`${n} ${i}`]),['','None']];
-const SK_PARTS=[['mobility','Mobility',SK_MOB],['arm','Arm prep',n123('Arm Prep','Matches the day')],['preThrow','Pre-throw',n123('Pre-Throw','Matches the day')],['plyo','Plyo',n123('Plyo','Matches the day')],['post','After you throw',SK_POST]];
+const SK_PARTS=[['mobility','Mobility',SK_MOB],['arm','Arm prep',n123('Arm Prep','Matches the day')],['preThrow','Pre-throw',n123('Pre-Throw','Matches the day')],['plyo','Plyo',n123('Plyo','Matches the day')],['post','After you throw',SK_POST],['cond','Conditioning',[['keep','Keep his plan'],...[1,2,3,4].map(i=>[`Conditioning ${i}`,`Conditioning ${i}`]),['','None']]]];
 const PF=SK_PARTS.map(x=>x[0]), kept=v=>v==null||v==='keep', xOf=(d,f)=>((d&&d.x&&d.x[f])||[]);
-const partsFor=kind=>kind==='off'?[]:kind==='nothrow'?SK_PARTS.slice(0,1):SK_PARTS;
-const packDay=d=>{ const kind=d.kind||'keep', o={kind,pitches:d.pitches||'',note:d.note||''}, x={}; PF.forEach(f=>{ o[f]=d[f]==null?'keep':d[f]; }); partsFor(kind).forEach(([f])=>{ const l=[...new Set(xOf(d,f).filter(Boolean))]; if(l.length) x[f]=l; }); if(Object.keys(x).length) o.x=x; return o; };
+const partsFor=kind=>kind==='off'?[]:kind==='nothrow'?SK_PARTS.filter(([f])=>f==='mobility'||f==='cond'):SK_PARTS;
+const packDay=d=>{ const kind=d.kind||'keep', o={kind,pitches:d.pitches||'',note:d.note||''}, x={}; PF.forEach(f=>{ o[f]=d[f]==null?'keep':d[f]; }); partsFor(kind).forEach(([f])=>{ const l=[...new Set(xOf(d,f).filter(Boolean))]; if(l.length) x[f]=l; }); if(Object.keys(x).length) o.x=x; if(Array.isArray(d.order)&&kind!=='off') o.order=ordClean(d.order); return o; };
+const ordOnly=d=>!!(d&&d.order)&&(!d.kind||d.kind==='keep')&&PF.every(f=>kept(d[f])&&!xOf(d,f).length)&&!d.pitches&&!d.note;   // a day change that only sets the order
 const SK_SHORT={keep:'—',live:'Live',pen:'Pen',sb:'SB',toss:'High',mod:'Mod',light:'Light',nothrow:'NT',off:'Off'};
 const newDay=()=>({kind:'keep',pitches:'',mobility:'keep',arm:'keep',preThrow:'keep',plyo:'keep',post:'keep',note:'',x:{}});
 const skId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -11638,11 +11656,11 @@ function skWhere(pid,k){   // what sets this day: {tpl: assignment or null, edit
 // Hand-picked work stays his. A group template only names the routine; the drills inside Pre-Throw and Plyo come from his own list (PLAYER_LIB).
 // Pitchers with their own arm prep keep it, and anyone on a return-to-throw plan also keeps his own pre-throw and plyo. A single-day change can still set them.
 const ownPlan=a=>{ try{ return !!NT(a); }catch(e){ return false; } };
-function skForHim(st,d){ if(!d) return d; const own=ownPlan(st), lock=own?['arm','preThrow','plyo']:ARM_KEEP.includes(pidOfSt(st))?['arm']:[]; if(!lock.length) return d; const o={...d,x:{...(d.x||{})}}; lock.forEach(f=>{ o[f]='keep'; delete o.x[f]; }); return o; }
+function skForHim(st,d){ if(!d) return d; const own=ownPlan(st), lock=own?['arm','preThrow','plyo','cond']:ARM_KEEP.includes(pidOfSt(st))?['arm']:[]; if(!lock.length) return d; const o={...d,x:{...(d.x||{})}}; lock.forEach(f=>{ o[f]='keep'; delete o.x[f]; }); return o; }
 // Who decides this day? {kind: what a template or a coach's day change sets (null = his regular plan), edit, own: the pitcher changed it himself after that}
 function skGov(st,k){
   const none={kind:null,edit:null,tpl:null,own:false}, pid=pidOfSt(st); if(!pid) return none;
-  const w=skWhere(pid,k); if(!w.tpl&&!w.edit) return none;
+  const w=skWhere(pid,k); if(ordOnly(w.edit)) w.edit=null; if(!w.tpl&&!w.edit) return none;
   const real=d=>d&&d.kind&&d.kind!=='keep'?d.kind:null, at=[w.tpl&&w.tpl.at,w.edit&&w.edit.at].filter(Boolean).sort().pop()||'';
   const kind=real(w.edit)||(w.tpl&&real(skTplDay(w.tpl,k)))||null, mine=st.ownDay&&st.ownDay[k], i=parse(k).getDay(), c=st.weeks&&st.weeks[wKey(st,weekKeyOf(parse(k)))];
   const picked=!!((st.overrides&&st.overrides[k])||(c&&['liveDays','penDays','sbDays','offDays'].some(x=>(c[x]||[]).includes(i))));
@@ -11661,6 +11679,7 @@ function skApplyWeek(st,wk,W){
   for(let i=0;i<7;i++){ const k=ymd(addDays(parse(wk),i)), w=skWhere(pid,k); let p=W[k]||null;
     const g=skGov(st,k);
     if(!g.own){ if(w.tpl) p=skDay(k,p,skForHim(st,skTplDay(w.tpl,k))); if(w.edit) p=skDay(k,p,w.edit); if(p&&g.kind) p={...p,sk:w.edit&&w.edit.kind&&w.edit.kind!=='keep'?'edit':'tpl'}; }
+    const td=w.tpl&&skTplDay(w.tpl,k), ord=(w.edit&&w.edit.order)||(td&&td.order); if(p&&ord&&p.kind!=='off') p={...p,order:ordClean(ord)};
     if(p) W[k]=p; }
   return W;
 }
@@ -11709,8 +11728,24 @@ function dayFields(d,pre){   // one day's settings (template cell or a single-da
     ${partsFor(d.kind).map(([f,l,list])=>`<div class="sk-f sk-part"><span>${l}</span><select data-${pre}="${f}" aria-label="${l}">${opt(list,d[f]==null?'keep':d[f])}</select>
       ${xOf(d,f).map((v,i)=>`<div class="sk-x"><select data-skxs="${f}|${i}" aria-label="${l}, number ${i+2}">${opt([['','Pick one'],...list.filter(([o])=>o&&o!=='keep')],v)}</select><button type="button" data-skx="rm|${f}|${i}" aria-label="Remove this ${l.toLowerCase()}">✕</button></div>`).join('')}
       ${xOf(d,f).length<4?`<button type="button" class="sk-add" data-skx="add|${f}">+ Add another</button>`:''}</div>`).join('')}
-    <label class="sk-f"><span>Note to him</span><input type="text" maxlength="160" data-${pre}="note" value="${esc(d.note||'')}" placeholder="Optional"></label>`;
+    <label class="sk-f"><span>Note to him</span><input type="text" maxlength="160" data-${pre}="note" value="${esc(d.note||'')}" placeholder="Optional"></label>${ordHTML(d,pre)}`;
 }
+// drag list: the order he sees the day's work in
+const ordSum=o=>o?ordClean(o).map(f=>ORD_L[f].replace('Catch / throwing','Catch')).join(' → '):'';
+function ordHTML(d,pre){ if(d.kind==='off') return '';
+  let base=null; if(pre==='skdd'){ const t=skWhere(SC.pd.pid,SC.pd.day).tpl, td=t&&skTplDay(t,SC.pd.day); base=td&&td.order; }
+  const has=new Set([...partsFor(d.kind).map(x=>x[0]),'throw']), l=ordClean(d.order||base).filter(f=>has.has(f));
+  return `<details class="sk-ord" ${pre==='skdd'||d._ordOpen?'open':''}><summary><span>Order of the day</span><small>${esc(d.order?ordSum(d.order):base?'Same as his template':'Usual order')}</small></summary>
+    <ol class="ord-l">${l.map(f=>`<li data-f="${f}"><button type="button" class="ord-h" aria-label="Drag ${ORD_L[f]}">≡</button><b>${ORD_L[f]}</b><button type="button" class="ord-m" data-ordm="-1" aria-label="Move ${ORD_L[f]} up">↑</button><button type="button" class="ord-m" data-ordm="1" aria-label="Move ${ORD_L[f]} down">↓</button></li>`).join('')}</ol>
+    <p class="hint">Drag ≡ to reorder. Anything not on his day is skipped.</p>
+    <div class="row">${pre==='skdd'?'<button type="button" class="btn ghost sm" data-sk="ordall">Use this order for every pitcher this day</button>':''}<button type="button" class="linkbtn" data-ordreset>${base?'Back to the template order':'Back to the usual order'}</button></div></details>`; }
+function ordCommit(ol){ const d=skCtx(ol), l=[...ol.children].map(x=>x.dataset.f); d.order=ordClean(l); const s=ol.closest('details').querySelector('summary small'); if(s) s.textContent=ordSum(d.order); }
+let ordDrag=null;
+document.addEventListener('pointerdown',e=>{ const h=e.target.closest&&e.target.closest('.ord-h'); if(!h) return; e.preventDefault(); const li=h.closest('li'); ordDrag={li,ol:li.parentNode,id:e.pointerId}; li.classList.add('drag'); try{ h.setPointerCapture(e.pointerId); }catch(x){} });
+document.addEventListener('pointermove',e=>{ if(!ordDrag||e.pointerId!==ordDrag.id) return; const {li,ol}=ordDrag, next=[...ol.children].find(x=>{ if(x===li) return false; const r=x.getBoundingClientRect(); return e.clientY<r.top+r.height/2; })||null; if(next!==li.nextElementSibling) ol.insertBefore(li,next); });
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,e=>{ if(!ordDrag||e.pointerId!==ordDrag.id) return; const {li,ol}=ordDrag; ordDrag=null; li.classList.remove('drag'); if(ol.isConnected) ordCommit(ol); }));
+document.addEventListener('click',e=>{ const m=e.target.closest&&e.target.closest('[data-ordm]'); if(m){ const li=m.closest('li'), ol=li.parentNode; if(m.dataset.ordm==='-1'){ if(li.previousElementSibling) ol.insertBefore(li,li.previousElementSibling); } else if(li.nextElementSibling) ol.insertBefore(li.nextElementSibling,li); ordCommit(ol); m.focus(); return; }
+  const r=e.target.closest&&e.target.closest('[data-ordreset]'); if(r){ const d=skCtx(r); delete d.order; if(!r.closest('.sk-ed')) d._ordOpen=true; keepY(renderSched); } });
 const sumDay=d=>!d||d.kind==='keep'||!d.kind?'—':SK_SHORT[d.kind]+(SK_EVENT[d.kind]&&d.pitches?' '+d.pitches:'');
 
 function tplListHTML(){
@@ -11757,7 +11792,7 @@ function pdHTML(){
   const me=list.find(x=>x.a.pid===P.pid).a, D=pdata(P.pid), days=[...Array(7)].map((_,i)=>ymd(addDays(parse(P.wk),i)));
   const card=k=>{ const p=planFor(me,k), w=skWhere(P.pid,k), d=parse(k), open=P.day===k;
     const src=w.edit?'<em class="sk-src e">Day change</em>':w.tpl?`<em class="sk-src t">${esc(w.tpl.n)}</em>`:'<em class="sk-src">Regular plan</em>';
-    const lines=p&&p.kind!=='off'?PF.flatMap(f=>partOf(p,f)):[];
+    const lines=p&&p.kind!=='off'?(p.order?ordClean(p.order).flatMap(f=>f==='throw'?(p.kind==='nothrow'?[]:['Throw']):ordNames(p,f)):PF.flatMap(f=>partOf(p,f))):[];
     return `<div class="sk-pday k-${p?p.kind:'off'} ${k===TODAY?'today':''}"><div class="sk-pdh"><b>${DOW[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}</b>${src}</div>
       <div class="sk-pk">${p?esc(label(p)):'Nothing set'}${p&&p.pitches?` · ${p.pitches} pitches`:''}</div>${lines.length?`<small>${lines.map(esc).join(' · ')}</small>`:''}${p&&p.cnote?`<small class="sk-pn">📝 ${esc(p.cnote)}</small>`:''}
       ${open?`<div class="sk-ed">${dayFields(P.draft,'skdd')}<div class="row"><button type="button" class="btn sm" data-sk="saveday">Save day</button><button type="button" class="btn ghost sm" data-sk="closeday">Cancel</button>${w.edit?'<button type="button" class="btn ghost sm sk-del" data-sk="resetday">Undo change</button>':''}</div></div>`
@@ -11830,6 +11865,10 @@ document.addEventListener('click',async e=>{
   else if(act==='saveday'||act==='resetday'){ const P=SC.pd, D=pdata(P.pid), days={...D.days};
     if(act==='resetday') delete days[P.day]; else days[P.day]={...packDay(P.draft),at:new Date().toISOString()};
     TEAM_SET[pkey(P.pid)]={asg:D.asg,days}; b.disabled=true; if(await skSave()){ toast(act==='resetday'?'Day set back':'Day saved'); P.day=null; } keepY(renderSched); }
+  else if(act==='ordall'){ const P=SC.pd, k=P.day, ol=b.closest('details').querySelector('.ord-l'), order=ordClean([...ol.children].map(x=>x.dataset.f)), list=roster(), dd=parse(k);
+    if(!confirm(`Set this order for all ${list.length} pitchers on ${DOWL[dd.getDay()]} ${dd.getMonth()+1}/${dd.getDate()}? Only the order changes. Each pitcher keeps his own work.`)) return;
+    list.forEach(({a})=>{ const D=pdata(a.pid); TEAM_SET[pkey(a.pid)]={asg:D.asg,days:{...D.days,[k]:{...(D.days[k]||packDay(newDay())),order}}}; });
+    P.draft.order=order; b.disabled=true; if(await skSave()) toast(`Order set for ${list.length} pitchers`); keepY(renderSched); }
   else if(act==='unasg'){ const P=SC.pd, D=pdata(P.pid), A=D.asg[+b.dataset.i]; if(!A||!confirm(`Take ${A.n} off this pitcher? His days go back to his regular plan.`)) return;
     TEAM_SET[pkey(P.pid)]={asg:D.asg.filter((_,i)=>i!==+b.dataset.i),days:D.days}; await skSave(); toast('Template removed'); keepY(renderSched); }
 });
@@ -11868,6 +11907,9 @@ const css=document.createElement('style'); css.textContent=`
 .sk-pdh{display:flex;justify-content:space-between;gap:6px;align-items:baseline;flex-wrap:wrap}.sk-pdh b{font:700 15px var(--display);letter-spacing:.04em}
 .sk-src{font:600 11px var(--display);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.sk-src.t{color:var(--accent)}.sk-src.e{color:#F2C94C}
 .sk-pk{font:700 17px var(--display);letter-spacing:.02em}.sk-pday small{font-size:12.5px;color:var(--muted)}.sk-pn{color:var(--ink)!important}
+.sk-ord{border-top:1px dashed var(--line);padding-top:6px}.sk-ord summary{cursor:pointer;min-height:40px;display:flex;flex-direction:column;justify-content:center;gap:2px}.sk-ord summary span{font:600 11px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.sk-ord summary small{font-size:13.5px;line-height:1.35}
+.ord-l{list-style:none;margin:6px 0;padding:0;counter-reset:o;display:flex;flex-direction:column;gap:4px}.ord-l li{counter-increment:o;display:flex;align-items:center;gap:6px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);user-select:none;-webkit-user-select:none}.ord-l li b{flex:1;min-width:0;font-size:14.5px}.ord-l li b::before{content:counter(o) ". ";color:var(--muted)}.ord-l li.drag{border-color:var(--accent);box-shadow:0 4px 14px rgba(0,0,0,.35);position:relative;z-index:2}
+.ord-h{width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:22px;cursor:grab;touch-action:none}.ord-m{width:36px;height:44px;border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer}
 .sk-ed{display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--line);padding-top:8px}
 .sk-asgs{border-top:1px solid var(--line);padding-top:6px}.sk-asg{padding:6px 0;gap:10px}
 .sk-day.k-live,.sk-day.k-pen,.sk-day.k-sb,.sk-day.k-toss,.sk-pday.k-live,.sk-pday.k-pen,.sk-pday.k-sb,.sk-pday.k-toss{border-top:4px solid #E24A40}.sk-day.k-mod,.sk-pday.k-mod{border-top:4px solid #F2C94C}.sk-day.k-light,.sk-pday.k-light{border-top:4px solid #3BB273}.sk-day.k-nothrow,.sk-pday.k-nothrow{border-top:4px solid #8A94A6}.sk-day.k-off,.sk-pday.k-off{border-top:4px solid #4A5568}
