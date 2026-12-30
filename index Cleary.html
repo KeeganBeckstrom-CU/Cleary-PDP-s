@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='20261229152500';
+window.APP_BUILD='20261230160500';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -3110,7 +3110,7 @@ function planDay(k,txt){
   if(/^RT:/.test(txt)) return rtDay(k,txt);
   if(/^off$/i.test(txt)) return {date:k,kind:'off',intensity:'off',plan:true};
   const L=txt.split('|').map(x=>x.trim()), p={date:k,plan:true,tag:'plan',auto:false,manual:false};
-  p.mobility=L.find(x=>/^Mobility [A-D]$/.test(x));
+  p.mobility=L.find(isMob);
   const pre=L.find(x=>/^Pre-Throw \d/.test(x)), plyo=L.find(x=>/^Plyo \d/.test(x)), post=L.find(x=>/^(Rotator Cuff|Scap|Mobility) \d$/.test(x));
   const ev=L.find(x=>/^(Pen|Live|SB|No Throw)/i.test(x))||'', n=(ev.match(/(\d+)\s*Pitches/i)||[])[1];
   if(/^No Throw/i.test(ev)){ p.kind='nothrow'; p.intensity='none'; p.event='No Throw'; return p; }
@@ -3624,16 +3624,16 @@ function wireGen(){
 function dayGlance(p){
   if(!p||isPersonal()) return '';
   if(p.rtt||p.nt){ if(p.kind==='off') return '<div class="glance"><div><span>Today</span><b>Day off.</b></div></div>';
-    const wu=[...partOf(p,'mobility'),...partOf(p,'preThrow')].join(' → '), thr=p.kind!=='nothrow'; let j=0;
+    const wu=[...mobPre(p),...partOf(p,'preThrow')].join(' → '), thr=p.kind!=='nothrow'; let j=0;
     const rw=(t,v,c)=>v?`<div><i>${++j}</i><span>${t}</span><b${c?' class="rttg"':''}>${v}</b></div>`:'';
-    return `<div class="glance">${rw('Warm-up',esc(wu))}${rw('Nerve glides',p.nerve?'Follow the video':'')}${rw('Shoulder stability',p.stab?'25 drills · follow the video':'')}${thr?rw('Throw',rttThrowHTML(p),1):rw('No throw','No throwing today')}${rw(thr?'After you throw':'Arm care',esc(partOf(p,'post').join(' → ')))}${rw('Your arm care sheet',p.cond?esc(p.cond):'')}</div>`; }
+    return `<div class="glance">${rw('Warm-up',esc(wu))}${rw('Nerve glides',p.nerve?'Follow the video':'')}${rw('Shoulder stability',p.stab?'25 drills · follow the video':'')}${thr?rw('Throw',rttThrowHTML(p),1):rw('No throw','No throwing today')}${rw(thr?'After you throw':'Arm care',esc(partOf(p,'post').join(' → ')))}${rw('Mobility',esc(mobEnd(p).join(' → ')))}${rw('Your arm care sheet',p.cond?esc(p.cond):'')}</div>`; }
   if(p.kind==='off') return '<div class="glance"><div><span>Today</span><b>Off day. No throwing or training.</b></div></div>';
   const rx=RX[p.intensity]||{}, pcn=((p.event||'').match(/· (\d+) pitches/)||[])[1];
-  const before=['mobility','preThrow','plyo'].flatMap(f=>partOf(p,f)).join(' → ');
+  const before=[...mobPre(p),...['preThrow','plyo'].flatMap(f=>partOf(p,f))].join(' → ');
   const thr=p.kind==='nothrow'?'No throwing today':[G_MOUND.includes(p.kind)?`${(p.event||label(p)).replace(/ · \d+ pitches/,'')}${pcn?` · ${pcn} pitches`:''}`:p.kind==='toss'?'High-intensity throw, no mound':`${label(p)} catch play`,rx.vol?`${rx.rpe} effort · ${rx.dist} · ${rx.vol}`:''].filter(Boolean).join('<br>');
   const row=(n,t,v)=>v?`<div><i>${n}</i><span>${t}</span><b>${v}</b></div>`:'';
   let i=0;
-  return `<div class="glance">${row(++i,'Before you throw',esc(before))}${row(++i,'Throw',thr)}${partOf(p,'post').length?row(++i,'After you throw',esc(partOf(p,'post').join(' → '))):''}${p.cond?row(++i,'Finish',esc(p.cond)):''}</div>`;
+  return `<div class="glance">${before?row(++i,'Before you throw',esc(before)):''}${row(++i,'Throw',thr)}${partOf(p,'post').length?row(++i,'After you throw',esc(partOf(p,'post').join(' → '))):''}${mobEnd(p).length?row(++i,'Mobility',esc(mobEnd(p).join(' → '))):''}${p.cond?row(++i,'Finish',esc(p.cond)):''}</div>`;
 }
 let profOpen=false; try{ profOpen=localStorage.getItem('clyProfOpen')==='1'; }catch(e){}
 document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.id==='hprofD'){ profOpen=d.open; try{ localStorage.setItem('clyProfOpen',profOpen?'1':'0'); }catch(err){} } },true);
@@ -4481,15 +4481,16 @@ function rttThrowHTML(p){ const r=p.rtt;
     ${r.pull?`<span>${esc(r.pull)}</span>`:''}${r.mound?`<span><b>${esc(r.mound)}</b></span>`:''}${r.v2&&r.note?`<span>${esc(r.note)}</span>`:''}${r.cool?`<span>Optional low-effort mound cool-down: ${rttLadText(r.cool)}.</span>`:''}${r.opt?'<span>Optional day: rest instead if your arm wants it.</span>':''}`; }
 function rttStepsHTML(p,k){
   if(p.kind==='off') return '';
-  const pre=[...partOf(p,'mobility'),...partOf(p,'arm'),...partOf(p,'preThrow'),...(p.rtt&&(p.rtt.v2||p.rtt.custom)?partOf(p,'plyo'):moreOf(p,'plyo'))], throws=p.kind!=='nothrow', r=p.rtt;
+  const pre=[...mobPre(p),...partOf(p,'arm'),...partOf(p,'preThrow'),...(p.rtt&&(p.rtt.v2||p.rtt.custom)?partOf(p,'plyo'):moreOf(p,'plyo'))], throws=p.kind!=='nothrow', r=p.rtt;
   let n=0; const step=(cls,title,sub,body)=>`<div class="step ${cls}"><div class="stephead"><span class="snum">${++n}</span><div><b>${title}</b><small>${sub}</small></div></div>${body?`<div class="stepbody">${body}</div>`:''}</div>`;
   return `<div class="steps"><div class="lrow"><span class="lbl">Today's work, in order</span><span class="hint">${r?`Week ${r.week} · day ${r.day}`:'Tap ✓ when a routine is done'}</span></div>
-    ${pre.length?step('pre','Warm-up',r&&r.custom?'Your plan from your coaches, in this order.':r&&r.v2?(p.preThrow?'Arm prep, then pre-throw, then plyo. Your own plan.':'Arm prep. Your own plan.'):(p.arm?'Mobility, arm prep, then pre-throw. Same as the team.':'Mobility, then pre-throw. Same as the team.'),pre.map(x=>routineRow(x,k)).join('')):''}
+    ${pre.length?step('pre','Warm-up',r&&r.custom?'Your plan from your coaches, in this order.':r&&r.v2?(p.preThrow?'Arm prep, then pre-throw, then plyo. Your own plan.':'Arm prep. Your own plan.'):(mobEnd(p).length&&!mobPre(p).length?(p.arm?'Arm prep, then pre-throw. Same as the team.':'Pre-throw. Same as the team.'):p.arm?'Mobility, arm prep, then pre-throw. Same as the team.':'Mobility, then pre-throw. Same as the team.'),pre.map(x=>routineRow(x,k)).join('')):''}
     ${p.nerve?step('pre','Nerve glides','Every day you have work. Slow and easy, never push into pain or tingling.',routineRow(p.nerve,k)):''}
     ${p.stab?step('pre','Shoulder stability','Every day you have work. Controlled reps, shoulder stays packed. Stop if anything pinches or feels unstable.',routineRow(p.stab,k)):''}
     ${throws?step('thr','Throw','Arc and easy "massage" throws. Self-regulate: stop or back off if anything feels wrong.',`<div class="throwc ${RX[p.intensity].cls} rttc"><div>${rttThrowHTML(p)}</div></div>`)
       :step('thr','No throw',r&&r.opt?'Rest, or an easy light throw if your arm feels good.':'No throwing today.',`<div class="throwc no"><b>No throwing today</b><span>${r?(r.custom?'No throwing today. Do the rest of your work.':r.v2?'Arm prep and J-Bands only.':'A rest day in your throwing plan.'):'Everything else on the page is the same work the team does.'}</span>${r&&r.note?`<span>${esc(r.note)}</span>`:''}</div>`)}
     ${partOf(p,'post').length?step('post',throws?'After you throw':'Arm care','The team\'s post-throw routine: rotator cuff, scap and mobility work.',partOf(p,'post').map(x=>routineRow(x,k)).join('')):''}
+    ${mobEnd(p).length?step('post','Mobility','End of practice, or any time today.',mobEnd(p).map(x=>routineRow(x,k)).join('')):''}
     ${p.cond?step('cond','Your arm care sheet','Your own exercises. Follow the sets and reps on your sheet.',routineRow(p.cond,k)):''}
   </div>${r?(r.custom?`<p class="hint" style="margin-top:8px">${esc(r.pname)}${r.by?`, from ${esc(r.by)}`:''}. Listen to your arm: any sharp pain, tingling in your fingers or a drop in grip, stop and tell a coach.</p>`:r.v2?`<p class="hint" style="margin-top:8px">Coach Marty's return-to-throw plan, built on Jaeger long toss. Before you throw: arm check 1–10 (8–10 go, 6–7 stretch out only, 5 or less J-Bands only). Tingling in your ring or pinky finger, or a drop in grip: stop and tell a coach. The day after pull-downs or a pen is stretch out only.</p><p class="hint" style="margin-top:6px"><b>Avoid during the program:</b> overhead tricep stretches and anything that holds the elbow fully bent with the arm overhead (max tension on the ulnar nerve); leaning on the elbow; sleeping with it bent; full-range skull crushers. Keep tricep work to pressdowns and extensions with the shoulder in a neutral position.</p>`:`<p class="hint" style="margin-top:8px">Throwing progression from the <a href="${RTT_SRC}" target="_blank" rel="noopener">Jaeger Sports Return to Throwing schedule</a>.</p>`):''}`;
 }
@@ -4860,7 +4861,7 @@ function rpDayHTML(x,i){
       ${thr?`<label class="w3"><span>Throwing</span><input type="text" data-rpf="t" data-rpi="${i}" value="${esc(x.t||'')}" placeholder="e.g. Long toss 30–90' · ~40 throws"></label>
       <label><span>Effort %</span><input type="text" inputmode="numeric" data-rpf="e" data-rpi="${i}" value="${esc(x.e||'')}" placeholder="60"></label>`:''}
       ${k==='pen'?`<label class="w3"><span>Mound</span><input type="text" data-rpf="m" data-rpi="${i}" value="${esc(x.m||'')}" placeholder="e.g. 20 pitches, fastballs only, 75%"></label>`:''}
-      ${off?'':`${sel('mob',/^Mobility [A-D]$/,'Mobility','Same as team')}${sel('pre',/Pre-Throw/,'Pre-throw','Same as team')}${sel('ply',/Plyo/,'Plyo','Same as team')}${sel('post',/^(Rotator Cuff|Scap|Mobility) \d$/,'Post-throw','Same as team')}`}
+      ${off?'':`${sel('mob',{test:isMob},'Mobility','Same as team')}${sel('pre',/Pre-Throw/,'Pre-throw','Same as team')}${sel('ply',/Plyo/,'Plyo','Same as team')}${sel('post',/^(Rotator Cuff|Scap|Mobility) \d$/,'Post-throw','Same as team')}`}
       <label class="w3"><span>Notes</span><input type="text" data-rpf="n" data-rpi="${i}" value="${esc(x.n||'')}" placeholder="${off?'Optional':'e.g. PHASE 1 · arm check before you throw'}"></label></div></div>`;
 }
 function rpRender(keepScroll){
@@ -4970,7 +4971,7 @@ const ROUTINE_INFO = {
   'Nerve glides': '<b>Gentle glides that keep the nerves in your arm moving freely.</b> Follow the video. Slow and smooth, and back off if you feel tingling or pain.'
 };
 const HELP = [
-  ['What do I do each day?', `<p>Open <b>Daily Work</b>. It lists today's work in order: <b>1. Before you throw</b> (mobility, pre-throw, plyo), <b>2. Throw</b>, <b>3. After you throw</b> (rotator cuff, scap, mobility), then conditioning if it's on your card. Tap the ✓ on each routine when it's done.</p>`],
+  ['What do I do each day?', `<p>Open <b>Daily Work</b>. It lists today's work in order: <b>1. Before you throw</b> (mobility, pre-throw, plyo), <b>2. Throw</b>, <b>3. After you throw</b> (rotator cuff, scap, mobility), then mobility and conditioning if they're on your card. Tap the ✓ on each routine when it's done.</p>`],
   ['How do I set my bullpen and off days?', `<p>On <b>Home</b>, under <b>Set My Schedule</b>, tap the day and pick Bullpen, Marty’s Short Box, Live or Off day. Add the pitch count right there. Check <b>every week</b> to keep the same bullpen day. The rest of your week rebuilds around it.</p>`],
   ['When do Marty’s Short Boxes and bullpens start?', `<ul><li><b>Until the week of 11/16:</b> the plan has no mound work. Catch play and arm care.</li><li><b>Week of 11/16:</b> Marty’s Short Boxes start, 20 pitches, with a high-intensity throw 3 days before. </li><li><b>Week of 11/30:</b> bullpens start. Marty’s Short Box 20 on Tue 12/1, then your first bullpen (20) on Fri 12/4.</li><li><b>Week of 12/7:</b> Marty’s Short Box 20 + bullpen 20. Then two bullpens a week: 20 and 30 (week of 12/13), 25 and 30 (week of 12/20), 25 (week of 12/27).</li><li><b>Lives:</b> start the week of Jan 24.</li><li><b>Team off days:</b> Thanksgiving (11/26) and Christmas (12/25).</li></ul><p>You can still add a Marty’s Short Box or bullpen before those dates. The app just reminds you the plan doesn't have one yet, so let your coach know.</p><p>Every bullpen and Marty’s Short Box lists your pitches in order on <b>Daily Work</b> (Bullpen Script 1 to 4).</p>`],
   ['I have my own pitching coach. What do I pick?', `<p>Switch the toggle at the top to <b>Personal Program</b>. You still mark your bullpens and off days on Home and log every day, and your coach still sees your workload. Cleary's workouts and videos are hidden.</p>`],
@@ -5258,8 +5259,8 @@ function dayStepsHTML(p,k){ return dayStepsCore(p,k)+(typeof liftDayRow==='funct
 function dayStepsCore(p,k){
   if(p&&(p.rtt||p.nt)) return injStepHTML(p)+rttStepsHTML(p,k);
   p=injApply(p);
-  const pre=['mobility','mobility2','arm','preThrow','plyo'].flatMap(f=>partOf(p,f)), post=partOf(p,'post'), cond=[p.cond].filter(Boolean);
-  if(!pre.length&&!post.length&&!cond.length) return injStepHTML(p)+myDrillsHTML(k,p);
+  const pre=[...mobPre(p),...['mobility2','arm','preThrow','plyo'].flatMap(f=>partOf(p,f))], post=partOf(p,'post'), mob=mobEnd(p), cond=[p.cond].filter(Boolean);
+  if(!pre.length&&!post.length&&!mob.length&&!cond.length) return injStepHTML(p)+myDrillsHTML(k,p);
   const rx=RX[p.intensity], pc=pitchesOf(p), mound=['live','pen','sb'].includes(p.kind);
   let n=0; const step=(cls,title,sub,body)=>`<div class="step ${cls}"><div class="stephead"><span class="snum">${++n}</span><div><b>${title}</b><small>${sub}</small></div></div>${body?`<div class="stepbody">${body}</div>`:''}</div>`;
   const throwBody = p.kind==='nothrow'
@@ -5268,12 +5269,13 @@ function dayStepsCore(p,k){
   return `<div class="steps">
     ${injStepHTML(p)}
     <div class="lrow"><span class="lbl">Today's work, in order</span><span class="hint">Open a routine and check off each drill and stretch as you go, or tap the big ✓ for the whole thing</span></div>
-    ${pre.length?step('pre','Before you throw',p.arm?'Warm-up. Mobility, then arm prep, then pre-throw and plyo.':'Warm-up. Mobility, then pre-throw, then plyo.',pre.map(x=>routineRow(x,k,p)).join('')+(p.preThrow?sheetExtrasHTML():'')):''}
+    ${pre.length?step('pre','Before you throw',mobEnd(p).length&&!mobPre(p).length?(p.arm?'Warm-up. Arm prep, then pre-throw and plyo.':'Warm-up. Pre-throw, then plyo.'):p.arm?'Warm-up. Mobility, then arm prep, then pre-throw and plyo.':'Warm-up. Mobility, then pre-throw, then plyo.',pre.map(x=>routineRow(x,k,p)).join('')+(p.preThrow?sheetExtrasHTML():'')):''}
     ${step('thr',p.kind==='nothrow'?'No throw':'Throw',p.kind==='nothrow'?'Rest day for your arm.':'Your throwing for today.',throwBody+(p.rtNote?`<p class="earlynote rtnote">${esc(p.rtNote)}</p>`:''))}
     ${p.kind==='nothrow'?'':myGripsHTML()}
     ${myDrillsHTML(k,p)}
     ${myVidsHTML(k)}
     ${post.length?step('post','After you throw','Arm care: rotator cuff, scap and mobility work. Do it right after you finish throwing.',post.map(x=>routineRow(x,k,p)).join('')):''}
+    ${mob.length?step('post','Mobility','End of practice, or any time today.',mob.map(x=>routineRow(x,k,p)).join('')):''}
     ${cond.length?step('cond','Finish','Conditioning, last thing of the day.',cond.map(x=>routineRow(x,k)).join('')):''}
   </div>`;
 }
@@ -5678,7 +5680,7 @@ function openIntInfo(int){
 function colorKey(){
   return `<span class="lbl">Color key</span>`+['high','mod','light','none','off'].map(k=>`<button type="button" class="${RX[k].cls}" data-int="${k}">${esc(RX[k].label.replace(' intensity',''))}</button>`).join('');
 }
-function routineWhy(name,k){ if(/^Arm Prep [123]$/.test(name)) return armWhy(name,k); return ROUTINE_INFO[SECTION_OF(name)]||''; }
+function routineWhy(name,k){ if(/^Arm Prep [123]$/.test(name)) return armWhy(name,k); if(isMobSet(name)) return mobWhy(name); return ROUTINE_INFO[SECTION_OF(name)]||''; }
 
 // ===== Why is today planned this way? =====
 const dayName=k=>DOWL[parse(k).getDay()];
@@ -6007,6 +6009,36 @@ const EQUIP={
   'Conditioning 3':['Stationary bike or elliptical'],
   'Conditioning 4':['Treadmill']
 };
+// ===== Mobility sets: Upper, Lower, Hips, T-Spine and Full Body in 3 phases (1 is the easiest), plus Express =====
+// Coaches prescribe them (Coach's View > Schedules, or a return-to-throw plan). Nothing here puts one on a pitcher's day by itself.
+// Each row: [drill, dose, cue]. They sit after the throwing work (end of practice), and before it on a game day.
+const MOB_SETS={
+  "Upper 1":{"min":7,"need":["Wall","Table or bench"],"rows":[["Cervical Rotations","6 ea","Stand tall, look over each shoulder"],["Wrist CARs","6 ea","Big slow circles, forearm still"],["Finger Glides","5 ea","Straight, hook, fist, straight"],["Table Lat","2 × 20s","Sit back, push the chest down"],["Scap CARs","6 ea","Elbow locked, only the shoulder blade moves"],["Shoulder CARs","4 ea","Biggest circle you can, 8 seconds each"],["Back to Wall Shoulder Flexion","8","Low back stays on the wall"]]},
+  "Upper 2":{"min":9,"need":["Wall","Rubber band"],"rows":[["Wall Chin Tucks","10 · 3s hold","Make a double chin, eyes level"],["Rock-back Kneeling Wrist Extensions","10","Palms flat, rock slowly"],["Rubber Band Finger Opens","2 × 10 ea","Open wide, close slowly"],["Lat Static Stretch","30s ea","Hips back, ribs down"],["Wall Slide w/ Overhead Shrug and Liftoff","2 × 8","Slide up, shrug, lift the hands"],["Prone Lift-Offs","2 × 8","Lift the hand, shoulder stays back"],["Yoga Push-Up to Cobra","6","Push the floor away at the top"]]},
+  "Upper 3":{"min":11,"need":["Pull-up bar","Rubber band"],"rows":[["Cervical Isometrics","5 each way · 5s hold","Gentle push into the hand, head doesn't move"],["Supination + Pronation PAILs/RAILs","1 round ea","30s stretch, 10s push, 10s pull at half effort"],["Rubber Band Finger Opens","2 × 10 ea · 3s hold","Elbow straight, hold it open"],["SA Lat Hang","2 × 20s ea","Feet stay on the floor. Loose or sore shoulder: do Table Lat instead"],["Shoulder Taps","2 × 8 ea","Hips don't rock"],["Prone Lift-Offs to Reverse CARs","6","Slow the whole way around"]]},
+  "Lower 1":{"min":7,"need":["Lacrosse ball","Light band"],"rows":[["Lax Ball Foot","30s ea","Heel to toe, slow"],["Big Toe Lifts","10 ea","Big toe up, other four stay down"],["Dynamic Ankle Mobilizations","10 ea","Knee past the toes, heel down"],["Ankle CARs","5 ea","Big slow circles, shin still"],["Static Band Hamstring Series","30s ea","Leg straight, easy pull"],["ATG Lunge","5 ea · short range","Only as deep as the front heel stays flat"]]},
+  "Lower 2":{"min":8,"need":["Light band"],"rows":[["Walking Foot Series","10 yd each way","Tall, controlled steps"],["Downward Dog Calf Mobilization","8 ea","Press one heel down at a time"],["Standing Ankle Rolls with Band","12 ea","Big toe stays on the ground"],["Knee Hug Hamstring Kicks","10 ea","Hug the knee, straighten the leg"],["Rectus Femoris Myofascial Stretch","30s ea","Squeeze the glute, don't arch"],["ATG Lunge","8 ea · bodyweight","3 seconds down, front heel flat"]]},
+  "Lower 3":{"min":11,"need":["Light band","Mini band","Dumbbell 10–25 lb"],"rows":[["Dorsi-Flexion PAILs/RAILs","1 round ea","30s stretch, 10s push, 10s pull"],["Standing Ankle Rolls with Band","2 × 12 ea","Slower than phase 2"],["1 Arm 1 Leg RDL w/ Reach","2 × 6 ea · barefoot","Grip the floor with the toes"],["Standing 1 Leg Hamstring PAILs/RAILs","1 round ea","30s stretch, 10s push, 10s pull. Flat back the whole time"],["ATG Lunge","2 × 8 ea · 10-25 lb","Same depth as phase 2, now loaded"],["ATG Squat Mobilization w/ Miniband","45s","Knees push out, chest up"]]},
+  "Hips 1":{"min":7,"need":[],"rows":[["Hip Axial CARs","4 ea","Big circle, don't lean"],["Hip Windshield Wipers","10 ea","Knees drop side to side"],["90/90 Pigeons","30s ea","Chest tall over the front shin"],["Quadruped Adductor Mobilization","10 ea","Rock back, flat back"],["Half-Kneeling Hip Flexor Mobilization","8 ea","Squeeze the glute, ribs down"],["Straight Leg Hip Turns","6 ea","Turn the belt buckle into the front hip"]]},
+  "Hips 2":{"min":8,"need":[],"rows":[["Hip Flow Circuit","3 ea","Don't rush, front knee stays down"],["Active Supine IR","8 ea · 3s hold","Pelvis stays flat"],["Hip 90/90 Routine (IR/ER)","8 ea","Hands off the floor if possible"],["Side-Lying Adductor Lift-Offs","10 ea","Pause at the top"],["Glute Activation Holds","4 ea · 6s hold","Feel the glute, not the low back"],["Single Leg Hinge with Internal Rotation","6 ea","Finish like ball release"]]},
+  "Hips 3":{"min":10,"need":["Bench or box"],"rows":[["90/90 Hip PAILs/RAILs (back leg)","1 round ea","30s stretch, 10s push down, 10s lift"],["Hip External Rotation PAILs/RAILs","1 round ea","30s stretch, push the front shin down 10s, then pull 10s"],["Reverse Clam","12 ea · ankle weight optional","Lift the foot, not the hip"],["Foot-Elevated Lateral Squat","8 ea","3 seconds down, sit into the hip"],["Single Leg Hinge with Internal Rotation","8 ea · 3s hold","Quiet foot"],["Hip Air Planes","2 × 5 ea","Rotate from the hip, not the back"]]},
+  "T-Spine 1":{"min":7,"need":[],"rows":[["All Fours Belly Lift","5 breaths","Long exhale, fill the upper back"],["Segmental Cat-Camel","8","One piece of the spine at a time"],["QL Fascial Stretch","30s ea","Breathe into the open side"],["Side Lying Rotation (Scapular Plane)","8 ea","Eyes and chest follow the hand"],["Quadruped Reach/Rotate","8 ea","Hips stay over the knees"],["Seated Thoracic CARs","4 ea","Big circle, hips still"]]},
+  "T-Spine 2":{"min":9,"need":["Bench","Wall"],"rows":[["All Fours Belly Lift with Arm March","5 breaths","Lift a hand without shifting"],["Bench T-Spine Mobilization","10","Sit back, chest through"],["Locked Lumbar Rotation","2 × 6 ea · 3s hold","Exhale at the top"],["1/2 KN T-Spine Rotation","8 ea","Front hip doesn't open"],["Reach, Roll, Lift","8 ea","Reach long, then lift the hand"],["Wall Windmill","6 ea","Reach long, hips still"]]},
+  "T-Spine 3":{"min":9,"need":["PVC pipe or bat","Wall"],"rows":[["Supine Bridge with Reach","6 ea","Hips high, reach across"],["Wall Windmill","8 ea","Pause 3 seconds at the end of each rep"],["Quadruped Extension Rotation","2 × 8 ea","Turn the chest up, hips don't shift"],["Squat Reach-Through Progression","8","Stay deep, reach and turn"],["PVC Rotation/Reach","8 ea","Turn, then reach long"],["Rotational Twist Series","6 ea","Build speed each rep"]]},
+  "Full Body 1":{"min":6,"need":["Wall"],"rows":[["Spinal Hygiene","5 ea","Smooth, no forcing"],["Quadruped Reach/Rotate","5 ea","Hips stay over the knees"],["Quadruped Adductor Mobilization","8 ea","Rock back, flat back"],["Half-Kneeling Hip Flexor Mobilization","6 ea","Squeeze the glute, ribs down"],["Dynamic Ankle Mobilizations","8 ea","Knee past the toes, heel down"],["Back to Wall Shoulder Flexion","8","Low back stays on the wall"],["Cervical Rotations","4 ea","Stand tall"]]},
+  "Full Body 2":{"min":8,"need":[],"rows":[["Downward Dog Calf Mobilization","6 ea","Press one heel down at a time"],["Wrist CARs","5 ea","Big slow circles"],["Hip 90/90 Routine (IR/ER)","6 ea","Hands off the floor if possible"],["Reach, Roll, Lift","6 ea","Reach long, then lift the hand"],["1/2 KN T-Spine Rotation","6 ea","Pelvis faces forward"],["Lunge Elbow Tuck w/ Rotation","5 ea · in place","Elbow to instep, then open up"],["Single Leg Hinge with Internal Rotation","5 ea","Finish like ball release"]]},
+  "Full Body 3":{"min":9,"need":[],"rows":[["Reverse Bear Crawls","2 × 10 yd","Knees low, push through the hands"],["Cervical Rotations","4 ea","Stand tall"],["Yoga Push-Up to Cobra","6","Push the floor away at the top"],["Lat Lunge ER","6 ea","Slow, stay in the hip"],["Hip Air Planes","5 ea","Own the bottom position"],["Straight Leg Hip Turns","6 ea","Pelvis turns, chest waits"],["Rotational Twist Series","6 ea","Build speed each rep"]]},
+  "Express":{"min":7,"need":[],"rows":[["Cervical Rotations","4 ea","Stand tall"],["Wrist CARs","4 ea","Big slow circles"],["Ankle CARs","4 ea","Shin still"],["Spinal Hygiene","5 ea","Smooth, no forcing"],["Lat Lunge ER","4 ea","Slow, stay in the hip"],["Yoga Push-Up to Cobra","5","Push the floor away"],["Quadruped Reach/Rotate","5 ea","Hips stay over the knees"],["Hip 90/90 Routine (IR/ER)","5 ea","Chest tall"]]}
+};
+const isMobSet=n=>Object.prototype.hasOwnProperty.call(MOB_SETS,n);
+const isMob=n=>/^Mobility [A-D]$/.test(n)||isMobSet(n);
+const mobCue=(rt,drill)=>{ const r=isMobSet(rt)&&MOB_SETS[rt].rows.find(x=>x[0]===drill); return r?r[2]:''; };
+const mobWhy=n=>{ const w={Upper:'Neck, wrists, fingers, lats and shoulders',Lower:'Feet, ankles, hamstrings and quads',Hips:'Hip rotation, groin and hip flexors','T-Spine':'Ribs, breathing and upper-back rotation','Full Body':'Head to toe, in one spot',Express:'Neck to ankles, anywhere, no equipment. No clean floor? Do the first five'}[n.replace(/ [123]$/,'')];
+  return `<b>${w}.</b> About ${MOB_SETS[n].min} minutes. Do it at the end of practice, or any time that day. On a game day, do it before your dynamic warm-up. "Ea" means each side.`; };
+// mobility that goes before throwing, and mobility that goes at the end of the day's work
+const mobPre=p=>partOf(p,'mobility').filter(n=>p.game||!isMobSet(n)), mobEnd=p=>partOf(p,'mobility').filter(n=>!p.game&&isMobSet(n));
+Object.entries(MOB_SETS).forEach(([n,v])=>{ LIB[n]=v.rows.map(r=>[r[0],r[1]]); EQUIP[n]=v.need; });
+Object.entries({"cervicalrotations":"https://www.youtube.com/watch?v=4USXLUPDT5c","wristcars":"https://www.youtube.com/watch?v=B3D-8JI69E8","fingerglides":"https://www.youtube.com/watch?v=_myr1Pl0l4o","backtowallshoulderflexion":"https://www.youtube.com/watch?v=nCl7zM3dQEI","wallchintucks":"https://www.youtube.com/watch?v=wuubD2OS1vw","rockbackkneelingwristextensions":"https://www.youtube.com/watch?v=Ygf5Rq7fqgQ","rubberbandfingeropens":"https://www.youtube.com/watch?v=gk5D_sJny1s","latstaticstretch":"https://www.youtube.com/watch?v=SXkEYizB1mA","wallslidewoverheadshrugandliftoff":"https://www.youtube.com/watch?v=-iLIo-KE4io","proneliftoffs":"https://www.youtube.com/watch?v=qNeY3yLTOgs","cervicalisometrics":"https://www.youtube.com/watch?v=PWBPj_z1Lyw","proneliftoffstoreversecars":"https://www.youtube.com/watch?v=gTMkZx2bEOI","bigtoelifts":"https://www.youtube.com/watch?v=QVZpBSVV9js","dynamicanklemobilizations":"https://www.youtube.com/watch?v=XQiKBTqFHK8","anklecars":"https://www.youtube.com/watch?v=rVCw4LbBBII","staticbandhamstringseries":"https://www.youtube.com/watch?v=JAdrWfUca88","walkingfootseries":"https://www.youtube.com/watch?v=UMWSCx63n7M","downwarddogcalfmobilization":"https://www.youtube.com/watch?v=RNzy4f5YFoE","standinganklerollswithband":"https://www.youtube.com/watch?v=489csybxDpc","kneehughamstringkicks":"https://www.youtube.com/watch?v=OaIca8-IA9Q","rectusfemorismyofascialstretch":"https://www.youtube.com/watch?v=GqvJqfNsyt4","dorsiflexionpailsrails":"https://www.youtube.com/watch?v=NJ-m0-xa2B0","1arm1legrdlwreach":"https://www.youtube.com/watch?v=EIzpdoco-QY","standing1leghamstringpailsrails":"https://www.youtube.com/watch?v=-ZhJh6sX_jM","atgsquatmobilizationwminiband":"https://www.youtube.com/watch?v=gDnyLAfu4C0","hipwindshieldwipers":"https://www.youtube.com/watch?v=liW4s-QWYj0","9090pigeons":"https://www.youtube.com/watch?v=AL8ZvTxBI6g","quadrupedadductormobilization":"https://www.youtube.com/watch?v=T4AOwbGJgog","halfkneelinghipflexormobilization":"https://www.youtube.com/watch?v=SjbjvRUV0L8","straightleghipturns":"https://www.youtube.com/watch?v=4V0orP4NqsI","hipflowcircuit":"https://www.youtube.com/watch?v=Yrm7MJuYgTA","sidelyingadductorliftoffs":"https://www.youtube.com/watch?v=FdgR_RLvMiI","gluteactivationholds":"https://www.youtube.com/watch?v=tg_U7oMfESw","singleleghingewithinternalrotation":"https://www.youtube.com/watch?v=DspOv0JTfig","9090hippailsrailsbackleg":"https://www.youtube.com/watch?v=8otyCYfq9R4","hipexternalrotationpailsrails":"https://www.youtube.com/watch?v=-7UJyefYpYk","reverseclam":"https://www.youtube.com/watch?v=Zc5Q9lvCXV0","footelevatedlateralsquat":"https://www.youtube.com/watch?v=qtRB9FDK3Xc","allfoursbellylift":"https://www.youtube.com/watch?v=PPj6wm16CKQ","segmentalcatcamel":"https://www.youtube.com/watch?v=pa4EMz7GLkg","qlfascialstretch":"https://www.youtube.com/watch?v=gkfoDIQNtII","allfoursbellyliftwitharmmarch":"https://www.youtube.com/watch?v=73gZiq38150","benchtspinemobilization":"https://www.youtube.com/watch?v=CcAFdFD6IhQ","supinebridgewithreach":"https://www.youtube.com/watch?v=Q4fvphq7UXE","quadrupedextensionrotation":"https://www.youtube.com/watch?v=rd5oLmtrtSs","squatreachthroughprogression":"https://www.youtube.com/watch?v=WGw_89RERJc","rotationaltwistseries":"https://www.youtube.com/watch?v=ygh1DSgYg2w","lungeelbowtuckwrotation":"https://www.youtube.com/watch?v=dsi5_zEXKvY","reversebearcrawls":"https://www.youtube.com/watch?v=-uVn6dBPBq8"}).forEach(([k,u])=>{ if(!LINKS[k]) LINKS[k]=u; });
 const PLYO_W={Green:1000,Blue:450,Red:225,Yellow:150,Gray:100};
 const PLYO_HEX={Green:'#2E8B57',Blue:'#2F6FD1',Red:'#D0352B',Yellow:'#E8B10C',Gray:'#98999B'};
 const plyoText=s=>s.replace(/\b(Green|Blue|Red|Yellow|Gray)\b/g,(m)=>`${m} ${PLYO_W[m]}g`);
@@ -6015,7 +6047,7 @@ const plyoText=s=>s.replace(/\b(Green|Blue|Red|Yellow|Gray)\b/g,(m)=>`${m} ${PLY
   Object.assign(LINKS,{"banderirat9090":"https://youtube.com/shorts/sXHaQn0MQz0","bandpullaparts":"https://youtube.com/shorts/OCOnt_dwHTk","jaegerjbandseries":"https://www.youtube.com/watch?v=Rnc4J1vodmE","ricebucket":"https://www.youtube.com/watch?v=Y-AuiTGgVmg","wristflexionisopalmup":"https://www.youtube.com/watch?v=v2RI1EezwrM","thoracicextension":"https://www.youtube.com/watch?v=gMJppT8lG4Q","reachrolllift":"https://youtube.com/shorts/7VgC4vOdaGk","wallslides":"https://www.youtube.com/shorts/i_0zLUcE-zk","wallslideswliftoff":"https://www.youtube.com/watch?v=DwqcX8VVpkU","forearmisowristflexionthenpronation":"https://www.youtube.com/watch?v=v2RI1EezwrM","9090erisoband":"https://www.youtube.com/shorts/XSFiU63dHb0","shouldercars":"https://youtube.com/shorts/gvCzd5iZMlk","erisoto90flexion":"https://youtube.com/shorts/I0LbXG0JX3E","elbowcars":"https://youtube.com/shorts/OuJbrUDqHu4","wristcars":"https://www.youtube.com/watch?v=KdM1KlmVgek"});
   Object.assign(EQUIP,{'Arm Prep 1':['Resistance band','Wall','Blue 450g','J-Band','Plyo ball or hammer'],'Arm Prep 2':['Resistance band','Rice bucket','J-Band'],'Arm Prep 3':['Resistance band (light)','Wall','Plyo ball or hammer','J-Band','Foam roller']});
 }catch(e){} })();
-const SECTION_OF=n=>/^Arm Prep/.test(n)?'Arm prep':/^RTT Pre-Throw/.test(n)?'Pre-Throw':/^RTT Plyo/.test(n)?'Plyo':n==='Nerve Glides'?'Nerve glides':n==='Shoulder Stability'?'Shoulder stability':/^Mobility [A-D]$/.test(n)?'Mobility':/^(Pre-Throw|Med Ball|Dynamic Warm Up)/.test(n)?'Pre-Throw':/^Plyo/.test(n)?'Plyo':/^Conditioning/.test(n)?'Conditioning':'Post-throw';
+const SECTION_OF=n=>/^Arm Prep/.test(n)?'Arm prep':/^RTT Pre-Throw/.test(n)?'Pre-Throw':/^RTT Plyo/.test(n)?'Plyo':n==='Nerve Glides'?'Nerve glides':n==='Shoulder Stability'?'Shoulder stability':isMob(n)?'Mobility':/^(Pre-Throw|Med Ball|Dynamic Warm Up)/.test(n)?'Pre-Throw':/^Plyo/.test(n)?'Plyo':/^Conditioning/.test(n)?'Conditioning':'Post-throw';
 const RX = {
   high:{label:'High intensity', rpe:'85-100%', dist:"180'–max", vol:'75+ throws', cls:'hi', pill:'p-high'},
   mod:{label:'Moderate intensity', rpe:'70-85%', dist:"90'–150'", vol:'45-75 throws', cls:'mo', pill:'p-mod'},
@@ -6099,7 +6131,7 @@ function openSheet(drill, reps, routine, url){
   document.getElementById('sheetBody').innerHTML=`
     <p class="eyebrow2">${esc(routine)}</p>
     <h3>${esc(drill)}</h3>
-    <p class="reps">${esc(/^Plyo/.test(routine)?plyoText(reps):reps)}</p>
+    <p class="reps">${esc(/^Plyo/.test(routine)?plyoText(reps):reps)}</p>${mobCue(routine,drill)?`<p>${esc(mobCue(routine,drill))}</p>`:''}
     ${tidal?`<div class="tidal"><span class="tt-ico" aria-hidden="true"></span><div><b>Tidal Tank:</b> do every rep both <b>righty and lefty</b>.</div></div>`:''}
     ${e?`<div class="vwrap ${e.shorts?'tall':''}"><iframe src="${e.src}" title="${esc(drill)} demo video" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:'<p class="hint">No video for this drill yet.</p>'}
     ${url?`<a class="btn ghost yt" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${svg('play')}Open on YouTube</a><p class="hint">If the video doesn't play here, use Open on YouTube.</p>`:''}
@@ -6314,7 +6346,7 @@ function renderMonth(){
 function drillRows(name,k){
   const rows=libRows(name,k), arm=/^Arm Prep [123]$/.test(name);
   const hold=r=>{ if(!arm) return ''; const m=/(\d+)s\b/.exec(r); return m?` <button type="button" class="holdt" data-hold="${m[1]}" aria-label="Start a ${m[1]} second timer">⏱ ${m[1]}s</button>`:''; };
-  return `<table>${rows.map(([a,r])=>{ const u=vidFor(name,a); return `<tr><td>${u?`<a class="vid" href="${esc(u)}" target="_blank" rel="noopener noreferrer" data-drill="${esc(a)}" data-reps="${esc(r)}" data-routine="${esc(name)}"><span class="play" aria-hidden="true"></span>${esc(a)}</a>`:esc(a)}</td><td class="n">${esc(/^Plyo/.test(name)?plyoText(r):r)}${/Tidal Tank/.test(r)?' <span class="rl" title="Both righty and lefty">R + L</span>':''}${hold(r)}</td></tr>`; }).join('')}</table>`;
+  return `<table${isMobSet(name)?' class="mobt"':''}>${rows.map(([a,r])=>{ const u=vidFor(name,a); return `<tr><td>${u?`<a class="vid" href="${esc(u)}" target="_blank" rel="noopener noreferrer" data-drill="${esc(a)}" data-reps="${esc(r)}" data-routine="${esc(name)}"><span class="play" aria-hidden="true"></span>${esc(a)}</a>`:esc(a)}${mobCue(name,a)?`<small class="mcue">${esc(mobCue(name,a))}</small>`:''}</td><td class="n">${esc(/^Plyo/.test(name)?plyoText(r):r)}${/Tidal Tank/.test(r)?' <span class="rl" title="Both righty and lefty">R + L</span>':''}${hold(r)}</td></tr>`; }).join('')}</table>`;
 }
 // Hold timer: tap to count down, tap again to stop. It only counts; it never checks anything off.
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.holdt'); if(!b) return; e.preventDefault(); e.stopPropagation();
@@ -9877,6 +9909,8 @@ body[data-tab="clubhouse"]:not(.on-club) .to-club{display:none!important}
   const css=document.createElement('style');
   css.textContent=`
   .rt-b td.dcell{width:44px;padding:4px 0 4px 10px;vertical-align:middle}
+  .rt-b table.mobt{table-layout:auto;width:100%} .rt-b table.mobt td.n{width:1%;min-width:78px;max-width:104px;white-space:normal}
+  .mcue{display:block;margin-top:2px;font-weight:400;font-size:13px;line-height:1.35;color:var(--muted)}
   .dtick{width:32px;height:32px;border-radius:50%;border:2px solid color-mix(in srgb,var(--muted) 65%,transparent);background:var(--bg);display:grid;place-items:center;cursor:pointer;color:transparent;flex:none;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .dtick .ic,.dtick svg{width:17px;height:17px}
   .dtick[aria-pressed="true"]{background:var(--lt);border-color:var(--lt);color:#fff}
@@ -11557,7 +11591,7 @@ if(document.body.dataset.tab==='stats') window.renderStats();
 const SK=[['keep','Keep his plan'],['live','Live'],['pen','Bullpen'],['sb','Marty’s Short Box'],['toss','High throw'],['mod','Moderate'],['light','Light'],['nothrow','No throw'],['off','Off']];
 const SK_L=Object.fromEntries(SK), SK_INT={live:'high',pen:'high',sb:'high',toss:'high',mod:'mod',light:'light',nothrow:'none',off:'off'};
 const SK_EVENT={live:'Live / Game',pen:'Bullpen',sb:'Marty’s Short Box'}, SK_PC={live:'30',pen:'20',sb:'20'};
-const SK_MOB=[['keep','Keep his plan'],['Mobility A','Mobility A'],['Mobility B','Mobility B'],['Mobility C','Mobility C'],['Mobility D','Mobility D'],['','None']];
+const SK_MOB=[['keep','Keep his plan'],['Mobility A','Mobility A'],['Mobility B','Mobility B'],['Mobility C','Mobility C'],['Mobility D','Mobility D'],...Object.keys(MOB_SETS).map(n=>[n,n]),['','None']];
 const SK_POST=[['keep','Keep his plan'],...['Rotator Cuff 1','Rotator Cuff 2','Rotator Cuff 3','Scap 1','Scap 2','Scap 3','Mobility 1','Mobility 2','Mobility 3'].map(x=>[x,x]),['','None']];
 const n123=(n,k)=>[['keep',k],...[1,2,3].map(i=>[`${n} ${i}`,`${n} ${i}`]),['','None']];
 const SK_PARTS=[['mobility','Mobility',SK_MOB],['arm','Arm prep',n123('Arm Prep','Matches the day')],['preThrow','Pre-throw',n123('Pre-Throw','Matches the day')],['plyo','Plyo',n123('Plyo','Matches the day')],['post','After you throw',SK_POST]];
