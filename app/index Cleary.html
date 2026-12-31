@@ -7291,11 +7291,10 @@ function renderClubhouse(allowed){
 }
 function openClubMenu(){
   const row=(k,attr,n)=>`<button type="button" class="cm-row" ${attr}>${cmIcon(k)}<span>${esc(n)}</span></button>`;
-  showSheet(`<h3 class="cm-mh">Menu</h3><div class="cm-rows">${(window.CM_MORE||[]).map(([d,n])=>row(d,`data-clubgo="${d}"`,n)).join('')}${isCoachUser()&&!window.VIEW_AS&&!ANN_OFF?row('@ann','data-annall','Announcements'):''}${row('@look','data-cmlook','Change the look')}${row('@help','data-clubgo="@help"','Help')}${row('@account','data-clubgo="@account"','Settings and account')}${window.PREVIEW_SIGNIN?row('profile','data-pvsignin','Sign in for the real numbers'):''}</div>`,'Menu');
+  showSheet(`<h3 class="cm-mh">Menu</h3><div class="cm-rows">${(window.CM_MORE||[]).map(([d,n])=>row(d,`data-clubgo="${d}"`,n)).join('')}${isCoachUser()&&!window.VIEW_AS&&!ANN_OFF?row('@ann','data-annall','Announcements'):''}${row('@help','data-clubgo="@help"','Help')}${row('@account','data-clubgo="@account"','Settings and account')}${window.PREVIEW_SIGNIN?row('profile','data-pvsignin','Sign in for the real numbers'):''}</div>`,'Menu');
 }
 document.addEventListener('click',e=>{ if(e.target.closest('[data-cmmenu]')) return openClubMenu(); const r=e.target.closest('.cm-row'); if(r&&/^(cheats|@account)$/.test(r.dataset.clubgo||'')) closeSheet();   // the others open in this same sheet
   if(e.target.closest('[data-pvsignin]')) window.PREVIEW_SIGNIN(); },true);
-document.addEventListener('click',e=>{ if(e.target.closest('[data-cmlook]')){ const b=document.querySelector('.lk-btn'); if(b) b.click(); } });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-clubgo]'); if(b) clubGo(b.dataset.clubgo); });
 
 // ===== IMMERSIVE ROOMS: dress each section as the object it is in the clubhouse =====
@@ -9758,106 +9757,15 @@ body[data-tab="clubhouse"]:not(.on-club) .to-club{display:none!important}
 
 </style>
 <script>
-// =====================================================================
-// SCREEN LOOKS: Set My Schedule, Daily Work, Log and Leaderboards each pick their own look (🎨 button, saved on this device)
-// =====================================================================
+// One design for every screen and every person: the color blends. The design picker is gone, and what someone had picked before is cleared.
 (function(){
-  const SCR={clubhouse:'Home screen',home:'Set My Schedule','daily-work':'Daily Work','personal-plan':'Log',leaders:'Leaderboards','coach-view':"Coach's View"};
-  const LOOKS=[
-    {k:'standard',  n:'Color blends',      d:'Each screen in its own blend of color.'},
-    {k:'notebook',  n:'Notebook',          d:'The yellow legal pad from the Log, pencil and all.'},
-    {k:'chalk',     n:'Dugout Chalkboard', d:'Chalk on the dugout board, wood frame and chalk tray.', nw:1},
-    {k:'scoreboard',n:'Ballpark Scoreboard',d:'Old-school scoreboard: black number slots and glowing bulbs.', nw:1},
-    {k:'pinstripe', n:'Cougar Pinstripes',d:'The home jersey: pinstripes, sleeve trim and tackle-twill letters.', nw:1},
-    {k:'glove',     n:'Gamer Glove',       d:'Saddle leather, stitching and red laces.', nw:1},
-    {k:'field',     n:'Under the Lights',  d:'Mowed grass, chalk lines and the clay track under the lights.', nw:1}
-  ];
-  const SW={standard:'Blend',notebook:'Log',chalk:'Today',scoreboard:'0 1 2',pinstripe:'CLEARY',glove:'Gamer',field:'Field'};
-  const SHOW={k:'show',n:'MLB the Show',d:'The clubhouse: the practice plan up top, your menu underneath.'};
-  const CLIP={k:'clipboard',n:"Coach's Clipboard",d:'Hardboard and metal clip on the wood desk. The original.'};
-  const looksFor=s=>s==='clubhouse'?[SHOW,...LOOKS]:s==='coach-view'?[LOOKS[0],CLIP,...LOOKS.slice(1).filter(x=>x.k!=='notebook')]:LOOKS;
-  SW.show='The Show'; SW.clipboard='📋';
-  const DEF={clubhouse:'show',home:'standard','daily-work':'standard','personal-plan':'standard',leaders:'standard','coach-view':'standard'};
   const TITLE={'coach-view':"CLEARY PITCHING · COACH'S VIEW",clubhouse:'CLEARY PITCHING · HOME',home:'CLEARY PITCHING · MY WEEK','daily-work':"CLEARY PITCHING · TODAY'S WORK",'personal-plan':'CLEARY PITCHING · DAILY LOG',leaders:'CLEARY PITCHING · LEADERBOARDS'};
-  const KEY='lkLooks1';
-  let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ L={}; }
-  const look=s=>looksFor(s).some(x=>x.k===L[s])?L[s]:DEF[s];
-  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(L)); }catch(e){} }
-
-  // fonts for the new looks
-  try{ const f=document.createElement('link'); f.rel='stylesheet'; f.href='https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Oswald:wght@500;700&family=Graduate&family=Alfa+Slab+One&display=swap'; document.head.appendChild(f); }catch(e){}
-
+  const look=s=>s==='clubhouse'?'show':'standard';
+  try{ localStorage.removeItem('lkLooks1'); }catch(e){}
   function apply(){
-    for(const s in SCR){
-      const m=document.getElementById('tab-'+s); if(!m) continue;
-      [...m.classList].filter(c=>c.indexOf('lk-')===0).forEach(c=>m.classList.remove(c));
-      const k=look(s); m.classList.add('lk-'+k); if(k!=='standard'&&k!=='notebook'&&k!=='show'&&k!=='clipboard') m.classList.add('lk-skin');
-      const c=m.querySelector(':scope>.content'); if(c) c.dataset.lkt=TITLE[s];
-    }
-    const t=document.body.dataset.tab;
-    if(SCR[t]) document.body.dataset.lk=look(t); else delete document.body.dataset.lk;
+    for(const s in TITLE){ const m=document.getElementById('tab-'+s); if(!m) continue; m.classList.add('lk-'+look(s)); const c=m.querySelector(':scope>.content'); if(c) c.dataset.lkt=TITLE[s]; }
+    const t=document.body.dataset.tab; if(TITLE[t]) document.body.dataset.lk=look(t); else delete document.body.dataset.lk;
   }
-  function screenName(s){
-    if(s==='home'){ const tl=document.querySelector('.tabs a[data-tab="home"] .tl'); return tl&&tl.textContent.trim()||SCR.home; }
-    if(s==='clubhouse') return 'Home screen';
-    return SCR[s];
-  }
-  const allName=k=>(LOOKS.find(o=>o.k===k)||(k==='clipboard'?CLIP:{})).n;
-  function pickHTML(s){
-    const cur=look(s);
-    return `<div class="lk-pick"><h3>${screenName(s)} look</h3><p class="lk-sub">Pick how this screen looks. It only changes the look, not your plan or your logs. Saved on this device.</p>
-      <div class="lk-grid">${looksFor(s).map(o=>`<button type="button" class="lk-opt" data-lkpick="${o.k}" aria-pressed="${o.k===cur}">
-        <span class="lk-sw s-${o.k}">${SW[o.k]}</span>${o.nw?'<span class="lk-new">NEW</span>':''}<b>${o.n}</b><small>${o.d}</small></button>`).join('')}</div>
-      <div class="lk-all"><span>${cur==='show'?'MLB the Show is only for the home screen.':cur==='clipboard'?"The clipboard is only for Coach's View.":`Like it? Use <b>${allName(cur)}</b> on every screen.`}</span>${cur==='show'||cur==='clipboard'?'':'<button type="button" data-lkall="1">Use on every screen</button>'}<button type="button" data-lkreset="1">Reset all to default</button></div></div>`;
-  }
-  let pickFor=null;
-  function openPick(){
-    const t=document.body.dataset.tab; if(!SCR[t]) return; pickFor=t;
-    if(typeof showSheet==='function') showSheet(pickHTML(t),'Screen look');
-  }
-  function refresh(){ const b=document.getElementById('sheetBody'); if(b&&b.querySelector('.lk-pick')&&pickFor) b.innerHTML=pickHTML(pickFor); }
-  document.addEventListener('click',e=>{
-    const o=e.target.closest('[data-lkpick]');
-    if(o&&pickFor){ L[pickFor]=o.dataset.lkpick; save(); apply(); refresh(); redoHome(); return; }
-    if(e.target.closest('[data-lkall]')&&pickFor){ const k=look(pickFor); for(const s in SCR) if(looksFor(s).some(x=>x.k===k)) L[s]=k; save(); apply(); refresh(); redoHome(); if(typeof toast==='function') toast('Same look on every screen'); return; }
-    if(e.target.closest('[data-lkreset]')){ L={}; save(); apply(); refresh(); redoHome(); return; }
-  });
-  // ---------- the home screen in the other looks ----------
-  function redoHome(){ if(document.body.dataset.tab==='clubhouse'){ try{ showTab(); }catch(e){} } }
-  const ICON={'daily-work':'🔥','coach-view':'📋',schedule:'📅',home:'🗓️',profile:'🧢',chat:'💬','personal-plan':'📓',cheats:'🕹️','@account':'⚙️','@help':'❓',leaders:'🏆',opponents:'🔭'};
-  const SUB={'daily-work':"What you're doing today, in order",'coach-view':'Every pitcher, today and this week',schedule:'Games and the team calendar',home:'Your bullpen, short box and off days',profile:'Your card, pitches and stats',chat:'Message your coaches','personal-plan':'Log how today went',cheats:'Team switches and notifications','@account':'Your account','@help':'How the app works',leaders:'Leaderboards and statistics',opponents:'Scouting reports for 2027'};
-  function altHTML(allowed){
-    const coach=isCoachUser()&&!window.VIEW_AS;
-    const unread=(()=>{ try{ return chatUnreadTotal(); }catch(e){ return 0; } })();
-    const stops=CLUB_STOPS.map(s=>{ const r=coach?s.c:s.p; if(!r) return null; const [label,dest]=r; if(dest[0]!=='@'&&!allowed.includes(dest)) return null; return {...s,label,dest}; }).filter(Boolean);
-    stops.sort((a,b)=>(b.primary?1:0)-(a.primary?1:0));
-    const nm=(typeof S!=='undefined'&&S&&S.name)||(coach?'Coach':'Pitcher');
-    const role=coach?'Coaching staff':['Pitcher',S&&S.throws?(S.throws==='L'?'LHP':'RHP'):''].filter(Boolean).join(' · ');
-    const velo=!coach&&S&&S.velo?S.velo:'';
-    const first=String(nm).trim().split(/\s+/)[0];
-    const xmas=(()=>{ try{ return xmasOn(); }catch(e){ return false; } })();
-    return `<section class="panel ch-hero"><span class="ch-ava">${esc(initials(nm))}</span>
-        <div><p class="eyebrow3">${esc(TITLE.clubhouse)}</p><h2>Hey ${esc(first)}</h2><p class="hint">${esc(role)}${window.VIEW_AS?' · 👁 Player view':''}</p></div>
-        ${velo?`<div class="ch-velo"><b>${esc(String(velo))}</b><span>VELO</span></div>`:''}</section>
-      <div class="ch-grid">${stops.map(s=>`<button type="button" class="panel ch-tile ${s.primary?'primary':''}" data-clubgo="${s.dest}">
-        <i aria-hidden="true">${ICON[s.dest]||'⚾'}</i><h3>${esc(s.label)}</h3><span class="hint">${esc(SUB[s.dest]||'')}</span>${s.dest==='chat'&&unread?`<span class="ch-new">${unread}</span>`:''}</button>`).join('')}</div>
-      ${xmas?`<section class="panel ch-xmas"><div class="ch-tree"><img src="fest/tree.webp" alt="Christmas tree"></div>
-        <div><h3>Merry Christmas 🎄</h3><p class="hint">Every present has a baseball fun fact inside.</p>${giftsHTML('ch-gifts')}</div></section>`:''}`;
-  }
-  if(typeof renderClubhouse==='function'){
-    const _rcLk=renderClubhouse;
-    renderClubhouse=function(allowed){
-      const body=document.getElementById('clubBody'), alt=document.getElementById('clubAlt');
-      const k=look('clubhouse');
-      if(k==='show'||!alt){ if(alt){ alt.hidden=true; alt.innerHTML=''; } if(body) body.hidden=false; return _rcLk(allowed); }
-      document.body.classList.remove('on-club');
-      if(body){ body.hidden=true; body.innerHTML=''; }
-      alt.hidden=false; alt.innerHTML=altHTML(allowed); apply();
-    };
-    if(look('clubhouse')!=='show') setTimeout(redoHome,0);   // the first clubhouse was drawn before this loaded
-  }
-  const b=document.createElement('button'); b.type='button'; b.className='lk-btn'; b.setAttribute('aria-label','Change how this screen looks');
-  b.innerHTML='<i>🎨</i><span>Look</span>'; b.onclick=openPick; document.body.appendChild(b);
   new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['data-tab']});
   apply();
   window.LK_APPLY=apply;

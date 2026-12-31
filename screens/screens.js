@@ -8,25 +8,21 @@
   const nameOf=t=>{ if(t==='home'&&!coachSide()) return SCHED_LABEL(); const n=NAMES[t]||[t]; return coachSide()&&n[1]?n[1]:n[0]; };
   const allowed=()=>$$('.tabs a[data-tab]').filter(a=>!a.hidden).map(a=>a.dataset.tab);
   const tabNow=()=>document.body.dataset.tab||'clubhouse';
-  const LOOKS=['home','daily-work','personal-plan','leaders','coach-view'];
 
   // ---------- every page: its own blend behind it, one way back ----------
   document.body.classList.add('v2');
   document.body.prepend(make('<div class="v2-mesh" aria-hidden="true"><i></i></div>'));
   const bar=make(`<div class="v2-bar"><a href="#clubhouse" class="v2-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg>Clubhouse</a>
-    <div class="v2-tools"><button type="button" class="v2-tool" data-v2look aria-label="Change how this screen looks">${cmIcon('@look')}</button>
-    <button type="button" class="v2-tool" data-clubgo="@help" aria-label="Help">${cmIcon('@help')}</button>
+    <div class="v2-tools"><button type="button" class="v2-tool" data-clubgo="@help" aria-label="Help">${cmIcon('@help')}</button>
     <button type="button" class="v2-tool" data-clubgo="@account" aria-label="Account and settings">${cmIcon('@account')}</button></div></div>`);
   const ttl=make('<div class="v2-ttl"><h1></h1><p><span></span></p></div>');
   const header=$('header'); header.before(bar); header.prepend(ttl);
   const sync=$('#syncState'); if(sync&&window.CLOUD_MODE) ttl.querySelector('p').append(sync);
-  document.addEventListener('click',e=>{ if(e.target.closest('[data-v2look]')){ const b=$('.lk-btn'); if(b) b.click(); } });
   let was='';
   function shell(){
     const t=tabNow();
     ttl.querySelector('h1').textContent=HUB.includes(t)&&hubTabs().length?'Stats':nameOf(t);
     ttl.querySelector('span').textContent=window.VIEW_AS?`${S.name||'Pitcher'}'s app. What you change here saves to his.`:`${DOWL[todayD.getDay()]}, ${MON[todayD.getMonth()]} ${todayD.getDate()}`;
-    bar.querySelector('[data-v2look]').hidden=!LOOKS.includes(t);
     document.title=t==='clubhouse'?'Cleary Pitching':nameOf(t)+' · Cleary Pitching';
     day(); hub(t); try{ if(typeof renderModeBar==='function'&&t!==was) renderModeBar(); }catch(e){}
     if(t!==was){ const m=document.getElementById('tab-'+t); if(was&&m){ m.classList.remove('v2-in'); void m.offsetWidth; m.classList.add('v2-in'); } was=t; }
