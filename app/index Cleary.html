@@ -11890,7 +11890,7 @@ function mainHTML(){
   const n=g?Math.round((parse(g.d)-todayD)/864e5):0;
   return `<div class="ppm-h"><div><small>Practice plan</small><b>${p?esc(rel(p.date))+(rel(p.date)===short(p.date)?'':` <span>${esc(short(p.date))}</span>`):'Up next'}</b>${state?`<em class="${isLive(p)?'on':''}">${esc(state)}</em>`:''}</div>
       ${co?`<button type="button" data-ppgo="coach">${p?'Edit':'Make a plan'}</button>`:L.length>1?`<button type="button" data-ppgo="live">+${L.length-1} more</button>`:p?'<button type="button" data-ppgo="live">Open</button>':''}</div>
-    ${mine.length?`<p class="ppm-me">${esc(mine.join(' · '))}</p>`:''}<div class="ppm-b" tabindex="0" role="region" aria-label="Practice plan">${body}</div>${g?`<a class="ppm-g" href="#schedule">Next game: <b>${esc(gameVs(g))}</b> · ${esc(sFmt(g.d))} · ${n<=0?'today':n===1?'tomorrow':n+' days'}</a>`:''}`;
+    ${mine.length?`<p class="ppm-me">${esc(mine.join(' · '))}</p>`:''}<div class="ppm-b" tabindex="0" role="region" aria-label="Practice plan">${body}</div>${g?`<a class="ppm-g" href="#series">Next game: <b>${esc(gameVs(g))}</b> · ${esc(sFmt(g.d))} · ${n<=0?'today':n===1?'tomorrow':n+' days'}</a>`:''}`;
 }
 let mainWas='';
 function paintClub(){
@@ -12705,6 +12705,12 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 /* flash cards */
 .fc-c{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-height:min(52vh,400px);margin-top:14px;padding:22px 18px;border:0;border-radius:20px;background:linear-gradient(150deg,#0B4F9E,#071737);color:#fff;text-align:center;cursor:pointer;opacity:1!important} .fc-c>small{color:#C9D7EE;font-size:16px} .fc-n{font:700 84px/1 var(--display)} .fc-w{font:700 32px/1.1 var(--display)} .fc-t{margin-top:18px;color:#C9D7EE} .fc-c.up{justify-content:flex-start;background:linear-gradient(150deg,#0A2F6B,#071737)} .fc-c.up .fc-n{font-size:44px}
 .fc-f{display:grid;gap:12px;width:100%;margin-top:14px;text-align:left;font-size:17px;line-height:1.4} .fc-f>span{padding-top:10px;border-top:1px solid rgba(160,190,240,.25);overflow-wrap:anywhere} .fc-f i{display:block;font:700 15px/1.3 var(--body);font-style:normal;color:#9FD0FF} .fc-b{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px} .fc-b>*{margin:0!important;min-height:58px}
+/* this series */
+.sr-top{padding:18px;border-radius:20px;background:linear-gradient(120deg,#A60B38,#0B4F9E)} .sr-top>*{display:block} .sr-top small,.sr-top span{color:#F3E3EA;font-size:16px} .sr-top b{margin:2px 0 4px;font:700 38px/1 var(--display);color:#fff} .sr-nav{display:flex;justify-content:space-between;gap:10px;margin-top:10px} .sr-nav :disabled{visibility:hidden}
+.px .sr-m textarea{width:100%;min-height:84px;padding:10px 12px;border:1px solid rgba(160,200,255,.4);border-radius:11px;background:rgba(5,18,44,.9);color:#fff;font:500 16px/1.4 var(--body);resize:vertical} .sr-say{margin-top:12px;padding:14px 16px;border-radius:16px;background:rgba(122,190,255,.12)} .sr-say small{color:#9FD0FF;font-size:15px} .sr-say p{margin:4px 0 0;font-size:17px;line-height:1.45;overflow-wrap:anywhere}
+.sr-h{border-radius:16px;background:rgba(8,24,56,.88)} .sr-h>div{display:grid;grid-template-columns:54px 1fr;gap:12px;align-items:center;padding:12px 14px} .sr-h>div+div{border-top:1px solid rgba(160,190,240,.18)} .sr-h em{font:700 30px/1 var(--display);font-style:normal;color:#7AF0FF;text-align:center} .sr-h span>*{display:block} .sr-h small{color:#9FD0FF;font-size:14.5px} .sr-h b{font:700 22px/1.15 var(--display)} .sr-h i{font-style:normal;color:#C9D7EE;font-size:15px}
+.sr-b{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin-bottom:12px} .sr-b b{font:700 19px/1.2 var(--display)} .sr-b div{position:relative;grid-column:1/-1;height:10px;border-radius:5px;background:rgba(122,190,255,.14)} .sr-b i{display:block;height:100%;border-radius:5px;background:#2F86E5} .sr-b u{position:absolute;top:-4px;width:3px;height:18px;margin-left:-1px;border-radius:2px;background:#fff} .sr-k{display:inline-block;width:3px;height:14px;margin-right:6px;background:#fff;vertical-align:-2px}
+.sr-go{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0} .sr-go>*{margin:0!important;min-height:52px} .sr-plan{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:end} .sr-f{margin-bottom:8px}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13201,7 +13207,8 @@ document.addEventListener('change',e=>{ if(e.target.dataset.gmopp!==undefined){ 
 addEventListener('hashchange',()=>{ if(!/^#games/.test(location.hash)){ R=raft=fc=null; cancelAnimationFrame(raf); } });
 X.page('games',{name:'Games',draw,icon:'<path d="M7 8h10a5 5 0 0 1 4.500 7l-.8 2a2.600 2.600 0 0 1-4.500.5L15 16H9l-1.200 1.500A2.600 2.600 0 0 1 3.300 17l-.8-2A5 5 0 0 1 7 8z"/><path d="M8 10.500v3M6.500 12h3M15.500 11h.01M17.500 13h.01"/>'});
 function play(id,Q){ raft=fc=null; flown=-1; R={id,lv:0,Q:Q.map(shapeQ),i:0,sc:0,st:0,ok:0,ans:null,miss:[],t:performance.now()}; location.hash='games:mine'; draw(); scrollTo(0,0); }
-window.PXG={play,TERMS,CALLS,CALC,oppQ,loadOpp,tagQ,pitchOf,armOf};
+function open(id,team){ if(team) oppT=team; R=raft=fc=null; location.hash='games:mine'; draw(); scrollTo(0,0); if(id==='study') study(); else start(id); }
+window.PXG={play,open,TERMS,CALLS,CALC,oppQ,loadOpp,tagQ,pitchOf,armOf};
 })();
 </script>
 <script>
@@ -13408,6 +13415,50 @@ function sheet(id){ const s=staff().find(x=>x.id===id); if(!s) return; const r=l
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-rs],[data-rsd]'); if(!t) return; if(t.dataset.rsd){ on=t.dataset.rsd; drawIt(); } else sheet(t.dataset.rs); });
 X.page('rested',{name:'Who Can Pitch',pitcher:false,hide:true,draw,icon:'<path d="M4 18c3-9 13-9 16 0"/><path d="M12 18l4-6"/><path d="M4 21h16"/>'});
 window.PXQ={rest,look};
+})();
+</script>
+<script>
+// ===== This Series: one page to get ready for the next opponent =====
+// Facts come from the Lab's locked numbers. The coaches' message is a team_data row (series_<date>), each pitcher's own plan is in his settings (S.pxs[date]).
+(function(){
+const X=PX, DB=X.store('series_',()=>{ const g=nextGame(); return g?[{id:g.d,msg:'Two games. Everybody is available. Know their first three hitters by Thursday.',upd:'2027-01-01'}]:[]; });
+const PT=['Fastball','Sinker','Cutter','Slider','Curveball','Changeup'], ASK=[['r1','First pitch to a righty'],['l1','First pitch to a lefty'],['two','With two strikes'],['bh','When I fall behind']];
+let O=null, err='', saidT=0;
+const games=()=>SCHED.filter(g=>(g.e||g.d)>=TODAY&&g.at!=='tourn').slice(0,6), cur=()=>{ const L=games(), k=X.sub()[0]; return L.find(g=>g.d===k)||L[0]; };
+const own=()=>!isCoachUser()&&!X.DEMO&&S, plans=()=>own()?(S.pxs=S.pxs||{}):X.jget('clyPXs',{});
+function keep(id,f,v){ const p=plans(), x={...(p[id]||{}),[f]:v}; if(!v) delete x[f]; p[id]=x; Object.keys(p).filter(k=>k<ymd(addDays(todayD,-60))).forEach(k=>delete p[k]); if(own()) save(); else X.jset('clyPXs',p); }
+const avg=n=>n.toFixed(3).replace(/^0/,'');
+function facts(T,lg){ const H=T.hit, s=H.filter(p=>p.s), top=(L,f)=>L.filter(p=>f(p)!=null&&!isNaN(f(p))).sort((a,b)=>f(b)-f(a))[0], o=[], used=new Set(), add=(L,f,t,v)=>{ const p=top(L.filter(p=>!used.has(p.name)),f); if(p&&f(p)>-900){ used.add(p.name); o.push({t,p,v:v(p)}); } };
+  add(s,p=>p.s.fp,'Swings at the first pitch most',p=>`${Math.round(p.s.fp)}% of first pitches. Most hitters: ${Math.round(lg.fp)}%`);
+  add(H,p=>p.h.hr||-999,'Most home runs',p=>`${p.h.hr} home run${p.h.hr===1?'':'s'}, ${avg(p.h.avg)} average`);
+  add(H,p=>p.h.sb||-999,'Most stolen bases',p=>`${p.h.sb} stolen base${p.h.sb===1?'':'s'}`);
+  add(s,p=>-p.s.miss,'Hardest to get a miss from',p=>`Misses on ${Math.round(p.s.miss)}% of his swings. Most hitters: ${Math.round(lg.miss)}%`);
+  add(s,p=>p.s.miss,'Misses the most',p=>`${Math.round(p.s.miss)}% of his swings. Most hitters: ${Math.round(lg.miss)}%`);
+  return o; }
+function team(T,lg){ const s=T.hit.filter(p=>p.s), w=k=>{ const L=s.filter(p=>p.s[k]!=null&&!isNaN(p.s[k])), n=L.reduce((a,p)=>a+p.h.pa,0); return n?L.reduce((a,p)=>a+p.s[k]*p.h.pa,0)/n:null; }; return [['fp','Swing at the first pitch'],['miss','Miss when they swing'],['klook','Strikeouts looking'],['gb','Balls on the ground']].map(([k,l])=>[l,w(k),lg[k]]).filter(x=>x[1]!=null&&x[2]!=null); }
+const wait=t=>`<p class="px-note">${t}</p>`;
+function planBox(g){ const p=plans()[g.d]||{}, n=ASK.filter(([k])=>p[k]).length; return `<h2 class="px-t">My plan <small id="srN">${n} of ${ASK.length}</small></h2><div class="sr-plan">${ASK.map(([k,l])=>`<label class="px-in"><span>${l}</span><select data-srp="${k}"><option value="">Pick one</option>${PT.map(t=>`<option ${p[k]===t?'selected':''}>${t}</option>`).join('')}</select></label>`).join('')}</div><label class="px-in"><span>One thing I'm focused on</span><input data-srp="f" maxlength="90" value="${esc(p.f||'')}" placeholder="Win the first pitch"></label><p class="px-note" id="srS">Saves as you go. Your coaches can see it.</p>`; }
+function staffPlans(g){ const L=staff().filter(({a})=>!a.coachProg).map(({a},i)=>({n:a.name,p:(a.pxs||{})[g.d]||(X.DEMO&&i<3?[{r1:'Fastball',l1:'Changeup',two:'Slider',bh:'Sinker',f:'Win the first pitch'},{r1:'Sinker',l1:'Fastball',two:'Curveball',f:'Hold runners'},{r1:'Slider',two:'Changeup'}][i]:null)})), did=L.filter(x=>x.p&&Object.keys(x.p).length), no=L.filter(x=>!did.includes(x));
+  return `<h2 class="px-t">Their plans <small>${did.length} of ${L.length}</small></h2>${did.map(({n,p})=>`<details class="px-fold sr-f"><summary>${esc(n)}</summary>${ASK.filter(([k])=>p[k]).map(([k,l])=>`<div class="px-lr"><span>${l}</span><small></small><b>${esc(p[k])}</b></div>`).join('')}${p.f?`<p class="px-note">Focus: ${esc(p.f)}</p>`:''}</details>`).join('')||wait('Nobody has made a plan yet.')}${no.length&&did.length?wait(`No plan yet: ${no.slice(0,8).map(x=>esc(x.n)).join(', ')}${no.length>8?` and ${no.length-8} more`:''}.`):''}`; }
+function html(){ const g=cur(), c=X.side(); if(!g) return X.intro('No games left on the schedule.'); const n=Math.round((parse(g.d)-todayD)/864e5), m=DB.get(g.d), T=O&&(O.teams.find(t=>t.team===g.opp)||(X.DEMO?O.teams[0]:null));
+  const L=games(), i=L.indexOf(g);
+  return `<div class="sr-top"><small>${n<=0?'Playing now':n===1?'Tomorrow':n+' days away'}</small><b>${esc(gameVs(g))}</b><span>${sDays(g)} · ${sRange(g)}</span></div>
+  ${L.length>1?`<div class="sr-nav"><button type="button" class="px-mini" data-srg="${i>0?L[i-1].d:''}" ${i>0?'':'disabled'}>Earlier</button><button type="button" class="px-mini" data-srg="${L[i+1]?L[i+1].d:''}" ${L[i+1]?'':'disabled'}>Next series</button></div>`:''}
+  ${c?`<label class="px-in sr-m"><span>Message to the staff</span><textarea data-srm maxlength="400" rows="3" placeholder="What do you want them thinking about?">${esc(m&&m.msg||'')}</textarea></label><p class="px-note" id="srS">Pitchers see this at the top of the page.</p>`:m&&m.msg?`<div class="sr-say"><small>From your coaches</small><p>${esc(m.msg).replace(/\n/g,'<br>')}</p></div>`:''}
+  ${T?`<h2 class="px-t">Hitters to know</h2>${X.DEMO?wait('Made-up hitters in the sample view.'):''}<div class="sr-h">${facts(T,O.lg).map(x=>`<div><em>${x.p.num?'#'+esc(x.p.num):'–'}</em><span><small>${x.t}</small><b>${esc(x.p.name)}</b><i>${esc(x.v)}</i></span></div>`).join('')}</div>
+  <h2 class="px-t">As a team</h2>${team(T,O.lg).map(([l,v,b])=>`<div class="sr-b"><span>${l}</span><b>${Math.round(v)}%</b><div role="img" aria-label="Them ${Math.round(v)} percent, league ${Math.round(b)} percent"><i style="width:${Math.min(100,v)}%"></i><u style="left:${Math.min(100,b)}%"></u></div></div>`).join('')}<p class="px-note"><i class="sr-k"></i> The white line is the average hitter in the league.</p>
+  <div class="px-two sr-go"><button type="button" class="px-mini" data-srx="study">Flash Cards</button><button type="button" class="px-mini" data-srx="opp">Take the quiz</button></div>`:O?wait(`No hitting numbers for ${esc(g.opp)} yet.`):wait(err||'Loading their numbers.')}
+  <a class="px-row sr-o" href="#opponents" data-scout="${esc(g.opp)}"><span><b>Full scouting report</b><small>Every hitter and pitcher</small></span><em>›</em></a>
+  ${c?staffPlans(g):planBox(g)}`; }
+function drawIt(){ X.body('series').innerHTML=html(); }
+const typing=()=>{ const a=document.activeElement; return a&&a.closest&&a.closest('#seriesBody')&&/TEXTAREA|INPUT|SELECT/.test(a.tagName); };
+function draw(){ if(!X.on('series')) return; X.sub2(false); drawIt(); const again=()=>{ if(X.on('series')&&!typing()){ const y=scrollY; drawIt(); scrollTo(0,y); } }; if(!O) PXG.loadOpp().then(o=>{ O=o; err=''; again(); }).catch(()=>{ err='Their numbers did not load. Check your connection and open this page again.'; again(); }); DB.pull().then(ch=>{ if(ch) again(); }); }
+const say=t=>{ const e=document.getElementById('srS'); if(e) e.textContent=t; };
+document.addEventListener('input',e=>{ const t=e.target; if(!t.matches) return; if(t.matches('[data-srm]')){ clearTimeout(saidT); const g=cur(), v=t.value; DB.keepLocal({id:g.d,msg:v,upd:new Date().toISOString()}); say('Saving'); saidT=setTimeout(async()=>say(await DB.put({id:g.d,msg:v})?'Saved. Pitchers can see it.':'Saved on this phone. It sends when you have a signal.'),700); }
+  else if(t.matches('[data-srp]')){ const g=cur(); keep(g.d,t.dataset.srp,t.value.trim()); const p=plans()[g.d]||{}; const n=document.getElementById('srN'); if(n) n.textContent=`${ASK.filter(([k])=>p[k]).length} of ${ASK.length}`; say('Saved. Your coaches can see it.'); } });
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-srg],[data-srx]'); if(!t) return; if(t.dataset.srg){ X.go('series',t.dataset.srg); drawIt(); scrollTo(0,0); } else if(t.dataset.srx) PXG.open(t.dataset.srx,cur().opp); });
+X.page('series',{name:'This Series',hide:true,draw,icon:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'});
+window.PXS={facts,team,cur};
 })();
 </script>
 <!-- season and practice tools: end -->
