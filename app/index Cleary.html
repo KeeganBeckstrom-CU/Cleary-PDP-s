@@ -12437,7 +12437,7 @@ const signed=()=>DEMO?!document.body.classList.contains('gated'):typeof sb!=='un
 let sideWas=null; function flip(){ const k=side()+'|'+(window.VIEW_AS||''); if(sideWas!==null&&k!==sideWas&&DEMO&&signed()){ F=demo('chat_feed'); M=[]; } else if(sideWas!==null&&k!==sideWas){ last=0; } sideWas=k; }
 async function sync(){
   if(busy||!signed()||OK===false) return; busy=true; last=Date.now();
-  try{ const was=JSON.stringify(F), who=looking()&&!DEMO; let f=await call('chat_feed'); if(f===null){ OK=false; F=null; return; } OK=true;
+  try{ const was=JSON.stringify(F), who=looking()&&!DEMO; let f=await call('chat_feed'); if(f===null||!Array.isArray(f.chats)){ OK=false; F=null; return; } OK=true;
     if(who){ const id='p-'+String(window.VIEW_AS).replace(/^u-/,''); f={coach:false,off:[],alerts:[],chats:f.chats.filter(c=>c.id==='staff'||c.id===id).map(c=>({...c,unread:0,title:c.id===id?'Cleary coaches':c.title}))}; }
     F=f; if(openId&&onChat()) await pullOpen(); if(JSON.stringify(F)!==was) paint(); }
   catch(e){ if(OK===null&&(e.code==='PGRST202'||/chat_feed|schema cache/i.test(String(e.message)))) { OK=false; if(onChat()) renderChat(); } }
@@ -12445,7 +12445,7 @@ async function sync(){
 const onChat=()=>document.body.dataset.tab==='chat', onBell=()=>document.body.dataset.tab==='alerts';
 setInterval(()=>{ if(document.visibilityState==='visible'&&Date.now()-last>(onChat()?3500:20000)) sync(); },1000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') sync(); });
-function total(){ return on()?F.chats.reduce((n,c)=>n+(c.muted?0:c.unread),0):0; }
+function total(){ return on()?(F.chats||[]).reduce((n,c)=>n+(c.muted?0:c.unread),0):0; }
 const needs=()=>on()?F.alerts.filter(a=>a.need):[], bellN=()=>on()?(F.coach?needs().length:rest().filter(x=>!x.chat).length):0;
 function paint(){ try{ chatBadge(); }catch(e){} if(onChat()){ if(openId) drawLog(); else if(document.activeElement!==$('#ctQ')) renderChat(); } if(onBell()) drawBell(); paintClub();
   try{ const n=total()+bellN(); if(!looking()&&navigator.setAppBadge) (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{}); }catch(e){} }
