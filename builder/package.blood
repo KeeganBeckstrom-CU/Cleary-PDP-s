@@ -1,0 +1,6 @@
+Package {
+    name: "pdp_build"
+    version: "0.1.0"
+    entry: "pdp_build.main"
+    caps: [.Fs, .Env, .Stdio, .Process]
+}
