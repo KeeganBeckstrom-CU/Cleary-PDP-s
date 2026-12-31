@@ -1,7 +1,7 @@
 -- Chat and alerts for the Cleary app (Dec 31, 2026).
 -- Supabase > SQL Editor > New query > paste this whole file > Run. Safe to run more than once.
 -- Adds new tables beside what is there. Nothing old is changed or deleted, and Walled Lake Northern is not touched.
--- Phones start getting the new alerts once the "notify" function is deployed too (push/functions/notify/index.ts).
+-- Phone alerts go out through the "Phone alerts" job on GitHub (push/notify.mjs), with the token saved by push/morning_cron.sql.
 
 -- ---------- 1) tables: nobody reads or writes them directly, only through the functions below ----------
 create table if not exists public.chat_msgs (
@@ -116,15 +116,23 @@ end $$;
 drop trigger if exists chat_msg_alert on public.chat_msgs;
 create trigger chat_msg_alert after insert on public.chat_msgs for each row execute function public.on_chat_msg();
 
--- starts the "notify" function, which sends whatever is waiting. If it is not deployed yet, nothing happens.
+-- starts the "Phone alerts" job on GitHub, which sends whatever is waiting. One start covers every alert still waiting.
 create or replace function public.push_kick() returns trigger language plpgsql security definer set search_path = public as $$
+declare k text;
 begin
-  begin perform net.http_post(url := 'https://bxnxbyulbjnlkydcmppn.supabase.co/functions/v1/notify', body := '{}'::jsonb, headers := '{"Content-Type":"application/json"}'::jsonb);
+  if exists (select 1 from push_out where sent_at is null and at > now() - interval '1 minute' and id not in (select id from fresh)) then return null; end if;
+  begin
+    select decrypted_secret into k from vault.decrypted_secrets where name = 'gh_dispatch_token' limit 1;
+    if k is not null then
+      perform net.http_post(url := 'https://api.github.com/repos/KeeganBeckstrom-CU/Cleary-PDP-s/actions/workflows/phone-alerts.yml/dispatches',
+        headers := jsonb_build_object('Authorization', 'Bearer ' || k, 'Accept', 'application/vnd.github+json', 'X-GitHub-Api-Version', '2022-11-28', 'User-Agent', 'cleary-pdp-alerts', 'Content-Type', 'application/json'),
+        body := '{"ref":"main"}'::jsonb);
+    end if;
   exception when others then null; end;
   return null;
 end $$;
 drop trigger if exists push_kick on public.push_out;
-create trigger push_kick after insert on public.push_out for each statement execute function public.push_kick();
+create trigger push_kick after insert on public.push_out referencing new table as fresh for each statement execute function public.push_kick();
 -- hands the waiting alerts to the sender, each one once
 create or replace function public.push_take() returns table (endpoint text, sub jsonb, title text, body text, go text, tag text, n integer)
 language plpgsql security definer set search_path = public as $$
