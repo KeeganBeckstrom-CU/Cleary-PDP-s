@@ -25,7 +25,8 @@
     ttl.querySelector('span').textContent=window.VIEW_AS?`${S.name||'Pitcher'}'s app. What you change here saves to his.`:`${DOWL[todayD.getDay()]}, ${MON[todayD.getMonth()]} ${todayD.getDate()}`;
     document.title=t==='clubhouse'?'Cleary Pitching':nameOf(t)+' · Cleary Pitching';
     day(); hub(t); try{ if(typeof renderModeBar==='function'&&t!==was) renderModeBar(); }catch(e){}
-    if(t!==was){ const m=document.getElementById('tab-'+t); if(was&&m){ m.classList.remove('v2-in'); void m.offsetWidth; m.classList.add('v2-in'); } was=t; }
+    // not the clubhouse: its picture fills the screen, and moving the page around it squeezes the picture to a strip and shows black
+    if(t!==was){ const m=document.getElementById('tab-'+t); if(was&&m&&t!=='clubhouse'){ m.classList.remove('v2-in'); void m.offsetWidth; m.classList.add('v2-in'); } was=t; }
   }
   // Daily Work and Log take the color of the day on screen.
   function day(){ let k=''; try{ const p=dayPlan(selected||TODAY); k=p?p.intensity:''; }catch(e){} document.body.dataset.day=k||'off'; }

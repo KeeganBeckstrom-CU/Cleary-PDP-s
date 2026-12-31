@@ -7267,6 +7267,7 @@ function renderClubhouse(allowed){
   const qName=d=>d==='personal-plan'?(logged?'Logged today':'Log today'):d==='home'&&!coach?'My week':names[d];
   const newB=d=>d==='chat'&&unread?`<i class="cm-new">${unread}</i>`:'';
   const ib=(k,attr,lbl)=>`<button type="button" class="cm-ib" ${attr} aria-label="${lbl}" title="${lbl}">${cmIcon(k)}</button>`;
+  const pic=el.querySelector('.club-stage picture');
   el.innerHTML=`<div class="club" id="clubRoom"><div class="club-stage">${CLUB_SCENE}</div></div>
     <div class="cm-ui">
       <div class="cm-top">
@@ -7285,6 +7286,7 @@ function renderClubhouse(allowed){
         </div>
       </div>
     </div>`;
+  { const now=el.querySelector('.club-stage picture'); if(pic&&now&&pic.outerHTML===now.outerHTML) now.replaceWith(pic); }   // the picture already on this phone stays, so it never blinks while a new copy loads
   const room=document.getElementById('clubRoom'), dock=el.querySelector('.cm-dock');
   if(window.ResizeObserver){ if(window._cmRO) window._cmRO.disconnect(); window._cmRO=new ResizeObserver(()=>{ document.body.style.setProperty('--dockh',(innerHeight-dock.getBoundingClientRect().top)+'px'); if(typeof tvPlace==='function') tvPlace(); }); window._cmRO.observe(dock); }
   requestAnimationFrame(()=>{ if(!matchMedia('(max-aspect-ratio: 1/1)').matches && room.scrollWidth>room.clientWidth) room.scrollLeft=room.scrollWidth*0.52-room.clientWidth/2; });
