@@ -5,8 +5,10 @@ pub const PAGE: str = "index Cleary.html"
 pub const LINK: str = "index%20Cleary.html"
 pub const NAME: str = "Cleary Pitching"
 pub const TITLE: str = "<title>Cleary Pitcher Throwing Schedule</title>"
-pub const BACK: str = "#002B5C"
+pub const BACK: str = "#120E12"
 /// Added to the names of the saved-file caches. Every site on one github.io address shares them, so each app needs its own.
 pub const CACHE: str = ""
 /// Pictures replaced by the smaller .webp of the same name in static/.
 pub const PICTURES: [str; 7] = ["clubhouse.jpg", "clubhouse-phone.jpg", "tex/wood.jpg", "tex/cork.jpg", "tex/hardboard.jpg", "tex/brick.jpg", "tex/whiteboard.jpg"]
+/// Turns the navy in the app's own styles into a warm near-black, so the color blends in screens/ carry the look. Team logos and opponents' colors are untouched.
+pub const WARM: bool = true
