@@ -10334,7 +10334,7 @@ function recapBody(R){
     ${R.teamRecs.length?`<div class="rc-r team"><b>For the staff</b><ul>${R.teamRecs.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
     ${red.length?`<h4>Red flags · ${red.length}</h4>${red.map(row).join('')}`:'<p class="rc-ok">✓ No red flags last week.</p>'}
     ${watch.length?`<h4>To watch · ${watch.length}</h4>${watch.map(row).join('')}`:''}
-    <h4>Who logged</h4>
+    ${window.PX_RECAP?PX_RECAP.part(R):''}<h4>Who logged</h4>
     <div class="lab-tbl rc-t"><table><thead><tr><th>Pitcher</th><th>Logged</th><th>Throws</th><th>Pitches</th><th>Arm</th><th>A:C actual</th><th>A:C planned</th></tr></thead><tbody>
       ${R.rows.slice().sort((x,y)=>x.name.localeCompare(y.name)).map(r=>`<tr class="${r.sev}"><td><i class="sdot2 ${r.sev}"></i>${esc(r.name)}</td><td>${r.loggedDue}/${r.due}</td><td>${r.throws}</td><td>${r.pitches||''}</td><td>${r.arm??'—'}</td><td class="t-${acCls(r.actual)}">${acTxt(r.actual)}</td><td>${acTxt(r.planned)}</td></tr>`).join('')}
     </tbody></table></div>
@@ -10357,7 +10357,7 @@ async function recapWhoHTML(){
 }
 async function openRecap(i){
   showSheet('<div class="rc"><p class="hint">Loading the recap…</p></div>','Weekly recap');
-  await recapLoad();
+  await recapLoad(); if(window.PX_RECAP) await PX_RECAP.pull();
   let R; if(i==='preview'||!RECAPS.length){ try{ R=RECAP_PREVIEW=await recapPreview(); }catch(e){ document.getElementById('sheetBody').innerHTML='<div class="rc"><p class="hint">Could not build the preview.</p></div>'; return; } }
   else { RECAP_I=Math.max(0,Math.min(RECAPS.length-1,i||0)); R=RECAPS[RECAP_I]; }
   const nav=RECAPS.length?`<div class="rc-nav"><select id="rcWeek" aria-label="Pick a week">${RECAPS.map((x,j)=>`<option value="${j}" ${!R.preview&&j===RECAP_I?'selected':''}>Week of ${md(x.week_start)}</option>`).join('')}<option value="preview" ${R.preview?'selected':''}>Preview: last 7 days so far</option></select></div>`:'';
@@ -12771,6 +12771,7 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 .px-sh .px-in textarea{font:500 16px/1.35 var(--body,inherit);font-family:inherit;white-space:pre-wrap;resize:none}
 .pr-nx{margin:8px 0;padding:2px 14px;border-radius:14px;background:rgba(8,24,56,.88);box-shadow:inset 0 0 0 1px rgba(122,190,255,.22)} .pr-nx summary b{display:block;color:#fff} .pr-nx summary small{display:block;color:#B9C9E3;font-size:14px;font-weight:400} .pr-nx .px-note{margin:0 0 10px}
 .du-s{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:10px 0} .du-s div{min-width:0;padding:8px 6px;border-radius:14px;text-align:center;background:rgba(8,24,56,.88);box-shadow:inset 0 0 0 1px rgba(122,190,255,.2)} .du-s .on{background:#A60B38} .du-s b{display:block;font:700 28px/1 var(--display);color:#fff} .du-s span{display:block;margin-top:3px;font-size:14px;color:#DCE7FA;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-new{margin:0 0 14px;display:grid;gap:6px} .rc-new div{padding:10px 14px;border-radius:14px;background:rgba(8,24,56,.88);box-shadow:inset 0 0 0 1px rgba(122,190,255,.2)} .rc-new dt{font-size:14px;color:#B9C9E3} .rc-new dd{margin:2px 0 0;font-weight:600;color:#fff}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13037,7 +13038,7 @@ document.addEventListener('change',e=>{ if(e.target.id==='plF'&&e.target.files[0
 document.addEventListener('keydown',e=>{ if(!X.on('chart')||e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!document.getElementById('sheet').hidden) return; const L=X.$('#chartBody .px-live'); if(!L) return; const k=e.key.toLowerCase(), b=/^[1-6]$/.test(k)?L.querySelectorAll('.px-types button')[k-1]:'bcfs'.includes(k)&&k.length===1?L.querySelector(`[data-ch=p][data-v=${k}]`):k==='h'||k==='x'?L.querySelector('[data-ch=play]'):k==='backspace'?L.querySelector('[data-ch=undo]:not([disabled])'):null; if(b){ e.preventDefault(); b.click(); } });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&saveT&&cur()){ clearTimeout(saveT); DB.put(cur()); } });
 X.page('chart',{name:'Game Chart',pitcher:false,draw,icon:'<path d="M5 3.500h14v17H5z"/><path d="M5 9h14M5 14.700h14M12 3.500v17"/>'});
-window.PXC={name:(p,c)=>{ const n=nameOf(p); return n!=='Pitcher'?n:String((c&&c.nm&&c.nm[p])||n); },writeUp,total:()=>{ const q=blank(); let n=0; all().filter(c=>c.done&&c.type==='Game').forEach(c=>{ const g=replay(c); n++; g.pens.forEach(p=>add(q,g.pit[p])); }); return {q,n}; },book,bookTxt,TN,replay,DB,repS,season:seasonHTML,field};
+window.PXC={sum:g=>{ const q=blank(); g.pens.forEach(p=>add(q,g.pit[p])); return q; },name:(p,c)=>{ const n=nameOf(p); return n!=='Pitcher'?n:String((c&&c.nm&&c.nm[p])||n); },writeUp,total:()=>{ const q=blank(); let n=0; all().filter(c=>c.done&&c.type==='Game').forEach(c=>{ const g=replay(c); n++; g.pens.forEach(p=>add(q,g.pit[p])); }); return {q,n}; },book,bookTxt,TN,replay,DB,repS,season:seasonHTML,field};
 })();
 </script>
 <script>
@@ -13905,6 +13906,19 @@ const A={go:begin,next,quit:()=>{ D=null; draw(); scrollTo(0,0); },more:()=>{ N.
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-du]'); if(b) A[b.dataset.du](b); });
 document.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.dun!==undefined) N[+t.dataset.dun]=t.value; });
 X.page('duel',{name:'Pass the Phone',hide:true,draw,icon:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>'});
+})();
+</script>
+<script>
+// ===== Monday recap: a short part from the new pages (charted games, practice strikes, the quiz) =====
+(function(){
+const X=PX, sn=n=>String(n||"").trim().split(/\s+/).map((w,i,a)=>i&&i===a.length-1?w[0]+".":w).join(" "), pct=(a,b)=>Math.round(a/b*100), num=v=>Number.isFinite(+v)&&+v>0?+v:0;
+function part(R){ const a=R.week_start, b=R.week_end, inW=k=>k>=a&&k<=b, o=[];
+  PXC.DB.all().filter(c=>c.done&&inW(c.date)).sort((x,y)=>x.date.localeCompare(y.date)).forEach(c=>{ const q=PXC.sum(PXC.replay(c)), n=q.n-(q.nx||0), p=q.pa-(q.nf||0), t=[n?`${pct(q.s,n)}% strikes`:'',p?`${pct(q.fps,p)}% first-pitch strikes`:'',`${q.bb+q.hbp} free base${q.bb+q.hbp===1?'':'s'}`].filter(Boolean).join(', '); if(q.pa) o.push([c.opp||c.type,t]); });
+  const P=[]; let N=0, S=0; staff().forEach(({a:x})=>{ let n=0, s=0; Object.entries(x.logs||{}).forEach(([k,e])=>{ if(!inW(k)||!e||!e.tp||!Array.isArray(e.tp.b)) return; e.tp.b.forEach(z=>Object.values((z&&z.p)||{}).forEach(v=>{ if(Array.isArray(v)){ n+=num(v[0]); s+=Math.min(num(v[0]),num(v[1])); } })); }); N+=n; S+=s; if(n>=20) P.push([x.name,pct(s,n)]); });
+  if(N){ o.push(['Practice mound',`${N} pitches, ${pct(S,N)}% strikes. The goal is 61%.`]); if(P.length>2) o.push(['Most strikes',P.sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>`${sn(x[0])} ${x[1]}%`).join(', ')]); }
+  if(b>=ymd(addDays(todayD,-9))){ const m=PXG.missed()[0]; if(m) o.push(['Missed most on the quiz',`${m.q} The answer: ${m.a}.`]); }
+  return o.length?`<h4>On the mound</h4><dl class="rc-new">${o.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`:''; }
+window.PX_RECAP={part:R=>{ try{ return part(R); }catch(e){ return ''; } },pull:async()=>{ if(!X.DEMO) try{ await Promise.race([PXC.DB.pull(),new Promise(r=>setTimeout(r,2500))]); }catch(e){} }};
 })();
 </script>
 <script>
