@@ -12769,6 +12769,7 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 .gd-e{display:grid;grid-template-columns:1fr 104px;gap:0 10px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid rgba(122,190,255,.18)} .gd-e .px-mini{grid-column:1/-1;justify-self:start}
 .aq-r{width:100%;text-align:left;margin-bottom:6px} .aq-r b{white-space:normal}
 .px-sh .px-in textarea{font:500 16px/1.35 var(--body,inherit);font-family:inherit;white-space:pre-wrap;resize:none}
+.pr-nx{margin:8px 0;padding:2px 14px;border-radius:14px;background:rgba(8,24,56,.88);box-shadow:inset 0 0 0 1px rgba(122,190,255,.22)} .pr-nx summary b{display:block;color:#fff} .pr-nx summary small{display:block;color:#B9C9E3;font-size:14px;font-weight:400} .pr-nx .px-note{margin:0 0 10px}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13078,7 +13079,9 @@ function folHTML(b,pp){ const R=rowsOf(pp), n=penN(b), r=R[n], w=x=>x.t===PC?'Yo
   return `<div class="pr-sc"><div><small>Script ${scriptIdx()+1}${r?` · pitch ${n+1} of ${R.length}`:''}</small><button type="button" class="px-mini" data-pr="follow">Turn off</button></div>${r?`${r.rest?'<p>Rest 5 minutes first.</p>':''}<b>${w(r)}</b><span>${r.s}${R[n+1]?` · then ${w(R[n+1]).toLowerCase()}`:' · last one'}</span>`:'<b>That\'s the script.</b><span>Keep going if your plan has more, or tap Finish throwing.</span>'}</div>`; }
 const throwHTML=b=>`<button type="button" class="pr-big" data-pr="add" data-v="1" aria-label="Add one throw. ${b.n} so far."><b>${b.n}</b><span>Tap for each throw</span></button><div class="pr-adds">${[5,10,25].map(n=>`<button type="button" data-pr="add" data-v="${n}">+${n}</button>`).join('')}</div>
   <p class="pr-l">How far?</p><div class="pr-dist">${DIST.map(d=>`<button type="button" data-pr="dist" data-v="${d}" aria-pressed="${b.d===d}">${d}</button>`).join('')}</div>`;
-const moundHTML=(b,A,pp)=>{ const n=cnt(b), s=Object.values(b.p||{}).reduce((a,x)=>a+x[1],0); return (on==='pen'?folHTML(b,pp):'')+`<div class="pr-pt">${A.map(k=>{ const x=(b.p||{})[k]; return `<button type="button" data-pr="pt" data-v="${k}" aria-pressed="${pt===k}" style="--pc:${P_COLOR[k]}"><i></i>${esc(PITCH_NAME[k]||k)}<small>${x?`${x[1]} of ${x[0]}`:'0'}</small></button>`; }).join('')}</div>
+let nxO=false, nxT=0; const nxHTML=()=>{ if(!window.PXR) return ''; if(Date.now()-nxT>6e5){ nxT=Date.now(); PXC.DB.pull().then(ch=>{ if(ch&&X.on('practice')) draw(); }); } const v=PXR.workOn(); return v?`<details class="px-fold pr-nx" ${nxO?'open':''}><summary><span><b>${esc(v.t)}</b><small>${esc(v.w)}: ${esc(v.n)}</small></span></summary><p class="px-note">${esc(v.d)}</p></details>`:''; };
+document.addEventListener('toggle',e=>{ if(e.target.classList&&e.target.classList.contains('pr-nx')) nxO=e.target.open; },true);
+const moundHTML=(b,A,pp)=>{ const n=cnt(b), s=Object.values(b.p||{}).reduce((a,x)=>a+x[1],0); return (on==='pen'?folHTML(b,pp)+nxHTML():'')+`<div class="pr-pt">${A.map(k=>{ const x=(b.p||{})[k]; return `<button type="button" data-pr="pt" data-v="${k}" aria-pressed="${pt===k}" style="--pc:${P_COLOR[k]}"><i></i>${esc(PITCH_NAME[k]||k)}<small>${x?`${x[1]} of ${x[0]}`:'0'}</small></button>`; }).join('')}</div>
   <div class="pr-sb"><button type="button" class="s" data-pr="pitch" data-v="1">Strike</button><button type="button" class="b" data-pr="pitch" data-v="0">Ball</button></div><div class="pr-pen"><div><b>${n}${pp?`<small> of ${pp}</small>`:''}</b><span>pitches</span></div><div><b>${n?Math.round(s/n*100)+'%':'–'}</b><span>strikes, goal 61%</span></div></div>`; };
 function doneHTML(t,e){ return `<div class="px-card"><h2>${t.fin?'In the books':'So far'}</h2><div class="px-nums four">${[[tot(t),'Throws'],[mound(t)||'–','Mound'],[far(t)?far(t)+"'":'–','Longest'],[e&&e.a?e.a+'/10':'–','Arm feel']].map(([v,k])=>`<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
   ${t.b.filter(cnt).map(b=>{ const P=Object.entries(b.p||{}); return `<div class="px-lr"><span>${KN[b.k]}</span><small>${b.p?P.map(([k,x])=>`${PITCH_NAME[k]||k} ${x[1]} of ${x[0]}`).join(', '):`out to ${b.d} feet`}</small><b>${cnt(b)}</b></div>`; }).join('')}${e&&e.r?`<div class="px-lr"><span>Effort</span><small></small><b>${e.r}%</b></div>`:''}</div>`; }
@@ -13480,7 +13483,9 @@ function draw(){ if(!X.on('outings')) return; const el=X.body('outings'), id=X.s
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rv]'); if(!b) return; if(b.dataset.rv==='share'){ navigator.share({files:[pic.file]}).catch(()=>{}); return; } const pid=X.side()?(pick||(PXC.DB.all().filter(c=>c.done)[0]||{}).pid):meId(), o=mine(pid).find(x=>x.c.id===X.sub()[0]); if(o&&b.dataset.rv==='pic') showPic(o,pid); else if(o) PXG.play('mine',quiz(o,pid)); });
 document.addEventListener('change',e=>{ if(e.target.dataset.rvp!==undefined){ pick=e.target.value; draw(); } });
 X.page('outings',{name:()=>X.side()?'Outing Review':'My Outings',draw,get hide(){ return X.side(); },icon:'<path d="M4 5h11v14H4z"/><path d="M7 9h5M7 12.500h5M7 16h3"/><circle cx="18.500" cy="9" r="2.500"/><path d="M18.500 13v6"/>'});
-window.PXR={scout,mine,quiz,story,meId};
+// the one thing to work on from his newest outing in the last three weeks, for the mound at practice
+let wk=null; function workOn(){ const all=PXC.DB.all().filter(c=>c.done), key=all.map(c=>c.id+(c.upd||'')).join()+TODAY; if(wk&&wk.key===key) return wk.v; const id=meId(), o=mine(id)[0]; let v=null; if(o&&o.c.date>=ymd(addDays(todayD,-21))&&o.c.date<=TODAY) try{ v=story(o.c,o.g,id).next; }catch(e){} wk={key,v:v&&{t:v[0],d:v[1],n:v[2],w:o.c.opp||o.c.type}}; return wk.v; }
+window.PXR={workOn,scout,mine,quiz,story,meId};
 })();
 </script>
 <script>
