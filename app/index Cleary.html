@@ -12724,6 +12724,7 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 /* look it up, and the field questions */
 .lu-d>p{margin:0 0 8px;color:#DCE7F8;font-size:16.5px;line-height:1.45} .lu-d .lu-e{color:#B9C9E3} .lu-d .lu-g{color:#7CE3A8;font-weight:600} .gm-lu{margin-top:14px} a.px-mini.gm-wide{display:grid;place-items:center;text-decoration:none} .px-field.wg{display:block;width:min(100%,230px);height:auto;aspect-ratio:100/93;margin:0 auto 6px} .gm-opts.two{grid-template-columns:1fr 1fr} .gm-opts.two button{padding:8px 12px;font-size:16px;line-height:1.2} .gm-opts.two button:last-child{grid-column:1/-1}
 .pr-rc{padding:14px;border-radius:14px;background:rgba(122,190,255,.1);line-height:1.6;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere} .pr-rb{margin-top:20px}
+.wn-l .px-row{justify-content:flex-start;gap:14px;text-decoration:none} .wn-l svg{flex:none;width:28px;height:28px;color:#7AF0FF}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13614,6 +13615,22 @@ const PLAY=[
 function art([xy,air,on,,a],done){ const s=SPOT[a], o=n=>on.includes(n); return `<svg viewBox="0 13 100 93" class="px-field big wg" role="img" aria-label="${on.length?'Runner'+(on.length>1?'s':'')+' on '+on.map(n=>['first','second','third'][n-1]).join(' and '):'Nobody on'}"><path class="g" d="M50 94 5 49A64 64 0 0 1 95 49Z"/><path class="d" d="M50 94 28 72 50 50 72 72Z"/><path class="l" d="M50 94 5 49M50 94 95 49"/>${[1,2,3].map(n=>`<rect x="${RUN[n][0]-2.6}" y="${RUN[n][1]-2.6}" width="5.2" height="5.2" transform="rotate(45 ${RUN[n]})" fill="${o(n)?'#FFD23F':'#fff'}"/>`).join('')}<path d="M48 92h4v2.5l-2 2-2-2z" fill="#fff"/><path class="b" d="M50 92 L${xy}" ${air?'':'stroke-dasharray="4 4"'}/><circle cx="${xy[0]}" cy="${xy[1]}" r="2.8" fill="#fff" stroke="#C40D42" stroke-width="1"/>${done?`<path d="M50 73 L${s}" stroke="#7AF0FF" stroke-width="1.8" fill="none"/><circle cx="${s[0]}" cy="${s[1]}" r="4" fill="#7AF0FF"/><text x="${s[0]}" y="${s[1]+1.9}" text-anchor="middle" font-size="5.5" font-weight="700" fill="#071737">P</text>`:`<circle cx="50" cy="73" r="4" fill="#7AF0FF"/><text x="50" y="74.9" text-anchor="middle" font-size="5.5" font-weight="700" fill="#071737">P</text>`}</svg>`; }
 const whereQ=()=>PLAY.map(p=>({k:p[2].length?`Runner${p[2].length>1?'s':''} on ${p[2].map(n=>['first','second','third'][n-1]).join(' and ')}`:'Nobody on',q:p[3]+'. Where do you go?',a:p[4],opts:ALL,w:[],y:p[5],art:art(p),art2:art(p,true)}));
 window.PXL={whereQ,PLAY,DEF};
+})();
+</script>
+<script>
+// ===== What's New: one short sheet, shown once to each person after the new pages go out =====
+(function(){
+const X=PX, VER='2027-01', KEY='clyPXnew';
+const L=()=>X.side()?[['chart','Game Chart','Chart a game on your phone. The stat lines fill in by themselves.'],['practice','At Practice','Watch everyone\'s throwing live, run a bullpen game, check who is rested.'],['series','This Series','Hitters to know and your message to the staff.'],['games','Games','Short games on our stats and the next opponent.'],['cards','Cards','Everybody\'s 2027 card. Pitchers open packs by doing their work.']]
+  :[['practice','At Practice','Tap your throws while you throw. It fills in your log.'],['series','This Series','Who we play next, and your plan for them.'],['games','Games','Two minutes at a time. Start with Today\'s Ten.'],['outings','My Outings','What happened each time you pitched, in plain words.'],['cards','Cards','Open packs and collect the staff.']];
+const seen=()=>X.jget(KEY,'')==='off'||X.jget(KEY,'')===VER+(X.side()?'c':'p'), mark=()=>X.jset(KEY,VER+(X.side()?'c':'p'));
+function show(){ mark(); showSheet(`<div class="px px-sh"><h2>What's new</h2><div class="wn-l">${L().map(([k,n,s])=>`<a class="px-row" href="#${k}" data-wn>${X.ic((X.P[k]||{}).icon||'')}<span><b>${n}</b><small>${s}</small></span></a>`).join('')}</div><button type="button" class="px-mini gm-wide" data-wn="x">Got it</button></div>`,"What's new"); }
+// waits for a quiet moment on the Clubhouse: signed in, no other sheet open
+let t=0; const open=()=>{ const s=document.getElementById('sheet'); return !s||!s.hidden; }, inGate=()=>[...document.querySelectorAll('#gate,.gate')].some(g=>g.offsetParent!==null&&!g.hidden);
+function check(){ clearTimeout(t); if(seen()||window.VIEW_AS) return; t=setTimeout(()=>{ if(!X.on('clubhouse')||seen()||window.VIEW_AS) return; if(document.hidden||open()||inGate()||!(X.DEMO||X.signed())) return check(); show(); },1500); }
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-wn]')) closeSheet(); },true);
+const f=window.PX_DRAW; window.PX_DRAW=function(n){ f.apply(this,arguments); if(n==='clubhouse') check(); };
+check(); window.PXN={show};
 })();
 </script>
 <!-- season and practice tools: end -->
