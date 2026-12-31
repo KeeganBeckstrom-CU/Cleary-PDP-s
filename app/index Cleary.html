@@ -12773,6 +12773,7 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 .du-s{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:10px 0} .du-s div{min-width:0;padding:8px 6px;border-radius:14px;text-align:center;background:rgba(8,24,56,.88);box-shadow:inset 0 0 0 1px rgba(122,190,255,.2)} .du-s .on{background:#A60B38} .du-s b{display:block;font:700 28px/1 var(--display);color:#fff} .du-s span{display:block;margin-top:3px;font-size:14px;color:#DCE7FA;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rc-new{margin:0 0 14px;display:grid;gap:6px} .rc-new div{padding:10px 14px;border-radius:14px;background:rgba(8,24,56,.88);box-shadow:inset 0 0 0 1px rgba(122,190,255,.2)} .rc-new dt{font-size:14px;color:#B9C9E3} .rc-new dd{margin:2px 0 0;font-weight:600;color:#fff}
 .bp-l{width:100%;text-align:left;margin:6px 0 0;padding:6px 14px;min-height:48px} .bp-s [aria-pressed=true]{background:#A60B38} .bp-s [aria-pressed=true] small{color:#fff}
+#practiceBody .px-row+.px-mini{margin-top:8px}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13061,7 +13062,7 @@ const ent=()=>(LOG.entries||{})[TODAY]||null, tp=()=>(ent()||{}).tp||null;
 const cnt=b=>MOUND.includes(b.k)?Object.values(b.p||{}).reduce((a,x)=>a+x[0],0):b.n||0;
 const tot=t=>t?t.b.reduce((a,b)=>a+cnt(b),0):0, mound=t=>t?t.b.filter(b=>MOUND.includes(b.k)).reduce((a,b)=>a+cnt(b),0):0, far=t=>t?Math.max(0,...t.b.filter(b=>b.n).map(b=>b.d||0)):0;
 const strikes=t=>t?t.b.reduce((a,b)=>a+Object.values(b.p||{}).reduce((q,x)=>q+x[1],0),0):0;
-let on='catch', pt=null, hist=[], D={}, lock=null;
+let pk=0, on='catch', pt=null, hist=[], D={}, lock=null;
 function put(f){ const was=ent(), x=clone(was||{}), t=x.tp||{st:now(),b:[]}; delete x.fromPlan; f(t,x); const n=tot(t), p=mound(t), d=far(t), pl=dayPlan(TODAY); x.tp=t; if(!x.at) x.at=now(); if(n) x.t=n; if(d) x.d=d; if(p) x.p=p;
   if(p) x.e=t.b.some(b=>b.k==='live'&&cnt(b))?'live':'pen'; else if(x.e&&x.e!=='sb') { delete x.e; delete x.p; } if(!x.i||t.ai){ t.ai=1; x.i=p?'high':INTS[pl&&pl.kind]||'light'; }
   LOG.entries[TODAY]=x; saveLog(); draw(); }
@@ -13076,7 +13077,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) awake();
 
 function pitcherHTML(){ const p=dayPlan(TODAY), g=goal(p), t=tp(), n=tot(t), pp=planPitches(p), pl=t&&t.fin;
   const head=`<div class="px-card pr-plan"><div><span>Today's plan</span><b>${esc(p?(p.event&&p.kind!=='nothrow'?p.event:label(p)):'Nothing planned')}</b>${g?`<small>${rng(g.t)} throws, out to ${rng(g.d)} feet${pp?`, ${pp} pitches`:''}</small>`:p?'<small>No throwing on the plan. Check with your coach before you throw.</small>':''}</div><div class="pr-tot"><b>${n}</b><span>throws</span></div>${g?`<i class="pr-bar"><u style="width:${Math.min(100,n/(g.t[1]||g.t[0])*100)}%" class="${g.t[1]&&n>g.t[1]?'over':n>=g.t[0]?'in':''}"></u></i>`:''}</div>`;
-  if(pl) return head+cmp()+doneHTML(t,ent())+`<button type="button" class="px-mini" data-pr="again">I'm throwing more</button>`;
+  if(pl){ if(!pk){ pk=1; PXPK.out().then(ok=>{ if(ok&&X.on('practice')&&(tp()||{}).fin) draw(); }); } return head+doneHTML(t,ent())+PXPK.row()+`<button type="button" class="px-mini" data-pr="again">I'm throwing more</button>`+cmp(); }
   const b=t&&t.b.find(z=>z.k===on), m=MOUND.includes(on), A=ars(); auto(); if(!A.includes(pt)) pt=A[0];
   return head+`<div class="pr-kinds" role="group" aria-label="What are you doing?">${K.map(([k,l])=>{ const z=t&&t.b.find(y=>y.k===k), c=z?cnt(z):0; return `<button type="button" data-pr="kind" data-v="${k}" aria-pressed="${on===k}">${l}${c?`<em>${c}</em>`:''}</button>`; }).join('')}</div>
   ${m?moundHTML(b||{k:on,p:{}},A,pp):throwHTML(b||{k:on,n:0,d:K.find(z=>z[0]===on)[2]})}
@@ -13410,13 +13411,15 @@ function binderHTML(b){ const who=[...new Map(SET.cards.map(c=>[c.no,c])).values
   return X.top('My binder',`${own} of ${SET.cards.length} cards`,'cards','Cards')+`<div class="px-seg">${[['all','Everyone'],['have','Have'],['need','Need']].map(([k,n])=>`<button data-cc="bf" data-v="${k}" aria-pressed="${bf===k}">${n}</button>`).join('')}</div>${show.map(({w,c,n})=>`<details class="px-fold cc-p" ${show.length===1?'open':''}><summary><span><b>${esc(w.n)}</b><small>${n===c.length?'Full set':n+' of '+c.length}</small></span></summary><div class="cc-grid">${c.map(x=>b.own[x.id]?`<button data-cc="see" data-id="${esc(x.id)}">${face(x)}<small>${cap(x)}${b.own[x.id]>1?' ×'+b.own[x.id]:''}</small></button>`:`<div class="cc-no"><span>?</span><small>${cap(x)}</small></div>`).join('')}</div></details>`).join('')||'<p class="px-note">Nothing here yet. Open a pack first.</p>'}`; }
 function see(id){ const c=SET.cards.find(x=>x.id===id); if(!c) return; const n=box().own[id]||0; showSheet(`<div class="px px-sh cc-see"><h2>${esc(c.n)}</h2><p class="px-sub">${cap(c)} · ${TIER[RANK[c.s]]}${n>1?' · you have '+n:''}</p>${face(c)}${c.b?`<div class="cc-c"><img data-pic="${esc(c.b)}" alt="Card back"></div>`:''}</div>`); wake(document.querySelector('.cc-see')); }
 function draw(){ if(!X.on('cards')) return; const el=X.body('cards'), s=X.sub()[0]; X.sub2(!!P||s==='binder');
-  if(!SET){ el.innerHTML=err?`<div class="px-card"><h2>The cards are not out yet</h2><p class="px-note">They will show up here when Beck releases the set.</p></div>`:'<p class="px-note">Getting the cards…</p>'; if(!err) load().then(draw).catch(()=>{ err=1; draw(); }); return; }
+  if(!SET){ el.innerHTML=err?`<div class="px-card"><h2>The cards are not out yet</h2><p class="px-note">They will show up here when Beck releases the set. If your teammates have theirs, check your signal and try again.</p><button type="button" class="px-mini" data-cc="retry">Try again</button></div>`:'<p class="px-note">Getting the cards…</p>'; if(!err) load().then(draw).catch(()=>{ err=1; draw(); }); return; }
   const b=earn(); el.innerHTML=P?openHTML():s==='binder'?binderHTML(b):packHTML(b); wake(el); }
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-cc]'); if(!t) return; const a=t.dataset.cc;
-  if(a==='open') open(); else if(a==='trade') trade(); else if(a==='flip'){ if(!P.up){ P.up=true; const f=t; f.classList.add('up'); const r=RANK[P.cards[P.i].s]; if(r>2&&navigator.vibrate) try{ navigator.vibrate(r>3?[40,60,120]:40); }catch(_){}
+  if(a==='retry'){ err=0; draw(); } else if(a==='open') open(); else if(a==='trade') trade(); else if(a==='flip'){ if(!P.up){ P.up=true; const f=t; f.classList.add('up'); const r=RANK[P.cards[P.i].s]; if(r>2&&navigator.vibrate) try{ navigator.vibrate(r>3?[40,60,120]:40); }catch(_){}
     f.setAttribute('aria-label','Next card'); const h=document.createElement('div'); h.innerHTML=openHTML(); document.querySelector('.cc-say').innerHTML=h.querySelector('.cc-say').innerHTML; } else { P.i++; P.up=false; draw(); } }
   else if(a==='done'){ P=null; draw(); } else if(a==='see') see(t.dataset.id); else if(a==='bf'){ bf=t.dataset.v; draw(); } });
 addEventListener('hashchange',()=>{ if(!/^#cards$/.test(location.hash)) P=null; });
+// for the other pages: are the cards out, and does he have a pack waiting?
+window.PXPK={out:()=>load().then(()=>true,()=>false),row:()=>{ if(!SET||X.side()) return ''; const n=left(earn()); return n>0?`<a class="px-row" href="#cards"><span><b>${n===1?'You have a pack to open':'You have '+n+' packs to open'}</b><small>Logging today earned you one</small></span><em>›</em></a>`:''; }};
 X.page('cards',{name:'Cards',draw,icon:'<rect x="8" y="3.500" width="11.500" height="16" rx="2"/><path d="M8 6.500 5.200 7.200a1.800 1.800 0 0 0-1.300 2.200l2.700 9.900a1.800 1.800 0 0 0 1.900 1.300M13.800 8.500l1 2.100 2.200.300-1.600 1.600.4 2.300-2-1.100-2 1.100.4-2.300-1.600-1.600 2.200-.300z"/>'});
 })();
 </script>
@@ -13938,13 +13941,13 @@ window.PX_RECAP={part:R=>{ try{ return part(R); }catch(e){ return ''; } },pull:a
 // ===== What's New: one short sheet, shown once to each person after the new pages go out =====
 (function(){
 const X=PX, VER='2027-01', KEY='clyPXnew';
-const L=()=>X.side()?[['chart','Game Chart','Chart a game on your phone. The stat lines fill in by themselves. You can add an Excel file too.'],['practice','At Practice','Watch everyone\'s throwing live, run a bullpen game, check who is rested.'],['series','This Series','Hitters to know and your message to the staff.'],['games','Games','Short games on our stats and the next opponent.'],['cards','Cards','Everybody\'s 2027 card. Pitchers open packs by doing their work.']]
-  :[['practice','At Practice','Tap your throws while you throw. It fills in your log.'],['series','This Series','Who we play next, and your plan for them.'],['games','Games','Two minutes at a time. Start with Today\'s Ten.'],['outings','My Outings','What happened each time you pitched, in plain words.'],['cards','Cards','Open packs and collect the staff.']];
+let cardsOut=true; const L=()=>(X.side()?[['chart','Game Chart','Chart a game on your phone. The stat lines fill in by themselves. You can add an Excel file too.'],['practice','At Practice','Watch everyone\'s throwing live, run a bullpen game, check who is rested.'],['series','This Series','Hitters to know and your message to the staff.'],['games','Games','Short games on our stats and the next opponent.'],['cards','Cards','Everybody\'s 2027 card. Pitchers open packs by doing their work.']]
+  :[['practice','At Practice','Tap your throws while you throw. It fills in your log.'],['series','This Series','Who we play next, and your plan for them.'],['games','Games','Two minutes at a time. Start with Today\'s Ten.'],['outings','My Outings','What happened each time you pitched, in plain words.'],['cards','Cards','Open packs and collect the staff.']]).filter(x=>x[0]!=='cards'||cardsOut);
 const seen=()=>X.jget(KEY,'')==='off'||X.jget(KEY,'')===VER+(X.side()?'c':'p'), mark=()=>X.jset(KEY,VER+(X.side()?'c':'p'));
 function show(){ mark(); showSheet(`<div class="px px-sh"><h2>What's new</h2><div class="wn-l">${L().map(([k,n,s])=>`<a class="px-row" href="#${k}" data-wn>${X.ic((X.P[k]||{}).icon||'')}<span><b>${n}</b><small>${s}</small></span></a>`).join('')}</div><button type="button" class="px-mini gm-wide" data-wn="x">Got it</button></div>`,"What's new"); }
 // waits for a quiet moment on the Clubhouse: signed in, no other sheet open
 let t=0; const open=()=>{ const s=document.getElementById('sheet'); return !s||!s.hidden; }, inGate=()=>[...document.querySelectorAll('#gate,.gate')].some(g=>g.offsetParent!==null&&!g.hidden);
-function check(){ clearTimeout(t); if(seen()||window.VIEW_AS) return; t=setTimeout(()=>{ if(!X.on('clubhouse')||seen()||window.VIEW_AS) return; if(document.hidden||open()||inGate()||!(X.DEMO||X.signed())) return check(); show(); },1500); }
+function check(){ clearTimeout(t); if(seen()||window.VIEW_AS) return; t=setTimeout(()=>{ if(!X.on('clubhouse')||seen()||window.VIEW_AS) return; if(document.hidden||open()||inGate()||!(X.DEMO||X.signed())) return check(); const go=ok=>{ cardsOut=ok; if(X.on('clubhouse')&&!seen()&&!open()) show(); }; if(window.PXPK) PXPK.out().then(go); else go(false); },1500); }
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-wn]')) closeSheet(); },true);
 const f=window.PX_DRAW; window.PX_DRAW=function(n){ f.apply(this,arguments); if(n==='clubhouse') check(); };
 // the same pages in the app's own help list
