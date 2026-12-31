@@ -99,3 +99,72 @@ pub fn stamped(path: str, bytes: [u8]) -> str {
     while dot > 0 && path.byte(dot - 1) != '.' { dot -= 1 }
     "${path[0..dot]}${stamp(bytes)}.${path[dot..path.len()]}"
 }
+
+priv fn hex_digit(c: u8) -> u64 {
+    let v = c.to_u64()
+    if v >= 48 && v <= 57 { return v - 48 }
+    if v >= 97 && v <= 102 { return v - 87 }
+    if v >= 65 && v <= 70 { return v - 55 }
+    99
+}
+
+/// Warm stand-in for one navy or blue-gray color, as (red, green, blue). Every other color comes back unchanged.
+/// The brightness stays about the same, so text keeps the contrast it had.
+pub fn warm(r: u64, g: u64, b: u64) -> (u64, u64, u64) {
+    let light = (r * 30 + g * 59 + b * 11) / 100
+    if b <= 178 && light <= 95 && b >= r + 12 && b >= g + 7 { return (light * 116 / 100 + 3, light * 92 / 100, light * 104 / 100 + 2) }
+    if light >= 125 && r >= 112 && b >= r + 9 && b >= g { return (std.num.min(light + 6, 255), light, std.num.min(light + 2, 255)) }
+    (r, g, b)
+}
+
+priv fn push_hex(mut out: std.bytes.Bytes, v: u64) {
+    let digits = "0123456789abcdef"
+    out.push_byte(digits.byte(v / 16))
+    out.push_byte(digits.byte(v % 16))
+}
+
+/// Swaps every navy written as #rgb, #rrggbb, rgb() or rgba() in a style sheet for its warm stand-in.
+pub fn recolor(css: str) -> str fails { std.Malformed } {
+    let out = std.bytes.Bytes.with_capacity(css.len() + 1024)
+    let i: u64 = 0
+    while i < css.len() {
+        let c = css.byte(i)
+        if c == '#' {
+            let n: u64 = 0
+            while i + 1 + n < css.len() && hex_digit(css.byte(i + 1 + n)) < 16 { n += 1 }
+            if n == 3 || n == 6 {
+                let v: Vec<u64> = []
+                for k in 0..3 {
+                    if n == 3 { v.push(hex_digit(css.byte(i + 1 + k)) * 17) } else { v.push(hex_digit(css.byte(i + 1 + k * 2)) * 16 + hex_digit(css.byte(i + 2 + k * 2))) }
+                }
+                let (r, g, b) = warm(v[0], v[1], v[2])
+                if r != v[0] || g != v[1] || b != v[2] {
+                    out.push_byte(c)
+                    push_hex(mut out, r)
+                    push_hex(mut out, g)
+                    push_hex(mut out, b)
+                    i += n + 1
+                    continue
+                }
+            }
+        }
+        if c == '(' && i >= 3 && (css[i - 3..i] == "rgb" || css[i - 3..i] == "gba") {
+            let v: Vec<u64> = [0]
+            let j = i + 1
+            while j < css.len() && v.len() <= 3 {
+                let d = css.byte(j).to_u64()
+                if d >= 48 && d <= 57 { v[v.len() - 1] = v[v.len() - 1] * 10 + d - 48 } else if d == 44 && v.len() < 3 { v.push(0) } else if d != 32 || v[v.len() - 1] != 0 { break }
+                j += 1
+            }
+            if v.len() == 3 && v[0] < 256 && v[1] < 256 && v[2] < 256 {
+                let (r, g, b) = warm(v[0], v[1], v[2])
+                out.push_str("($r,$g,$b")
+                i = j
+                continue
+            }
+        }
+        out.push_byte(c)
+        i += 1
+    }
+    out.to_str()?
+}

@@ -30,3 +30,9 @@ test "names carry a fingerprint" {
     let n = stamped("tex/wood.webp", std.bytes.of_str("x").view_of())
     assert n.starts_with("tex/wood.") && n.ends_with(".webp") && n.len() == 24
 }
+
+test "navy turns warm and other colors stay" {
+    let got = recolor("a{color:#002B5C;background:rgba(6, 14,30,.5) url(#ab);border:1px solid #B30838;fill:#fff}")?
+    assert !got.contains("002B5C") && !got.contains("6, 14,30")
+    assert got.contains(",.5) url(#ab);border:1px solid #B30838;fill:#fff}")
+}

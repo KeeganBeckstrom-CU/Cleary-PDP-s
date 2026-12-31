@@ -1,49 +1,60 @@
-/* The refreshed look: a title bar, a bottom bar on phones, and small touches on what the app already drew.
+/* The refreshed look: a page title with one button back to the clubhouse, a color blend per screen, and small touches on what the app already drew.
    Nothing here saves data or changes what a button does. */
 (function(){
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
   const make=(html)=>{ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; };
-  const IC={club:'<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
-  const ic=k=>IC[k]?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`:cmIcon(k);
-  const NAMES={home:['Set My Schedule','Staff Board'],'daily-work':['Daily Work'],'personal-plan':['Log'],schedule:['Schedule'],leaders:['Leaderboards'],stats:['Statistics'],chat:['Chat'],profile:['My Locker'],lab:['Pitching Lab'],pens:['Bullpens'],'coach-view':["Coach's View"],cheats:["Coach's Cheats"],recap:['Monday Recap'],report:['Weekly Report'],month:['Month'],lift:['Lifting']};
+  const NAMES={home:['Set My Schedule','Staff Board'],'daily-work':['Daily Work'],'personal-plan':['Log'],schedule:['Schedule'],opponents:['Opponents'],leaders:['Leaderboards'],stats:['Statistics'],chat:['Chat'],profile:['My Locker'],lab:['Pitching Lab'],pens:['Bullpens'],'coach-view':["Coach's View"],cheats:["Coach's Cheats"],recap:['Monday Recap'],report:['Weekly Report'],month:['Month'],lift:['Lifting']};
   const coachSide=()=>isCoachUser()&&!window.VIEW_AS;
-  const nameOf=t=>{ const n=NAMES[t]||[t]; return coachSide()&&n[1]?n[1]:n[0]; };
+  const nameOf=t=>{ if(t==='home'&&!coachSide()) return SCHED_LABEL(); const n=NAMES[t]||[t]; return coachSide()&&n[1]?n[1]:n[0]; };
   const allowed=()=>$$('.tabs a[data-tab]').filter(a=>!a.hidden).map(a=>a.dataset.tab);
   const tabNow=()=>document.body.dataset.tab||'clubhouse';
   const LOOKS=['home','daily-work','personal-plan','leaders','coach-view'];
 
-  // ---------- top bar and bottom bar ----------
-  const bar=make(`<div class="v2-bar"><a href="#clubhouse" class="v2-home" aria-label="Back to the clubhouse"><img src="cu-logo.svg" alt=""></a>
-    <div class="v2-ttl"><b></b><span></span></div><div class="v2-tools">
-    <button type="button" class="v2-tool" data-v2look aria-label="Change how this screen looks">${cmIcon('@look')}</button>
+  // ---------- every page: its own blend behind it, one way back ----------
+  document.body.classList.add('v2');
+  document.body.prepend(make('<div class="v2-mesh" aria-hidden="true"><i></i></div>'));
+  const bar=make(`<div class="v2-bar"><a href="#clubhouse" class="v2-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg>Clubhouse</a>
+    <div class="v2-tools"><button type="button" class="v2-tool" data-v2look aria-label="Change how this screen looks">${cmIcon('@look')}</button>
     <button type="button" class="v2-tool" data-clubgo="@help" aria-label="Help">${cmIcon('@help')}</button>
     <button type="button" class="v2-tool" data-clubgo="@account" aria-label="Account and settings">${cmIcon('@account')}</button></div></div>`);
-  const header=$('header'); header.prepend(bar); document.body.classList.add('v2');
-  const nav=make('<nav class="v2-nav" aria-label="Main"></nav>'); document.body.append(nav);
-  const sync=$('#syncState'); if(sync&&window.CLOUD_MODE) bar.querySelector('.v2-ttl span').after(sync);
-  document.addEventListener('click',e=>{
-    if(e.target.closest('[data-v2look]')){ const b=$('.lk-btn'); if(b) b.click(); return; }
-    if(e.target.closest('[data-v2more]')){ openMore(); return; }
-    if(e.target.closest('.v2-more a')) closeSheet();
-  });
-  const MAIN=()=>coachSide()?['clubhouse','coach-view','chat','pens']:['clubhouse','daily-work','personal-plan','schedule'];
-  const SHORT={clubhouse:'Club','daily-work':'Work','personal-plan':'Log',schedule:'Games','coach-view':'Staff',chat:'Chat',pens:'Bullpens'};
-  const unread=()=>{ try{ return chatUnreadTotal()||0; }catch(e){ return 0; } };
+  const ttl=make('<div class="v2-ttl"><h1></h1><p><span></span></p></div>');
+  const header=$('header'); header.before(bar); header.prepend(ttl);
+  const sync=$('#syncState'); if(sync&&window.CLOUD_MODE) ttl.querySelector('p').append(sync);
+  document.addEventListener('click',e=>{ if(e.target.closest('[data-v2look]')){ const b=$('.lk-btn'); if(b) b.click(); } });
+  let was='';
   function shell(){
-    const t=tabNow(), ok=allowed(), main=MAIN().filter(x=>ok.includes(x)), n=unread();
-    bar.querySelector('.v2-ttl b').textContent=nameOf(t);
-    const p=window.VIEW_AS?'Viewing '+(S.name||'a pitcher'):`${DOWL[todayD.getDay()]}, ${MON[todayD.getMonth()].slice(0,3)} ${todayD.getDate()}`;
-    bar.querySelector('.v2-ttl span').textContent=p;
+    const t=tabNow();
+    ttl.querySelector('h1').textContent=HUB.includes(t)&&hubTabs().length?'Stats':nameOf(t);
+    ttl.querySelector('span').textContent=window.VIEW_AS?`${S.name||'Pitcher'}'s app. What you change here saves to his.`:`${DOWL[todayD.getDay()]}, ${MON[todayD.getMonth()]} ${todayD.getDate()}`;
     bar.querySelector('[data-v2look]').hidden=!LOOKS.includes(t);
-    const html=main.map(x=>`<a href="#${x}" ${x===t?'aria-current="page"':''}>${x==='clubhouse'?ic('club'):cmIcon(x)}<span>${SHORT[x]}</span>${x==='chat'&&n?`<i>${n}</i>`:''}</a>`).join('')
-      +`<button type="button" data-v2more ${main.includes(t)?'':'class="on"'}>${ic('more')}<span>More</span>${!main.includes('chat')&&n?`<i>${n}</i>`:''}</button>`;
-    if(nav._h!==html) nav.innerHTML=nav._h=html;
     document.title=t==='clubhouse'?'Cleary Pitching':nameOf(t)+' · Cleary Pitching';
+    day(); hub(t); try{ if(typeof renderModeBar==='function'&&t!==was) renderModeBar(); }catch(e){}
+    if(t!==was){ const m=document.getElementById('tab-'+t); if(was&&m){ m.classList.remove('v2-in'); void m.offsetWidth; m.classList.add('v2-in'); } was=t; }
   }
-  function openMore(){
-    const n=unread(), rest=allowed().filter(x=>!MAIN().includes(x));
-    showSheet(`<div class="v2-more"><h2>More</h2><div>${rest.map(x=>`<a href="#${x}">${cmIcon(x==='recap'?'coach-view':x)}<b>${esc(nameOf(x))}</b>${x==='chat'&&n?`<i>${n}</i>`:''}</a>`).join('')}</div></div>`,'More screens');
+  // Daily Work and Log take the color of the day on screen.
+  function day(){ let k=''; try{ const p=dayPlan(selected||TODAY); k=p?p.intensity:''; }catch(e){} document.body.dataset.day=k||'off'; }
+  if(typeof renderDetail==='function'){ const f=renderDetail; renderDetail=function(...a){ const r=f.apply(this,a); day(); return r; }; }
+
+  // ---------- Stats: leaderboards, statistics and (for coaches) the Pitching Lab on one page ----------
+  const HUB=['leaders','stats','lab'], HUBN={leaders:'Leaderboards',stats:'Statistics',lab:'Pitching Lab'};
+  function hubTabs(){ const t=tabNow(), ok=allowed(); if(t==='lab'&&!coachSide()) return []; return HUB.filter(x=>ok.includes(x)&&(x!=='lab'||coachSide())); }
+  function hub(t){
+    if(!HUB.includes(t)) return; const m=document.getElementById('tab-'+t); let h=$('.v2-hub',m); const tabs=hubTabs();
+    if(!h){ h=make('<nav class="v2-hub" aria-label="Stats"></nav>'); m.prepend(h); }
+    h.hidden=!tabs.length; h.style.setProperty('--n',tabs.length); h.innerHTML=tabs.map(x=>`<a href="#${x}" ${x===t?'aria-current="page"':''}>${HUBN[x]}</a>`).join('');
   }
+
+  // ---------- Coach's View: every section in sight, daily things first ----------
+  const CV=[['today','Today','<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>'],
+    ['practice','Practice','<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.800h6V4M8.500 11l1.300 1.300 2.400-2.600M14 11h2M8.500 16l1.300 1.300 2.400-2.600M14 16h2"/>'],
+    ['total','Activity','<path d="M3 12.500h4l2.500-7 5 13 2.500-6h4"/>'],
+    ['pitchers','Workload','<path d="M4 17a8.500 8.500 0 1 1 16 0M12 15l4-5"/><circle cx="12" cy="15.500" r="1.400"/>'],
+    ['aar','Outings','<path d="M4 20l1-4.200L16.200 4.600a2 2 0 0 1 2.800 0l.4.4a2 2 0 0 1 0 2.800L8.200 19zM13 20.500h7"/>'],
+    ['sched','Schedules','<rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 9.500h17M8 3v4M16 3v4"/>'],
+    ['plans','Plans','<path d="M4 6.500h6l2 2.500h8v10.500H4z"/>'],
+    ['grips','Grips','<circle cx="12" cy="12" r="8.500"/><path d="M6.500 5.700c2.300 3.500 2.300 9.100 0 12.600M17.500 5.700c-2.300 3.500-2.300 9.100 0 12.600"/>']];
+  const cvn=$('#cvNav');
+  if(cvn) CV.forEach(([v,n,d])=>{ const b=cvn.querySelector(`[data-v="${v}"]`); if(!b) return; b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg><span>${n}</span>`; cvn.append(b); });
 
   // ---------- log: short day labels for the week strip ----------
   function logDays(){

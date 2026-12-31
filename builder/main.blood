@@ -133,7 +133,8 @@ priv fn build(src: str, assets: str, out: str, tool: str, live: bool) -> str nee
             core.push(name.clone())
             put(out, name, move bytes)?
         } else {
-            head_css = "${head_css}\n${pdp_build.page.lift_images(b.body, mut images)?}"
+            let own = if pdp_build.site.WARM { pdp_build.page.recolor(b.body)? } else { b.body.clone() }
+            head_css = "${head_css}\n${pdp_build.page.lift_images(own, mut images)?}"
             if !page.view_of().is_empty() && !std.bytes.to_str(page.view_of())?.contains("@@CSS@@") { page.push_str("<link rel=\"stylesheet\" href=\"@@CSS@@\">") }
         }
     }
