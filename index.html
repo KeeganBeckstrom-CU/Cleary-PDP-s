@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='f5b3dc6aef';
+window.APP_BUILD='1760506290';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -260,21 +260,36 @@ window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary scr
 <script defer src="part-1.3d0ee63411.js"></script>
 <script defer src="part-2.bd4fa2e6c2.js"></script>
 <script defer src="part-3.a118ed000c.js"></script>
-<script defer src="part-4.0a31a805fc.js"></script>
+<script defer src="part-4.e76ca45d45.js"></script>
 
-<script defer src="part-5.8612dd5203.js"></script>
+<script>
+// One design for every screen and every person: the color blends. The design picker is gone, and what someone had picked before is cleared.
+(function(){
+  const TITLE={'coach-view':"CLEARY PITCHING · COACH'S VIEW",clubhouse:'CLEARY PITCHING · HOME',home:'CLEARY PITCHING · MY WEEK','daily-work':"CLEARY PITCHING · TODAY'S WORK",'personal-plan':'CLEARY PITCHING · DAILY LOG',leaders:'CLEARY PITCHING · LEADERBOARDS'};
+  const look=s=>s==='clubhouse'?'show':'standard';
+  try{ localStorage.removeItem('lkLooks1'); }catch(e){}
+  function apply(){
+    for(const s in TITLE){ const m=document.getElementById('tab-'+s); if(!m) continue; m.classList.add('lk-'+look(s)); const c=m.querySelector(':scope>.content'); if(c) c.dataset.lkt=TITLE[s]; }
+    const t=document.body.dataset.tab; if(TITLE[t]) document.body.dataset.lk=look(t); else delete document.body.dataset.lk;
+  }
+  new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['data-tab']});
+  apply();
+  window.LK_APPLY=apply;
+})();
 
-<script defer src="part-6.939ec79922.js"></script>
-<script defer src="part-7.c6c495299b.js"></script>
-<script defer src="part-8.f9ee785afc.js"></script>
-<script defer src="part-9.2fadd9cefb.js"></script>
-<script defer src="part-10.be5c2b1727.js"></script>
+</script>
 
-<script defer src="part-11.2f4ac65e99.js"></script>
-<script defer src="part-12.12d0dd324f.js"></script>
-<script defer src="part-13.b531050169.js"></script>
-<script defer src="part-14.70e83393e6.js"></script>
+<script defer src="part-5.939ec79922.js"></script>
+<script defer src="part-6.c6c495299b.js"></script>
+<script defer src="part-7.f9ee785afc.js"></script>
+<script defer src="part-8.2fadd9cefb.js"></script>
+<script defer src="part-9.be5c2b1727.js"></script>
 
-<script defer src="part-15.fa2608fda1.js"></script>
+<script defer src="part-10.2f4ac65e99.js"></script>
+<script defer src="part-11.12d0dd324f.js"></script>
+<script defer src="part-12.b531050169.js"></script>
+<script defer src="part-13.70e83393e6.js"></script>
+
+<script defer src="part-14.e117929a0a.js"></script>
 </body>
 </html>
