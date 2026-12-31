@@ -12711,7 +12711,7 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 .sr-h{border-radius:16px;background:rgba(8,24,56,.88)} .sr-h>div{display:grid;grid-template-columns:54px 1fr;gap:12px;align-items:center;padding:12px 14px} .sr-h>div+div{border-top:1px solid rgba(160,190,240,.18)} .sr-h em{font:700 30px/1 var(--display);font-style:normal;color:#7AF0FF;text-align:center} .sr-h span>*{display:block} .sr-h small{color:#9FD0FF;font-size:14.5px} .sr-h b{font:700 22px/1.15 var(--display)} .sr-h i{font-style:normal;color:#C9D7EE;font-size:15px}
 .sr-b{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin-bottom:12px} .sr-b b{font:700 19px/1.2 var(--display)} .sr-b div{position:relative;grid-column:1/-1;height:10px;border-radius:5px;background:rgba(122,190,255,.14)} .sr-b i{display:block;height:100%;border-radius:5px;background:#2F86E5} .sr-b u{position:absolute;top:-4px;width:3px;height:18px;margin-left:-1px;border-radius:2px;background:#fff} .sr-k{display:inline-block;width:3px;height:14px;margin-right:6px;background:#fff;vertical-align:-2px}
 .sr-go{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0} .sr-go>*{margin:0!important;min-height:52px} .sr-plan{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:end} .sr-f{margin-bottom:8px}
-.rv-go>div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:10px 0;border-top:1px solid rgba(160,190,240,.16)} .rv-go b{font:700 24px/1 var(--display);color:#FFD98A;text-align:right} .rv-go b.ok{color:#7CE3A8} .rv-go div>small{grid-area:2/2;color:#B9C9E3;text-align:right} .rv-go i{grid-area:2/1;display:flex;gap:6px} .rv-go u{width:11px;height:11px;border:2px solid rgba(160,190,240,.3);border-radius:50%} .rv-go u.n{border-color:#FFD98A} .rv-go u.y{border-color:#7CE3A8;background:#7CE3A8}
+.rv-go>button{display:grid;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:10px 0;border-top:1px solid rgba(160,190,240,.16)} .rv-go b{font:700 24px/1 var(--display);color:#FFD98A;text-align:right} .rv-go b.ok{color:#7CE3A8} .rv-go button>small{grid-area:2/2;color:#B9C9E3;text-align:right} .rv-go i{grid-area:2/1;display:flex;gap:6px} .rv-go u{width:11px;height:11px;border:2px solid rgba(160,190,240,.3);border-radius:50%} .rv-go u.n{border-color:#FFD98A} .rv-go u.y{border-color:#7CE3A8;background:#7CE3A8}
 .pr-w{grid-column:1/-1}
 /* time to the plate */
 .ck-k{margin:12px 0} .ck-b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;height:min(34vh,270px);border:0;border-radius:24px;background:linear-gradient(150deg,#0B4F9E,#071737);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer} .ck-b b{font:700 104px/.95 var(--display);font-variant-numeric:tabular-nums} .ck-b span{padding:0 16px;font-size:17px;color:#DCE7F8} .ck-b.run{background:linear-gradient(150deg,#C40D42,#5C0A26)} .ck-b.ok b{color:#7CE3A8} .ck-b.slow b{color:#FFD98A}
@@ -12721,6 +12721,8 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 .rv-pic img{display:block;width:min(100%,340px);margin:0 auto 14px;border-radius:16px} .rv-pic a{display:grid;place-items:center;text-decoration:none}
 .pr-nm{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px} .pr-nm>*{display:flex;align-items:center;min-height:44px;padding:6px 12px;border:0;border-radius:11px;background:rgba(8,24,56,.88);color:#DCE7F8;font:500 15.5px/1.2 var(--body);text-align:left}
 .px-past{margin:8px 2px 0;color:#C9D7EE;font-size:15.5px} .px-past b{color:#fff} .sr-o2{display:grid!important;grid-template-columns:1fr auto;gap:0 10px} .sr-o2 i{font-style:normal;color:#7AF0FF} .sr-o2 small{grid-area:2/1/3/3;text-align:left!important} .sr-o2 b{white-space:nowrap} .sr-bk{margin-bottom:12px}
+/* look it up, and the field questions */
+.lu-d>p{margin:0 0 8px;color:#DCE7F8;font-size:16.5px;line-height:1.45} .lu-d .lu-e{color:#B9C9E3} .lu-d .lu-g{color:#7CE3A8;font-weight:600} .gm-lu{margin-top:14px} a.px-mini.gm-wide{display:grid;place-items:center;text-decoration:none} .px-field.wg{display:block;width:min(100%,230px);height:auto;aspect-ratio:100/93;margin:0 auto 6px} .gm-opts.two{grid-template-columns:1fr 1fr} .gm-opts.two button{padding:8px 12px;font-size:16px;line-height:1.2} .gm-opts.two button:last-child{grid-column:1/-1}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13147,12 +13149,13 @@ const G={ tag:{n:'Tag It',s:'Watch the pitch, then name it. The better you get, 
   face:{n:'Face the Lineup',s:'You call every pitch against their real hitters. How many scoreless innings can you string together?',t:'Next opponent',i:'<path d="M12 3l8 7-3 10H7L4 10z"/><path d="M12 9v5M9.500 11.500h5"/>'},
   opp:{n:'Know the Lineup',s:'Ten questions on who swings early, who misses and where they hit it.',t:'Next opponent',i:'<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'},
   study:{n:'Flash Cards',s:'One hitter at a time. Say what you know, then turn the card over.',t:'Next opponent',i:'<rect x="7" y="3" width="12" height="16" rx="2"/><path d="M5 6v13a2 2 0 0 0 2 2h9"/>'},
+  where:{n:'Where Do You Go?',s:'The ball is hit. Where does the pitcher need to be?',t:'Fielding',i:'<path d="M12 20 4 12l8-8 8 8z"/><circle cx="12" cy="12" r="1.5"/>'},
   call:{n:'What Do You Throw?',s:'A count, a runner, a hitter. Pick the pitch the way we teach it.',t:'Pitch calling',i:'<path d="M5 4h14v12H9l-4 4z"/><path d="M9 9h6M9 12h4"/>'},
   terms:{n:'Stat Check',s:'What our numbers mean, and whether they met the goal.',t:'Our stats',i:'<path d="M4 20h16M7 17v-5M12 17V6M17 17v-8"/>'} };
 G.mine={n:'Your Outing',s:'',hide:1};
 let R=null, raft=null, fc=null;
 const shapeQ=q=>{ q.o=q.opts||(q.keep||mix([q.a,...new Set(q.w.filter(x=>x!==q.a))])); return q; };
-async function start(id,lv){ let Q; if(id==='tag') Q=tagQ(lv||1); else if(id==='terms') Q=mix([...mix(termQ()).slice(0,6),...mix(CALC).slice(0,4).map(f=>({k:'Do the math',...f()}))]); else if(id==='call') Q=mix(callQ()).slice(0,10); else if(id==='opp'){ if(!await needOpp()) return; Q=oppQ(nextOpp()); } else if(id==='day') Q=dayQ();
+async function start(id,lv){ let Q; if(id==='tag') Q=tagQ(lv||1); else if(id==='terms') Q=mix([...mix(termQ()).slice(0,6),...mix(CALC).slice(0,4).map(f=>({k:'Do the math',...f()}))]); else if(id==='call') Q=mix(callQ()).slice(0,10); else if(id==='opp'){ if(!await needOpp()) return; Q=oppQ(nextOpp()); } else if(id==='where') Q=mix(PXL.whereQ()).slice(0,10); else if(id==='day') Q=dayQ();
   R={id,lv,Q:Q.map(shapeQ),i:0,sc:0,st:0,ok:0,ans:null,miss:[],t:performance.now()}; draw(); }
 async function needOpp(){ try{ oppErr=''; await loadOpp(); return true; }catch(e){ oppErr='The opponent numbers did not load. Check your connection and try again.'; draw(); return false; } }
 // Today's Ten: the same ten for everybody, picked by the date
@@ -13160,8 +13163,8 @@ function dayQ(){ let z=[...TODAY].reduce((a,c)=>(a*31+c.charCodeAt(0))%214748364
 function answer(v){ if(!R||R.ans) return; const q=R.Q[R.i], ok=v===q.a, s=(performance.now()-R.t)/1000; let p=0; if(ok){ R.ok++; R.st++; p=100+Math.max(0,Math.round(50-s*5))+Math.min(50,(R.st-1)*10); R.sc+=p; } else { R.st=0; if(!q.tag||!R.miss.some(m=>m.a===q.a)) R.miss.push(q); } R.ans={v,ok,p}; if(navigator.vibrate) try{ navigator.vibrate(ok?12:[30,40,30]); }catch(e){} draw(); }
 function next(){ if(!R) return; R.i++; R.ans=null; R.t=performance.now(); if(R.i>=R.Q.length){ R.over=true; if(R.id==='day'){ const g=mine(), d=g.day||{}, y=ymd(addDays(todayD,-1)); if(d.k!==TODAY){ R.best=record('day',R.sc,{day:{k:TODAY,ok:R.ok,run:(d.k===y?d.run||0:0)+1}}); } } else R.best=record(R.id+(R.lv?R.lv:''),R.sc); } draw(); scrollTo(0,0); }
 function playHTML(){ const q=R.Q[R.i], a=R.ans, t=q.tag; const lineup=q.o; return `<div class="gm-hud"><button type="button" class="px-mini" data-gm="quit">Leave</button><div class="gm-dots" aria-label="Question ${R.i+1} of ${R.Q.length}">${R.Q.map((_,i)=>`<i class="${i<R.i?'d':i===R.i?'n':''}"></i>`).join('')}</div><b aria-label="Score">${R.sc}</b></div>
-  <div class="gm-q"><span>${esc(q.k||'')}${R.st>1?` · ${R.st} in a row`:''}</span>${t?`<div class="gm-tag ${t.L.m||a?'two':''}"><canvas width="640" height="520" id="gmCv" aria-label="The pitch, seen from behind the plate"></canvas>${t.L.m||a?plot(t.p,t.arm,!!a):''}</div><div class="gm-num">${t.L.v||a?`<b>${t.p.v}<small> mph</small></b><span>his fastball is ${t.arm.v}</span>`:`<span>his fastball is ${t.arm.v}</span>`}<button type="button" class="px-mini" data-gm="again">Watch again</button></div>`:(q.art||'')}${q.q?`<h1>${esc(q.q)}</h1>`:''}</div>
-  <div class="gm-opts ${t?'three':''}">${lineup.map(o=>`<button type="button" data-gm="ans" data-v="${esc(o)}" ${a?'disabled':''} class="${a?(o===q.a?'right':o===a.v?'wrong':'dim'):''}">${t?`<i style="background:${P_COLOR[TT.find(x=>TNM[x]===o)]}"></i>`:''}${esc(o)}</button>`).join('')}</div>
+  <div class="gm-q"><span>${esc(q.k||'')}${R.st>1?` · ${R.st} in a row`:''}</span>${t?`<div class="gm-tag ${t.L.m||a?'two':''}"><canvas width="640" height="520" id="gmCv" aria-label="The pitch, seen from behind the plate"></canvas>${t.L.m||a?plot(t.p,t.arm,!!a):''}</div><div class="gm-num">${t.L.v||a?`<b>${t.p.v}<small> mph</small></b><span>his fastball is ${t.arm.v}</span>`:`<span>his fastball is ${t.arm.v}</span>`}<button type="button" class="px-mini" data-gm="again">Watch again</button></div>`:((a&&q.art2)||q.art||'')}${q.q?`<h1>${esc(q.q)}</h1>`:''}</div>
+  <div class="gm-opts ${t?'three':q.art2?'two':''}">${lineup.map(o=>`<button type="button" data-gm="ans" data-v="${esc(o)}" ${a?'disabled':''} class="${a?(o===q.a?'right':o===a.v?'wrong':'dim'):''}">${t?`<i style="background:${P_COLOR[TT.find(x=>TNM[x]===o)]}"></i>`:''}${esc(o)}</button>`).join('')}</div>
   ${a?`<div class="gm-why ${a.ok?'ok':''}" role="status"><b>${a.ok?`Right. +${a.p}`:`It was: ${esc(q.a)}`}</b><p>${esc(q.y)}</p><button type="button" class="px-send" data-gm="next">${R.i+1<R.Q.length?'Next':'See how you did'}</button></div>`:''}`; }
 function overHTML(){ const g=mine(), key=R.id+(R.lv||''), n=R.Q.length, say=R.ok===n?'Perfect.':R.ok>=n*.8?'Strong round.':R.ok>=n*.5?'Getting there.':'Good place to start.'; return `<div class="gm-over"><p>${esc(R.id==='day'?'Today\'s Ten':G[R.id].n)}${R.lv?' · '+LV[R.lv].n:''}</p><b>${R.ok}<small> of ${n}</small></b><h1>${say}</h1><p>${R.sc} points${R.best?'. New best!':(g[key]||{}).b?`. Your best is ${g[key].b}.`:''}</p></div>
   ${R.miss.length?`<h2 class="px-t">Look at these again</h2>${R.miss.map(q=>`<div class="px-card gm-m">${q.q?`<b>${esc(q.q)}</b>`:''}<p><strong>${esc(q.a)}.</strong> ${esc(q.y)}</p></div>`).join('')}`:''}
@@ -13213,6 +13216,7 @@ function homeHTML(){ const g=mine(), d=g.day||{}, did=d.k===TODAY, run=did||d.k=
   return X.intro('Two minutes at a time. Learn what we look at and who we play.')+`<button type="button" class="px-cta gm-day" data-gm="start" data-id="day" ${did?'disabled':''}><b>Today's Ten</b><span>${did?`Done. ${d.ok} of 10 today. New ones tomorrow.`:'The same ten questions for the whole staff'}</span>${run?`<em>${run} day${run===1?'':'s'} in a row</em>`:''}</button>${oppErr?`<p class="px-note warn">${oppErr}</p>`:''}
   <div class="gm-list">${Object.entries(G).filter(x=>!x[1].hide).map(([k,x])=>{ const b=k==='tag'?Math.max(...[1,2,3].map(l=>(g['tag'+l]||{}).b||0)):(g[k]||{}).b||0; return `<button type="button" class="gm-card g-${k}" data-gm="${k==='tag'?'levels':k==='face'||k==='study'?k:'start'}" data-id="${k}">${X.ic(x.i)}<span><small>${esc(k==='opp'||k==='face'||k==='study'?`${x.t}: ${team||''}`:x.t)}</small><b>${esc(x.n)}</b><p>${esc(x.s)}</p></span>${b&&k!=='study'?`<em>Best ${k==='face'?Math.floor(b/100)+' inning'+(Math.floor(b/100)===1?'':'s'):b}</em>`:''}</button>`; }).join('')}</div>
   ${OPP||X.DEMO?`<label class="px-in"><span>Opponent for the lineup games</span><select data-gmopp>${(OPP||(OPP=fakeOpp())).teams.map(t=>`<option ${t===nextOpp()?'selected':''}>${esc(t.team)}</option>`).join('')}</select></label>`:''}
+  <a class="px-row gm-lu" href="#lookup"><span><b>Look It Up</b><small>Every stat we use, in plain words</small></span><em>›</em></a>
   <h2 class="px-t">This week</h2>${B.length?`<div class="px-card gm-b">${B.slice(0,10).map((r,i)=>`<div class="px-lr"><span><i>${i+1}</i>${esc(r.n)}</span><small>${r.run>1?r.run+' days in a row':''}</small><b>${r.s}</b></div>`).join('')}</div>`:'<p class="px-note">Nobody is on the board yet this week. Play one and you will be.</p>'}`; }
 const levels=()=>showSheet(`<div class="px px-sh"><h2>Tag It</h2><p class="px-sub">You are behind the plate. Name each pitch before the next one comes.</p><div class="px-list">${Object.entries(LV).map(([k,l])=>`<button type="button" data-gm="start" data-id="tag" data-lv="${k}"><b>${l.n}</b><small>${l.d}${(mine()['tag'+k]||{}).b?`. Best ${mine()['tag'+k].b}`:''}</small></button>`).join('')}</div></div>`,'Tag It');
 let flown=-1;
@@ -13338,7 +13342,7 @@ function quiz(o,pid){ const {c,g}=o, q=g.pit[pid], L=abs(g,pid), Q=[], k=title(c
 const NAME={fps:'First-pitch strikes',strike:'Strikes',early:'Early or ahead',oneone:'1-1 pitches won',whiff:'Swings and misses',csw:'Called strikes plus misses'};
 function seasonBox(L){ const pid=L.pid, gm=L.filter(o=>o.c.type==='Game'), sum={}; if(gm.length) L=gm; if(L.length<2) return ''; L.forEach(({g})=>Object.entries(g.pit[pid]).forEach(([k,v])=>{ if(typeof v==='number') sum[k]=(sum[k]||0)+v; }));
   const G=goals({date:TODAY},sum); if(!G.length) return ''; const last=L.slice(0,8).reverse(), one=last.map(({c,g})=>Object.fromEntries(goals(c,g.pit[pid]).map(x=>[x.k,x])));
-  const met=G.filter(x=>x.d>=0).length; return `<section class="px-card rv-go"><h2>${L[0].c.type==='Game'?'Season':'So far'} against our goals<small>${met} of ${G.length} met</small></h2>${Object.keys(NAME).map(k=>G.find(x=>x.k===k)).filter(Boolean).map(x=>`<div><span>${NAME[x.k]}</span><b class="${x.d>=0?'ok':''}">${x.p.toFixed(0)}%</b><small>Goal ${x.g}%</small><i role="img" aria-label="Goal met in ${one.filter(o=>o[x.k]&&o[x.k].d>=0).length} of the last ${one.filter(o=>o[x.k]).length} outings">${one.map(o=>`<u class="${!o[x.k]?'':o[x.k].d>=0?'y':'n'}"></u>`).join('')}</i></div>`).join('')}<p class="px-note">One dot for each outing, newest on the right. Filled means he met it.</p></section>`.replace('he met it',X.side()?'he met it':'you met it'); }
+  const met=G.filter(x=>x.d>=0).length; return `<section class="px-card rv-go"><h2>${L[0].c.type==='Game'?'Season':'So far'} against our goals<small>${met} of ${G.length} met</small></h2>${Object.keys(NAME).map(k=>G.find(x=>x.k===k)).filter(Boolean).map(x=>`<button type="button" data-pxd="${x.k}"><span>${NAME[x.k]}</span><b class="${x.d>=0?'ok':''}">${x.p.toFixed(0)}%</b><small>Goal ${x.g}%</small><i role="img" aria-label="Goal met in ${one.filter(o=>o[x.k]&&o[x.k].d>=0).length} of the last ${one.filter(o=>o[x.k]).length} outings">${one.map(o=>`<u class="${!o[x.k]?'':o[x.k].d>=0?'y':'n'}"></u>`).join('')}</i></button>`).join('')}<p class="px-note">One dot for each outing, newest on the right. Filled means he met it. Tap a row to see what it means.</p></section>`.replace('he met it',X.side()?'he met it':'you met it'); }
 // ---------- a picture of the outing he can keep or post: his own numbers only, nothing about the other team's hitters ----------
 async function picture(o,pid){ const {c,g}=o, q=g.pit[pid], W=1080, H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'), D=getComputedStyle(document.documentElement).getPropertyValue('--display')||'sans-serif', B=getComputedStyle(document.documentElement).getPropertyValue('--body')||'sans-serif';
   try{ await Promise.all([document.fonts.load('700 100px '+D),document.fonts.load('600 40px '+B)]); }catch(e){}
@@ -13530,6 +13534,77 @@ document.addEventListener('change',e=>{ const t=e.target; if(t.dataset.ckp!==und
 addEventListener('hashchange',()=>{ if(!/^#clock/.test(location.hash)){ t0=0; msg=''; } });
 X.page('clock',{name:'Time to the Plate',pitcher:false,hide:true,draw,icon:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9M9.5 3h5M12 3v3"/>'});
 window.PXK={of,board};
+})();
+</script>
+<script>
+// ===== Look It Up (every stat we use, in plain words) and the field questions for "Where Do You Go?" =====
+(function(){
+const X=PX, gl=k=>{ const g=window.OAX&&OAX.goals(TODAY).g[k]; return g?`Our goal is ${+g[0]}%.`:''; };
+// [id, name, what it means, how it is worked out or an example, our goal]
+const DEF=()=>[['Winning the count',[
+ ['fps','First-pitch strike %','How often he starts a hitter with a strike.','13 of 20 hitters is 65%.',gl('fps')],
+ ['strike','Strike %','Strikes out of every pitch. Fouls and balls in play count as strikes.','61 strikes in 100 pitches is 61%.',gl('strike')],
+ ['oneone','1-1 pitches won','How often the 1-1 pitch is a strike. It makes the count 1-2 and not 2-1.','',gl('oneone')],
+ ['early','Early or ahead','Early is an at-bat that ends in 3 pitches or fewer. Ahead is a longer one with 2 strikes in the first 3 pitches.','',gl('early')],
+ ['free','Free passes','Walks plus hit batters.','','Our goal is 4.5 or fewer a game.'],
+ ['lobb','Leadoff walk','Walking the first hitter of any inning.','','']]],
+['Missing bats',[
+ ['whiff','Whiff %','Misses out of every swing. Pitches he takes do not count.','6 misses on 24 swings is 25%.',gl('whiff')],
+ ['csw','CSW %','Called strikes plus swings and misses, out of every pitch.','',gl('csw')],
+ ['chase','Chase %','How often hitters swing at pitches out of the zone.','',''],
+ ['put','Put-away %','Strikeouts out of every pitch thrown with 2 strikes.','',''],
+ ['kbb','K−BB %','Strikeout rate minus walk rate.','24% strikeouts and 9% walks is 15.','Our goal is 10.5.']]],
+['Results',[
+ ['whip','WHIP','Walks plus hits for each inning.','2 walks and 5 hits in 5 innings is 1.40.','Our goal is 1.50.'],
+ ['era','ERA','Earned runs for every 9 innings.','2 earned runs in 6 innings is 3.00.',''],
+ ['fip','FIP','What his ERA should look like from strikeouts, walks, hit batters and home runs alone. The defense is taken out.','',''],
+ ['baa','Average against','Hits out of at-bats against him. Walks do not count.','6 hits in 24 at-bats is .250.','Our goal is .270.'],
+ ['ip','Innings pitched','The number after the dot is outs, not tenths.','5.2 is five innings and two outs.','']]],
+['How the ball moves',[
+ ['ivb','Induced vertical break (IVB)','How much spin holds the pitch up against gravity, in inches. More makes a fastball look like it rides.','',''],
+ ['hb','Horizontal break','How far the pitch moves side to side, in inches.','Changeups and sinkers move to his arm side. Sliders move to his glove side.',''],
+ ['eff','Spin efficiency','How much of the spin actually moves the ball. Fastballs are high. Sliders are low, and that is normal.','',''],
+ ['vaa','Vertical approach angle (VAA)','How steep the pitch is when it crosses the plate. Closer to zero is flatter.','','']]],
+['Your arm',[
+ ['ac','A:C ratio','Your last 7 days of throwing against a normal week for you.','Between 0.8 and 1.3 is the sweet spot. Over 1.5 is a spike.',''],
+ ['rpe','RPE','How hard it felt to you, from 0 to 100%.','80% means it felt like 80% of your hardest.',''],
+ ['ttp','Time to the plate','From his first move to the catcher\'s glove, with a runner on.','','']]]];
+let q='';
+const row=([k,n,w,e,g],open)=>`<details class="px-fold lu-d" ${open?'open':''}><summary>${esc(n)}</summary><p>${esc(w)}</p>${e?`<p class="lu-e">${esc(e)}</p>`:''}${g?`<p class="lu-g">${esc(g)}</p>`:''}</details>`;
+function list(){ const s=q.trim().toLowerCase(), L=DEF().map(([h,R])=>[h,s?R.filter(r=>r.slice(1,4).join(' ').toLowerCase().includes(s)):R]).filter(x=>x[1].length); return L.map(([h,R])=>`<h2 class="px-t">${h}</h2>${R.map(r=>row(r,s&&R.length<3)).join('')}`).join('')||'<p class="px-note">Nothing by that name. Try a shorter word.</p>'; }
+function draw(){ if(!X.on('lookup')) return; X.sub2(false); X.body('lookup').innerHTML=`<a class="px-back" href="#games">‹ Games</a><label class="px-in"><span>Find a stat</span><input id="luQ" type="search" autocomplete="off" value="${esc(q)}" placeholder="WHIP, whiff, spin"></label><div id="luL">${list()}</div>`; }
+document.addEventListener('input',e=>{ if(e.target.id==='luQ'){ q=e.target.value; document.getElementById('luL').innerHTML=list(); } });
+addEventListener('hashchange',()=>{ if(!/^#lookup/.test(location.hash)) q=''; });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-pxd]'); if(!b) return; const r=DEF().flatMap(x=>x[1]).find(r=>r[0]===b.dataset.pxd); if(r) showSheet(`<div class="px px-sh lu-d"><h2>${esc(r[1])}</h2><p>${esc(r[2])}</p>${r[3]?`<p class="lu-e">${esc(r[3])}</p>`:''}${r[4]?`<p class="lu-g">${esc(r[4])}</p>`:''}<a class="px-mini gm-wide" href="#lookup" data-lu>See every stat</a></div>`,r[1]); });
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-lu]')) closeSheet(); },true);
+X.page('lookup',{name:'Look It Up',hide:true,draw,icon:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'});
+
+// ---------- where the pitcher goes ----------
+const SPOT={'Cover first':[72,72],'Cover home':[50,92],'Back up third':[17,80],'Back up home':[50,99],'Halfway between third and home':[31,90]}, ALL=Object.keys(SPOT);
+const RUN={1:[72,72],2:[50,50],3:[28,72]};
+// [ball at, in the air?, runners, what happened, right spot, why]
+const PLAY=[
+ [[66,66],0,[],'Ground ball to the first baseman','Cover first','He may not beat the runner to the bag. Get there early and give him a target.'],
+ [[62,62],0,[],'Ground ball to the right side, and the first baseman goes for it','Cover first','Anything hit to your left, break for first right away. You can always stop.'],
+ [[66,67],0,[1],'Ground ball to first. He throws to second for the first out','Cover first','He is off the bag, so the throw back for the double play is yours.'],
+ [[58,80],0,[],'Slow roller. The first baseman charges and fields it','Cover first','Nobody else is at the bag.'],
+ [[78,34],1,[1],'Single to right field','Back up third','The runner is trying to go from first to third, so that is where the throw goes.'],
+ [[50,26],1,[1],'Single to center field','Back up third','The throw is going to third. Get well behind the bag, near the fence.'],
+ [[24,32],1,[2],'Single to left field','Back up home','The runner on second is trying to score.'],
+ [[52,26],1,[2],'Single to center field','Back up home','The throw is coming home. Get deep enough to see a bad one.'],
+ [[78,34],1,[2],'Single to right field','Back up home','The runner on second is trying to score.'],
+ [[30,20],1,[],'Ball in the left-center gap, nobody on','Back up third','A double is likely, and the play that matters next is at third.'],
+ [[72,18],1,[],'Ball in the right-center gap. He is thinking three','Back up third','The throw is going to third.'],
+ [[30,18],1,[1],'Ball in the left-center gap','Halfway between third and home','The throw could go to third or home. Start in the middle, read it, then get behind the right one.'],
+ [[76,20],1,[1],'Ball down the right field line to the corner','Halfway between third and home','One runner may score and the other may go to third. Read the throw, then go.'],
+ [[26,34],1,[1,2],'Single to left field','Halfway between third and home','The lead runner is going home and the next one wants third. Read the throw.'],
+ [[50,22],1,[3],'Fly ball to center field, less than two outs','Back up home','He is tagging up. The throw is coming home.'],
+ [[80,28],1,[2],'Deep fly ball to right field','Back up third','The runner on second is tagging up to go to third.'],
+ [[53,98],0,[3],'Wild pitch','Cover home','The catcher has to chase it. The plate is yours.'],
+ [[47,98],0,[1,3],'Passed ball','Cover home','The runner on third is coming. Get to the plate and give the catcher a target.']];
+function art([xy,air,on,,a],done){ const s=SPOT[a], o=n=>on.includes(n); return `<svg viewBox="0 13 100 93" class="px-field big wg" role="img" aria-label="${on.length?'Runner'+(on.length>1?'s':'')+' on '+on.map(n=>['first','second','third'][n-1]).join(' and '):'Nobody on'}"><path class="g" d="M50 94 5 49A64 64 0 0 1 95 49Z"/><path class="d" d="M50 94 28 72 50 50 72 72Z"/><path class="l" d="M50 94 5 49M50 94 95 49"/>${[1,2,3].map(n=>`<rect x="${RUN[n][0]-2.6}" y="${RUN[n][1]-2.6}" width="5.2" height="5.2" transform="rotate(45 ${RUN[n]})" fill="${o(n)?'#FFD23F':'#fff'}"/>`).join('')}<path d="M48 92h4v2.5l-2 2-2-2z" fill="#fff"/><path class="b" d="M50 92 L${xy}" ${air?'':'stroke-dasharray="4 4"'}/><circle cx="${xy[0]}" cy="${xy[1]}" r="2.8" fill="#fff" stroke="#C40D42" stroke-width="1"/>${done?`<path d="M50 73 L${s}" stroke="#7AF0FF" stroke-width="1.8" fill="none"/><circle cx="${s[0]}" cy="${s[1]}" r="4" fill="#7AF0FF"/><text x="${s[0]}" y="${s[1]+1.9}" text-anchor="middle" font-size="5.5" font-weight="700" fill="#071737">P</text>`:`<circle cx="50" cy="73" r="4" fill="#7AF0FF"/><text x="50" y="74.9" text-anchor="middle" font-size="5.5" font-weight="700" fill="#071737">P</text>`}</svg>`; }
+const whereQ=()=>PLAY.map(p=>({k:p[2].length?`Runner${p[2].length>1?'s':''} on ${p[2].map(n=>['first','second','third'][n-1]).join(' and ')}`:'Nobody on',q:p[3]+'. Where do you go?',a:p[4],opts:ALL,w:[],y:p[5],art:art(p),art2:art(p,true)}));
+window.PXL={whereQ,PLAY,DEF};
 })();
 </script>
 <!-- season and practice tools: end -->
