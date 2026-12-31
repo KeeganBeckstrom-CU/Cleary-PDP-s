@@ -12764,6 +12764,9 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 .cp-up{margin:12px 0;padding:12px 14px;border-radius:16px;background:rgba(8,24,56,.9);border:1px solid rgba(122,176,255,.25)} .cp-up small{color:#B9C9E3;font-size:14px} .cp-up b{display:block;font:700 26px/1.1 var(--display);color:#fff} .cp-up p{margin:6px 0 0;font-size:15px;color:#DCE7FA} .cp-up .n{color:#FFD7A0}
 .ld-b .me{background:rgba(196,13,66,.22);margin:0 -14px;padding-left:14px;padding-right:14px} .ld-b b.ok{color:#7BE3A1} .ld-f{margin:14px 0 2px!important;font-weight:600} .ld-s{margin:0 0 12px;width:100%}
 #leadBody>.px{width:100%;max-width:none;padding:0;margin:0;min-height:0} .ld-s button{white-space:nowrap}
+.gd-n{margin:12px 0;padding:18px 16px;border-radius:18px;text-align:center;background:rgba(8,24,56,.9);box-shadow:inset 0 0 0 1px rgba(122,190,255,.25)} .gd-n.on{background:linear-gradient(160deg,#A60B38,#6E0A2C)} .gd-n small,.gd-n span{display:block;font-size:16px;color:#DCE7FA} .gd-n.on small,.gd-n.on span{color:#fff} .gd-n b{display:block;font:700 34px/1.05 var(--display);color:#fff;margin:4px 0} .gd-n em{display:block;font:700 76px/1 var(--display);font-style:normal;color:#fff;font-variant-numeric:tabular-nums}
+.gd-l{list-style:none;margin:0;padding:0;display:grid;gap:6px} .gd-l li{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(8,24,56,.88)} .gd-l b{font:700 20px/1 var(--display);color:#7ABEFF} .gd-l span{font-weight:600;color:#fff} .gd-l small{display:block;font-weight:400;font-size:14px;color:#B9C9E3} .gd-l .on{background:#A60B38} .gd-l .on b,.gd-l .on small{color:#fff} .gd-l .d span,.gd-l .d b{color:#9DB0CF;text-decoration:line-through} .gd-l .d small{text-decoration:none} .gd-l .fp{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)} .gd-l .fp b{color:#fff}
+.gd-e{display:grid;grid-template-columns:1fr 104px;gap:0 10px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid rgba(122,190,255,.18)} .gd-e .px-mini{grid-column:1/-1;justify-self:start}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13598,7 +13601,7 @@ function html(){ const g=cur(), c=X.side(); if(!g) return X.intro('No games left
   <h2 class="px-t">As a team</h2>${team(T,O.lg).map(([l,v,b])=>`<div class="sr-b"><span>${l}</span><b>${Math.round(v)}%</b><div role="img" aria-label="Them ${Math.round(v)} percent, league ${Math.round(b)} percent"><i style="width:${Math.min(100,v)}%"></i><u style="left:${Math.min(100,b)}%"></u></div></div>`).join('')}<p class="px-note"><i class="sr-k"></i> The white line is the average hitter in the league.</p>
   <div class="px-two sr-go"><button type="button" class="px-mini" data-srx="study">Flash Cards</button><button type="button" class="px-mini" data-srx="opp">Take the quiz</button></div>${c?'<button type="button" class="px-mini gm-wide" data-srx="print">Print the dugout sheet</button>':''}`:O?wait(`No hitting numbers for ${esc(g.opp)} yet.`):wait(err||'Loading their numbers.')}
   ${ours(g)}<a class="px-row sr-o" href="#opponents" data-scout="${esc(g.opp)}"><span><b>Full scouting report</b><small>Every hitter and pitcher</small></span><em>›</em></a>
-  ${c?staffPlans(g):planBox(g)}`; }
+  ${c?staffPlans(g):planBox(g)+'<a class="px-row" href="#gameday"><span><b>Game Day</b><small>Your warm-up, counted back from first pitch</small></span><em>›</em></a>'}`; }
 function drawIt(){ X.body('series').innerHTML=html(); }
 const typing=()=>{ const a=document.activeElement; return a&&a.closest&&a.closest('#seriesBody')&&/TEXTAREA|INPUT|SELECT/.test(a.tagName); };
 function draw(){ if(!X.on('series')) return; X.sub2(false); drawIt(); const again=()=>{ if(X.on('series')&&!typing()){ const y=scrollY; drawIt(); scrollTo(0,y); } }; if(!O) PXG.loadOpp().then(async o=>{ if(X.side()) try{ NT=X.DEMO?{[o.teams[0].team]:{a:{n:o.teams[0].hit[0].name,spot:3,note:'Stood on top of the plate last fall.'}}}:await scoutRow()||{}; }catch(e){} O=o; err=''; again(); }).catch(()=>{ err='Their numbers did not load. Check your connection and open this page again.'; again(); }); Promise.all([DB.pull(),PXC.DB.pull()]).then(ch=>{ if(ch.some(Boolean)) again(); }); }
@@ -13818,6 +13821,38 @@ if(X.on('leaders')) renderLeaders();
 })();
 </script>
 <script>
+// ===== Game Day: a starter's warm-up, counted back from first pitch =====
+// His steps and minutes are his own: S.pxw={s:[[step, minutes before first pitch]],t:{date:'HH:MM'}} for a pitcher, this phone for everyone else. The starting list is only a starting point.
+(function(){
+const X=PX, DEF=[['Arm care and stretch',60],['Catch play',45],['Long toss',35],['Bullpen',20],['Water, breathe, first hitter',5]];
+let edit=false, iv=0, lastAt=null;
+const own=()=>!isCoachUser()&&!X.DEMO&&S, raw=()=>(own()?S.pxw:X.jget('clyPXw',null))||{}, keep=o=>{ if(own()){ S.pxw=o; save(); } else X.jset('clyPXw',o); };
+const steps=()=>{ const s=raw().s; return (Array.isArray(s)&&s.length?s:DEF).map(x=>[String((x||[])[0]||''),Math.max(0,Math.min(240,+(x||[])[1]||0))]); };
+const game=()=>SCHED.find(g=>(g.e||g.d)>=TODAY), dayOf=g=>g&&g.d>TODAY?g.d:TODAY;
+const h24=t=>{ const m=/^(\d+):(\d+)\s*(AM|PM)$/i.exec(t||''); return m?`${String(+m[1]%12+(/pm/i.test(m[3])?12:0)).padStart(2,'0')}:${m[2]}`:''; };
+const first=(g,d)=>{ const t=(raw().t||{})[d]; return /^\d\d:\d\d$/.test(t||'')?t:h24(g&&g.t); };
+const at=(d,t)=>{ const x=parse(d); x.setHours(+t.slice(0,2),+t.slice(3),0,0); return x.getTime(); }, clk=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const span=ms=>{ const s=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h?`${h}:${String(m).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${m}:${String(s%60).padStart(2,'0')}`; };
+function now(){ const g=game(), d=dayOf(g), t=first(g,d); if(!t) return {g,d,t}; const p=at(d,t), L=steps().sort((a,b)=>b[1]-a[1]).map(([n,m])=>({n,m,at:p-m*6e4})), i=L.filter(x=>x.at<=Date.now()).length-1; return {g,d,t,p,L,i,today:d===TODAY,over:Date.now()>=p}; }
+function clock(z){ if(!z.t) return ''; if(!z.today) return `<div class="gd-n"><small>${esc(X.nice(z.d))}</small><b>${esc(z.g?gameVs(z.g):'Game')}</b><span>The clock starts that day. Here is when each part begins.</span></div>`;
+  if(z.over) return '<div class="gd-n on"><small>First pitch</small><b>Go pitch</b><span>You did the work.</span></div>'; const c=z.L[z.i], n=z.L[z.i+1], to=n?n.at:z.p;
+  return `<div class="gd-n ${c?'on':''}"><small>${c?'Now':'Up first'}</small><b>${esc(c?c.n:n.n)}</b><em id="gdT">${span(to-Date.now())}</em><span>${c?(n?`until ${esc(n.n.toLowerCase())}`:'until first pitch'):'until you start'}</span></div>`; }
+function html(){ const z=now(); return `<a class="px-back" href="#series">‹ This Series</a><label class="px-in"><span>First pitch${z.g&&dayOf(z.g)!==TODAY?`, ${esc(X.nice(z.d))}`:' today'}</span><input type="time" data-gdt value="${z.t||''}"></label>${z.t?clock(z):'<p class="px-note">Put in the time of first pitch and your warm-up fills in.</p>'}
+  <h2 class="px-t">My warm-up <button type="button" class="px-mini" data-gd="edit">${edit?'Done':'Change it'}</button></h2>
+  ${edit?steps().map(([n,m],i)=>`<div class="gd-e"><label class="px-in"><span>Part ${i+1}</span><input data-gdn="${i}" maxlength="40" value="${esc(n)}"></label><label class="px-in"><span>Minutes before</span><input data-gdm="${i}" inputmode="numeric" maxlength="3" value="${m}"></label><button type="button" class="px-mini" data-gd="cut" data-v="${i}" aria-label="Remove ${esc(n)}">Remove</button></div>`).join('')+(steps().length<9?'<button type="button" class="px-mini gm-wide" data-gd="more">Add a part</button>':'')
+   :`<ol class="gd-l">${(z.L||steps().sort((a,b)=>b[1]-a[1]).map(([n,m])=>({n,m}))).map((x,i)=>`<li class="${z.today&&!z.over?(i<z.i?'d':i===z.i?'on':''):''}"><b>${x.at?clk(x.at):x.m+' min'}</b><span>${esc(x.n)}<small>${x.m} minute${x.m===1?'':'s'} before</small></span></li>`).join('')}${z.p?`<li class="fp"><b>${clk(z.p)}</b><span>First pitch</span></li>`:''}</ol>`}
+  <p class="px-note">${raw().s?'Your own list. It stays the same for every start.':'A starting point. Change it to what gets you ready.'}</p>`; }
+function drawIt(){ if(!X.on('gameday')) return; X.body('gameday').innerHTML=html(); lastAt=now().i; }
+function tick(){ if(!X.on('gameday')){ clearInterval(iv); iv=0; return; } if(edit||document.hidden||/INPUT/.test((document.activeElement||{}).tagName||'')) return; const z=now(), n=document.getElementById('gdT'); if(z.i!==lastAt||(z.over&&n)){ if(z.today&&navigator.vibrate) try{ navigator.vibrate([200,100,200]); }catch(e){} drawIt(); return; } if(n){ const x=z.L[z.i+1]; n.textContent=span((x?x.at:z.p)-Date.now()); } }
+const put=f=>{ const L=steps(); f(L); keep({...raw(),s:L}); };
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-gd]'); if(!b) return; const k=b.dataset.gd; if(k==='edit'){ if(edit&&raw().s) keep({...raw(),s:steps().filter(x=>x[0].trim())}); edit=!edit; } else if(k==='cut') put(L=>L.splice(+b.dataset.v,1)); else if(k==='more') put(L=>L.push(['',10])); drawIt(); });
+document.addEventListener('input',e=>{ const t=e.target, d=t.dataset||{}; if(d.gdn!==undefined) put(L=>{ L[+d.gdn][0]=t.value; }); else if(d.gdm!==undefined){ t.value=t.value.replace(/\D/g,''); put(L=>{ L[+d.gdm][1]=+t.value||0; }); } });
+document.addEventListener('change',e=>{ if((e.target.dataset||{}).gdt!==undefined){ const o=raw(), d=dayOf(game()); keep({...o,t:{[d]:e.target.value}}); e.target.blur(); drawIt(); } });
+function draw(){ if(!X.on('gameday')) return; X.sub2(false); drawIt(); if(!iv) iv=setInterval(tick,500); }
+X.page('gameday',{name:'Game Day',hide:true,draw,icon:'<circle cx="12" cy="13" r="8"/><path d="M12 8.500V13l3 2M9.500 2.500h5"/>'});
+})();
+</script>
+<script>
 // ===== What's New: one short sheet, shown once to each person after the new pages go out =====
 (function(){
 const X=PX, VER='2027-01', KEY='clyPXnew';
@@ -13835,6 +13870,7 @@ if(typeof HELP!=='undefined') HELP.splice(1,0,
   ['How do I log my throws at practice?','<p>Open <b>At Practice</b> on the Clubhouse and tap once for each throw, or add ten at a time. It goes into your log for the day. When you are done, <b>Log today</b> only needs how your arm feels.</p>'],
   ['How do I get more cards?','<p>You get one pack for each day you log and one for playing <b>Today\'s Ten</b>. Five doubles also buy a pack. Open <b>Cards</b> on the Clubhouse.</p>'],
   ['Where do I see how I pitched?','<p>Open <b>My Outings</b>. Once a coach finishes the chart, every hitter you faced is there, next to our staff goals.</p>'],
+  ['How do I time my warm-up before a game?','<p>Open <b>This Series</b>, then <b>Game Day</b>. Put in first pitch and it tells you when to start each part. Tap <b>Change it</b> to make the list yours.</p>'],
   ['Coaches: how do I get game stats in?','<p>Open <b>Game Chart</b>. Chart it live on your phone, type it in later, or tap <b>Add stat lines</b> to bring in an Excel or CSV file.</p>']);
 check(); window.PXN={show};
 })();
