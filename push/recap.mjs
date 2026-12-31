@@ -5,6 +5,7 @@
 // and sends a phone notification to the coaches picked in the app (default: Keegan and Marty).
 import webpush from 'web-push';
 import { buildRecap, addDays } from './recap_core.mjs';
+import { recapWords } from './words.mjs';
 
 const SUPABASE_SERVICE_KEY = (process.env.SUPABASE_SERVICE_KEY || '').trim();
 const { VAPID_PRIVATE, FORCE = '' } = process.env;
@@ -41,7 +42,7 @@ const profiles = await get('profiles?select=id,full_name,role,team', 'profiles')
 const pdata = await get('player_data?select=user_id,settings,logs', 'player_data');
 const since = addDays(today, -40);
 const board = await get(`day_board?select=user_id,day,intensity,kind,label&team=eq.${TEAM}&day=gte.${since}&limit=20000`, 'day_board');
-const ts = await get('team_settings?id=eq.${T.settings}&select=data', 'team_settings');
+const ts = await get(`team_settings?id=eq.${T.settings}&select=data`, 'team_settings');
 const TS = (ts[0] && ts[0].data) || {};
 
 const byUser = Object.fromEntries(pdata.map(r => [r.user_id, r]));
@@ -65,10 +66,16 @@ const DEF = T.def;
 let to = Array.isArray(TS.recap_to) ? coaches.filter(c => TS.recap_to.includes(c.id)) : coaches.filter(c => DEF.test(c.full_name || ''));
 if (!Array.isArray(TS.recap_to) && !to.length) to = coaches;
 if (!to.length) { console.log('No coaches picked for the recap. Saved it, sent nothing.'); process.exit(0); }
+if (TEAM === 'cu') {   // coaches who turned the recap off in Phone alerts (the table is there once push/chat.sql has been run)
+  const off = await fetch(`${SUPABASE_URL}/rest/v1/alert_prefs?select=uid,off`, { headers: H }).then(r => r.ok ? r.json() : []).catch(() => []);
+  to = to.filter(c => !off.some(o => o.uid === c.id && (o.off || []).includes('recap')));
+  if (!to.length) { console.log('Every picked coach has the recap alert off. Saved it, sent nothing.'); process.exit(0); }
+}
 const ids = to.map(c => c.id);
 const subs = await get(`push_subs?select=endpoint,user_id,sub&user_id=in.(${ids.join(',')})`, 'push_subs');
 webpush.setVapidDetails('mailto:coach@cleary.edu', VAPID_PUBLIC, VAPID_PRIVATE);
-const payload = JSON.stringify({ title: recap.push.title, body: recap.push.body, url: `${PAGE}#recap`, tag: `recap-${recap.week_start}` });
+const say = TEAM === 'cu' ? recapWords(recap.team) : recap.push;
+const payload = JSON.stringify({ title: say.title, body: say.body, url: `${PAGE}#recap`, tag: `recap-${recap.week_start}` });
 let sent = 0, gone = 0, failed = 0;
 for (const s of subs) {
   try { await webpush.sendNotification(s.sub, payload, { TTL: 24 * 3600, urgency: 'high' }); sent++; }

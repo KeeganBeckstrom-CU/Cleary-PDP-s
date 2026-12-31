@@ -51,16 +51,27 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Cleary Pitching', {
-    body: d.body || "Today's throwing work is ready. Get it done and log it.",
-    icon: 'icon-192.png',
-    badge: 'icon-192.png',
-    tag: d.tag || 'cleary-morning',
-    renotify: true,
-    requireInteraction: true,
-    timestamp: Date.now(),
-    data: { url: d.url || 'index%20Cleary.html#daily-work' }
-  }));
+  e.waitUntil((async () => {
+    const tag = d.tag || 'cleary-morning', at = Date.now(), id = Math.random();
+    await self.registration.showNotification(d.title || 'Cleary Pitching', {
+      body: d.body || "Today's throwing work is ready. Get it done and log it.",
+      icon: 'icon-192.png',
+      badge: 'badge-96.png',
+      tag,
+      renotify: true,
+      requireInteraction: true,
+      timestamp: at,
+      data: { url: d.url || 'index%20Cleary.html#daily-work', tag, at, id }
+    });
+    // iPhones keep the old alert for a chat next to the new one, so once the new one is up, take the older ones down
+    try {
+      for (const n of await self.registration.getNotifications()) {
+        const o = n.data || {};
+        if ((n.tag || o.tag) === tag && o.id !== id && (o.at || 0) <= at) n.close();
+      }
+    } catch (_) {}
+    try { if (d.n != null && self.navigator.setAppBadge) await (d.n ? self.navigator.setAppBadge(d.n) : self.navigator.clearAppBadge()); } catch (_) {}
+  })());
 });
 
 self.addEventListener('notificationclick', e => {

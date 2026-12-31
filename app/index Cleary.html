@@ -2617,6 +2617,7 @@ body:not([data-tab="clubhouse"]) .ann-pill{display:none}
 <main id="tab-pens" hidden><div class="content" id="pensBody"></div></main>
 <main id="tab-report" hidden><div class="content" id="reportBody"></div></main>
 <main id="tab-chat" hidden><div class="content" id="chatBody"></div></main>
+<main id="tab-alerts" hidden><div class="content" id="alertsBody"></div></main>
 <main id="tab-profile" hidden><div class="content" id="profBody"></div></main>
 <main id="tab-lab" hidden><div class="content" id="labBody"></div></main>
 
@@ -7317,7 +7318,7 @@ function openHelp(){
 }
 // Chat: the conversation happens on the phone screen
 function phoneWrap(){
-  const el=document.getElementById('chatBody'); if(!el||el.querySelector('.phone')) return;
+  const el=document.getElementById('chatBody'); if(!el||el.querySelector('.phone,.ct,.ct-find,.ct-none')) return;
   const coachInbox=isCoachUser()&&!VIEWING();
   const who=coachInbox?(inboxId&&C.athletes[inboxId]?C.athletes[inboxId].name:'Pitchers'):(VIEWING()?cvName(S.name):'Cleary Coaches');
   const sub=coachInbox&&!inboxId?'Inbox':'iMessage';
@@ -8149,12 +8150,12 @@ async function pushTurnOn(){
   const ok=await pushSave(sub,true);
   if(!ok){ toast('Could not save the reminder. Try again in a minute.'); return; }
   localStorage.setItem('cu_push_on','1');
-  reg.showNotification('Morning reminder is on ✅',{body:"You'll get a nudge at 9:00 AM to get your work in and log it.",icon:'icon-192.png',tag:'cleary-setup'});
+  reg.showNotification('Phone alerts are on',{body:"You'll hear from your coaches here, and at 9 AM on days you have work to log.",icon:'icon-192.png',tag:'cleary-setup'});
   closeSheet(); toast('Reminder on: every morning at 9:00'); pushChip();
 }
 async function pushTurnOff(){
   try{ const reg=SW_REG||await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription(); if(sub){ await pushSave(sub,false); await sub.unsubscribe(); } }catch(e){}
-  localStorage.removeItem('cu_push_on'); closeSheet(); toast('Morning reminder off'); pushChip();
+  localStorage.removeItem('cu_push_on'); closeSheet(); toast('Phone alerts are off on this phone'); pushChip();
 }
 function pushSheet(){
   const st=pushState();
@@ -8163,11 +8164,11 @@ function pushSheet(){
       <ol class="push-steps"><li>Tap the <b>Share</b> button <span class="push-ic">⬆︎</span> at the bottom of Safari.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Cleary Pitching</b> from your Home Screen and tap the 🔔 again.</li></ol>`,
     unsupported:`<p>This browser can't get reminders. Use Safari on iPhone (from the Home Screen) or Chrome on Android.</p>`,
     denied:`<p>Notifications are blocked for this app. On iPhone go to <b>Settings › Notifications › Cleary Pitching</b> and turn on <b>Allow Notifications</b>, then come back and tap the 🔔.</p>`,
-    off:`<p>Get a nudge at <b>9:00 AM</b> every morning to get your throwing work in and log it. Tap it to jump straight to today's work.</p>`,
-    on:`<p>You're set. The reminder comes every morning at <b>9:00 AM</b>.</p>`
+    off:`<p>Hear from your coaches on your phone, and get a <b>9:00 AM</b> reminder on days you have work to log.</p>`,
+    on:`<p>You're set. This phone gets messages from your coaches, and a <b>9:00 AM</b> reminder on days you have work to log.</p>`
   }[st];
-  const btn=st==='off'?'<button class="btn" type="button" id="pushOn">Turn on reminder</button>':st==='on'?'<button class="btn ghost" type="button" id="pushOff">Turn off</button>':'';
-  showSheet(`<div class="push-sheet"><p class="ws-eye">Morning reminder</p><h3>🔔 9:00 AM every day</h3>${body}${btn?`<div class="push-act">${btn}</div>`:""}</div>`,'Morning reminder');
+  const btn=st==='off'?'<button class="btn" type="button" id="pushOn">Turn on alerts</button>':st==='on'?'<button class="btn ghost" type="button" id="pushOff">Turn off</button>':'';
+  showSheet(`<div class="push-sheet"><p class="ws-eye">This phone</p><h3>🔔 Phone alerts</h3>${body}${btn?`<div class="push-act">${btn}</div>`:""}</div>`,'Morning reminder');
   const on=document.getElementById('pushOn'); if(on) on.onclick=()=>{ on.disabled=true; on.textContent='Turning on…'; pushTurnOn().catch(()=>{ toast('Something went wrong. Try again.'); on.disabled=false; on.textContent='Turn on reminder'; }); };
   const off=document.getElementById('pushOff'); if(off) off.onclick=()=>pushTurnOff();
 }
@@ -8184,7 +8185,7 @@ async function pushChip(){
   let c=el.querySelector('.push-chip'); if(!c){ c=document.createElement('button'); c.type='button'; c.className='push-chip'; c.onclick=pushSheet; el.appendChild(c); }
   const on=pushState()==='on';
   c.classList.toggle('on',on);
-  c.innerHTML=on?'<span>🔔</span><b>9 AM reminder on</b>':'<span>🔔</span><b>Get a 9 AM reminder</b>';
+  c.innerHTML=on?'<span>🔔</span><b>Phone alerts on</b>':'<span>🔔</span><b>Get phone alerts</b>';
 }
 
 const _rc6=renderClubhouse; renderClubhouse=function(allowed){
@@ -8772,12 +8773,12 @@ setTimeout(()=>{ const h=new Date().getHours(); if(h===0&&typeof S!=='undefined'
 // ---------- re-show the reminder pop-up when the coach asks ----------
 function pushAskSheet(st){
   const body={
-    not_asked:`<p>Coach wants you on the <b>9:00 AM reminder</b> so you never miss your daily work. Tap below and choose <b>Allow</b>.</p>`,
-    deny:`<p>Notifications are turned off for this app. To get the 9 AM reminder:</p><ol class="push-steps"><li>Open your iPhone <b>Settings</b></li><li>Tap <b>Notifications</b>, then <b>Cleary Pitching</b></li><li>Turn on <b>Allow Notifications</b></li></ol>`,
+    not_asked:`<p>Coach wants you to get messages and the <b>9:00 AM reminder</b> on this phone. Tap below and choose <b>Allow</b>.</p>`,
+    deny:`<p>Alerts are turned off for this app. To get messages from your coaches and the 9 AM reminder:</p><ol class="push-steps"><li>Open your iPhone <b>Settings</b></li><li>Tap <b>Notifications</b>, then <b>Cleary Pitching</b></li><li>Turn on <b>Allow Notifications</b></li></ol>`,
     safari:`<p>Reminders only work from the app on your Home Screen.</p><ol class="push-steps"><li>Tap <b>Share</b> <span class="push-ic">⬆︎</span> at the bottom of Safari</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b></li><li>Open <b>Cleary Pitching</b> from your Home Screen</li></ol>`
   }[st];
   if(!body) return;
-  showSheet(`<div class="push-sheet"><p class="ws-eye">From Coach</p><h3>🔔 Turn on your 9 AM reminder</h3>${body}${st==='not_asked'?'<div class="push-act"><button class="btn" type="button" id="pushAskGo">Turn on reminder</button></div>':''}</div>`,'Morning reminder');
+  showSheet(`<div class="push-sheet"><p class="ws-eye">From Coach</p><h3>🔔 Turn on phone alerts</h3>${body}${st==='not_asked'?'<div class="push-act"><button class="btn" type="button" id="pushAskGo">Turn on alerts</button></div>':''}</div>`,'Phone alerts');
   const go=document.getElementById('pushAskGo'); if(go) go.onclick=()=>{ Notification.requestPermission().then(p=>{ pushRecord(); if(p==='granted'){ pushSubscribeQuiet(); toast('You\'re set: 9 AM every morning'); } closeSheet(); }).catch(()=>closeSheet()); };
 }
 const _pushAuto10=pushAuto; pushAuto=async function(){
@@ -9112,18 +9113,18 @@ cheatsBind=function(body){ if(_cb13) _cb13(body);
 
 // ===== Tabs =====
 function showTab(){
-  const t=(location.hash||'#clubhouse').slice(1);
+  const t=(location.hash||'#clubhouse').slice(1).split(':')[0];   // #chat:<which chat>
   if(t==='recap'){ history.replaceState(null,'','#'+(window._lastTab&&window._lastTab!=='recap'?window._lastTab:'home')); showTab(); if(isCoachUser()&&!window.VIEW_AS&&window.openRecap) window.openRecap(0); return; }
   const coachU=isCoachUser(), viewing=!!window.VIEW_AS;
-  const PT=['clubhouse','home','daily-work','personal-plan','schedule','opponents','leaders','stats','chat','profile'];   // Month and Lift tabs removed (lifting lives in its own app)
+  const PT=['clubhouse','home','daily-work','personal-plan','schedule','opponents','leaders','stats','chat','alerts','profile'];   // Month and Lift tabs removed (lifting lives in its own app)
   const labOk=!!(window.labTabOk&&window.labTabOk());   // Pitching Lab: returners (and coaches)
   if(labOk&&(!coachU||viewing)) PT.push('lab');
-  const allowed=coachU?(viewing?PT:['clubhouse','home','schedule','opponents','leaders','stats','chat','pens','recap','coach-view','cheats'].concat(labOk?['lab']:[])):PT;
+  const allowed=coachU?(viewing?PT:['clubhouse','home','schedule','opponents','leaders','stats','chat','alerts','pens','recap','coach-view','cheats'].concat(labOk?['lab']:[])):PT;
   document.querySelectorAll('.tabs a[data-tab]').forEach(a=>{ a.hidden=!allowed.includes(a.dataset.tab); });
   renderModeBar();
   const tab=allowed.includes(t)?t:'clubhouse';
   document.body.classList.toggle('on-club',tab==='clubhouse'); document.body.dataset.tab=tab; window._lastTab=tab;
-  ['clubhouse','opponents','leaders','stats','cheats','home','daily-work','month','personal-plan','schedule','lift','chat','report','profile','lab','coach-view','pens'].forEach(n=>{ const el=document.getElementById('tab-'+n); if(el) el.hidden=n!==tab; });
+  ['clubhouse','opponents','leaders','stats','cheats','home','daily-work','month','personal-plan','schedule','lift','chat','alerts','report','profile','lab','coach-view','pens'].forEach(n=>{ const el=document.getElementById('tab-'+n); if(el) el.hidden=n!==tab; });
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===tab?'page':'false'));
   render();
   if(tab==='coach-view') renderCoach();
@@ -9135,6 +9136,7 @@ function showTab(){
   if(tab==='schedule') renderSchedule();
   if(tab==='profile') renderProfile();
   if(tab==='chat') renderChat();
+  if(tab==='alerts'&&window.renderAlerts) window.renderAlerts();
   if(tab==='lift') renderLift();
   if(tab==='report') renderReport();
   if(tab==='lab'&&window.renderLab) window.renderLab();
@@ -12378,6 +12380,217 @@ const css=document.createElement('style'); css.textContent=`
 load();
 if(LOCAL) window.OA={show,close,go:(at,id)=>go(at,id),view:V,all:()=>R,set:x=>{ R=x; put(); },draft:()=>{ V.d=newDraft(); },refresh,inject:later};
 later();
+})();
+</script>
+<script>
+// ===== Chat and alerts (Dec 31, 2026) =====
+// Messages, the bell and phone alerts live in their own tables (push/chat.sql). The database decides who sees what and who gets an alert.
+// Until that file has been run, nothing here turns on and the old chat above keeps working. The test site uses sample pitchers and saves nothing.
+(function(){
+const DEMO=!!window.PREVIEW_DB||!window.CLOUD_MODE, $=(s,r=document)=>r.querySelector(s), EMO=['👍','🔥','💪','😂','❤️','✅'];
+let F=null, OK=DEMO?true:null, M=[], more=false, openId='', reply=null, editing=null, file=null, q='', found=null, findT=0, last=0, busy=false, jump=null, hit='', URLS={}, sending={};
+const looking=()=>!!window.VIEW_AS, side=()=>isCoachUser()&&!looking(), on=()=>OK===true&&!!F;
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+const jget=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k))||d; }catch(e){ return d; } }, jset=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+const first=n=>String(n||'').split(' ')[0], when=iso=>{ const d=new Date(iso), k=ymd(d), n=diff(d,todayD); return k===ymd(new Date())?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):n<7?DOW[d.getDay()]:`${d.getMonth()+1}/${d.getDate()}`; };
+const clock=iso=>new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}), dayN=iso=>{ const d=new Date(iso), k=ymd(d), t=new Date(); return k===ymd(t)?'Today':k===ymd(addDays(t,-1))?'Yesterday':`${DOWL[d.getDay()]}, ${MON[d.getMonth()].slice(0,3)} ${d.getDate()}`; };
+const words=m=>m.gone?'Message deleted':m.body||(m.media&&m.media.t==='vid'?'Sent a video':'Sent a photo');
+const oops=e=>toast(/fetch|network|load failed/i.test(String(e&&e.message))?'No connection. Try again in a minute.':String(e&&e.message||'That did not work. Try again.'));
+
+// ---------- sample data for the test site ----------
+const demo=(()=>{ const K='clyChatDemo1', me=()=>side()?'beck':'owen', P={beck:'Beck',marty:'Coach Dale',owen:'Owen Hale',nate:'Nate Reed',eli:'Eli Carter',drew:'Drew Novak',cole:'Cole Whitman'}, CO=['beck','marty'];
+  const ago=m=>new Date(Date.now()-m*6e4).toISOString(), msg=(chat,by,body,m,x)=>({id:uuid(),chat,by,body,at:ago(m),reacts:[],...x});
+  const people=c=>c==='staff'?Object.keys(P):c==='coaches'?CO:[...CO,c.slice(2)];
+  function fresh(){ const a=[msg('p-owen','owen','Log is in. Elbow barked at me on the last few.',95),msg('p-owen','beck','Saw your log. Shut it down today and come see me at 3.',80),msg('p-owen','owen','Will do. It was the last few changeups',22),msg('p-owen','owen','',21,{media:{t:'vid',p:'sample'}}),msg('p-owen','owen',"Here's the last one",20),
+      msg('p-nate','beck','How did Tuesday feel?',190),msg('p-nate','nate','Really good. Slider was the best it has been',50),msg('p-eli','eli','35 pitches, felt loose',240),msg('p-eli','beck','Nice job on your bullpen',170),msg('p-drew','drew','Saturday works for me',1500),msg('p-cole','beck','Please log today',2900),
+      msg('staff','marty','Weight room opens at 3 tomorrow',400),msg('staff','cole','Is the bus still at 7?',240),msg('staff','beck','Bus leaves at 7:15',215),msg('coaches','beck','Drew asked about throwing Saturday',330),msg('coaches','marty','Moving him to Saturday works for me',300)];
+    a[2].reacts=[{e:'👍',by:'beck'}];
+    const al=(uid,kind,title,inside,go,m,x)=>({id:uuid(),uid,kind,title,inside,go,at:ago(m),...x});
+    return {m:a,seen:{'p-owen':{owen:ago(20),beck:ago(60),marty:ago(60)},'p-nate':{beck:ago(100),nate:ago(50)},'p-eli':{beck:ago(170),eli:ago(120)},'p-drew':{beck:ago(1400)},'p-cole':{beck:ago(2900)},staff:{beck:ago(215),owen:ago(200),nate:ago(190),eli:ago(120)},coaches:{beck:ago(290),marty:ago(300)}},pref:{},
+      al:[al('beck','pain','Check in with Owen before he throws','Logged today: elbow pain, arm feel 4 of 10.','log:owen',96,{need:true,about:'owen'}),al('beck','report','Nate sent his outing report','Midway, 3 innings, 48 pitches.','aar:x',130,{need:true,about:'nate'}),al('beck','video','Drew added a video','Tap to see his page.','log:drew',160,{about:'drew'}),al('beck','miss','Cole missed his bullpen','Planned for yesterday, no log.','log:cole',300,{about:'cole'}),
+        al('owen','plan','Tomorrow is now a light day','It was bullpen.','week',70),al('owen','review','Beck reviewed your Tuesday outing','Tap to read it.','aar:x',200),al('owen','practice','Practice plan is up for tomorrow','Tap to see it.','practice',260)]}; }
+  let D=jget(K,null); if(!D||!D.m||Date.now()-Date.parse(D.born||0)>864e5*2) D={...fresh(),born:new Date().toISOString()};
+  const save=()=>jset(K,{...D,m:D.m.filter(x=>!/^blob:/.test((x.media||{}).p||''))}), pref=u=>D.pref[u]=D.pref[u]||{off:[],muted:[]};
+  const row=x=>({id:x.id,chat:x.chat,mine:x.by===me(),name:P[x.by]||x.who||'Pitcher',coach:CO.includes(x.by),body:x.body,reply:x.reply||null,media:x.media||null,at:x.at,edited:!!x.edited,gone:!!x.gone,reacts:x.reacts.map(r=>({e:r.e,name:P[r.by],mine:r.by===me()}))});
+  const title=c=>c==='staff'?'Pitching staff':c==='coaches'?'Coaches only':me()===c.slice(2)?'Cleary coaches':P[c.slice(2)]||(C.athletes[c.slice(2)]||{}).name||'Pitcher', of=c=>D.m.filter(x=>x.chat===c).sort((a,b)=>a.at<b.at?-1:1), get=id=>D.m.find(x=>x.id===id);
+  const A={
+    chat_feed(){ const u=me(), co=side(), p=pref(u), ids=['staff',...(co?['coaches',...new Set(['owen','nate','eli','drew','cole'].map(x=>'p-'+x).concat(D.m.map(x=>x.chat).filter(c=>c.startsWith('p-'))))]:['p-owen'])];
+      return {coach:co,off:p.off,chats:ids.map(c=>{ const l=of(c), s=(D.seen[c]||{})[u]||''; return {id:c,title:title(c),unread:l.filter(x=>x.by!==u&&!x.gone&&x.at>s).length,muted:p.muted.includes(c),last:l.length?row(l[l.length-1]):null,seen:Object.entries(D.seen[c]||{}).filter(([k])=>k!==u&&P[k]).map(([k,at])=>({name:P[k],at}))}; }),
+        alerts:D.al.filter(a=>a.uid===u&&!a.done).sort((a,b)=>a.at<b.at?1:-1)}; },
+    chat_open({c,before}){ return of(c).filter(x=>!before||x.at<before).slice(-60).map(row); },
+    chat_find({q}){ const t=q.toLowerCase(), ids=A.chat_feed().chats.map(c=>c.id); return D.m.filter(x=>ids.includes(x.chat)&&!x.gone&&x.body.toLowerCase().includes(t)).sort((a,b)=>a.at<b.at?1:-1).slice(0,40).map(x=>({...row(x),title:title(x.chat)})); },
+    chat_send({mid,c,t,re,md}){ const x={id:mid,chat:c,by:me(),body:t,at:new Date().toISOString(),reply:re,media:md,reacts:[]}; if(!get(mid)) D.m.push(x); A.chat_mark({c}); const o=side()?c.slice(2):'beck'; if(c.startsWith('p-')) setTimeout(()=>{ D.seen[c]={...D.seen[c],[o]:new Date().toISOString()}; save(); sync(); },2500); return row(x); },
+    chat_edit({mid,t}){ const x=get(mid); x.body=t; x.edited=true; }, chat_drop({mid}){ const x=get(mid); x.gone=true; x.body=''; x.media=null; x.reacts=[]; },
+    chat_react({mid,e}){ const x=get(mid), u=me(), had=x.reacts.find(r=>r.by===u); x.reacts=x.reacts.filter(r=>r.by!==u); if(!had||had.e!==e) x.reacts.push({e,by:u}); },
+    chat_mark({c}){ D.seen[c]={...D.seen[c],[me()]:new Date().toISOString()}; }, chat_mute({c,quiet}){ const p=pref(me()); p.muted=p.muted.filter(x=>x!==c).concat(quiet?[c]:[]); },
+    alert_set({k,yes}){ const p=pref(me()); p.off=p.off.filter(x=>x!==k).concat(yes?[]:[k]); }, alert_clear({aid}){ D.al.forEach(a=>{ if(a.uid===me()&&(aid?a.id===aid:!a.need)) a.done=true; }); } };
+  return (n,a)=>{ const r=A[n](a||{}); save(); return JSON.parse(JSON.stringify(r===undefined?null:r)); }; })();
+async function call(n,a){ if(DEMO) return demo(n,a); const r=await sb.rpc(n,a||{}); if(r.error) throw r.error; return r.data; }
+
+// ---------- keeping up to date ----------
+const signed=()=>DEMO?!document.body.classList.contains('gated'):typeof sb!=='undefined'&&!!sb&&typeof ME!=='undefined'&&!!ME;
+let sideWas=null; function flip(){ const k=side()+'|'+(window.VIEW_AS||''); if(sideWas!==null&&k!==sideWas&&DEMO&&signed()){ F=demo('chat_feed'); M=[]; } else if(sideWas!==null&&k!==sideWas){ last=0; } sideWas=k; }
+async function sync(){
+  if(busy||!signed()||OK===false) return; busy=true; last=Date.now();
+  try{ const was=JSON.stringify(F), who=looking()&&!DEMO; let f=await call('chat_feed'); if(f===null){ OK=false; F=null; return; } OK=true;
+    if(who){ const id='p-'+String(window.VIEW_AS).replace(/^u-/,''); f={coach:false,off:[],alerts:[],chats:f.chats.filter(c=>c.id==='staff'||c.id===id).map(c=>({...c,unread:0,title:c.id===id?'Cleary coaches':c.title}))}; }
+    F=f; if(openId&&onChat()) await pullOpen(); if(JSON.stringify(F)!==was) paint(); }
+  catch(e){ if(OK===null&&(e.code==='PGRST202'||/chat_feed|schema cache/i.test(String(e.message)))) { OK=false; if(onChat()) renderChat(); } }
+  finally{ busy=false; } }
+const onChat=()=>document.body.dataset.tab==='chat', onBell=()=>document.body.dataset.tab==='alerts';
+setInterval(()=>{ if(document.visibilityState==='visible'&&Date.now()-last>(onChat()?3500:20000)) sync(); },1000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') sync(); });
+function total(){ return on()?F.chats.reduce((n,c)=>n+(c.muted?0:c.unread),0):0; }
+const needs=()=>on()?F.alerts.filter(a=>a.need):[], bellN=()=>on()?(F.coach?needs().length:rest().filter(x=>!x.chat).length):0;
+function paint(){ try{ chatBadge(); }catch(e){} if(onChat()){ if(openId) drawLog(); else if(document.activeElement!==$('#ctQ')) renderChat(); } if(onBell()) drawBell(); paintClub();
+  try{ const n=total()+bellN(); if(!looking()&&navigator.setAppBadge) (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{}); }catch(e){} }
+// take alerts off the lock screen once they have been read here
+async function unlock(f){ try{ const reg=await navigator.serviceWorker.getRegistration(); if(reg) (await reg.getNotifications()).filter(f).forEach(n=>n.close()); }catch(e){} }
+
+// ---------- the list ----------
+const ava=(t,k)=>`<span class="nc-av ${k||''}" aria-hidden="true">${esc(t)}</span>`, cAva=c=>c.id==='staff'?ava('CU','t'):c.id==='coaches'?ava('C','t'):c.title==='Cleary coaches'?ava('CU','t'):ava(initials(c.title));
+const X='<path d="M6 6l12 12M18 6L6 18"/>', ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const BELL='<path d="M6 16V11a6 6 0 0 1 12 0v5l1.600 2H4.400zM10 20.500h4"/>', PLUS='<path d="M12 5v14M5 12h14"/>', GEAR='<circle cx="12" cy="12" r="3.200"/><path d="M12 3v2.600M12 18.400V21M3 12h2.600M18.400 12H21M5.600 5.600l1.900 1.900M16.500 16.500l1.900 1.900M18.400 5.600l-1.900 1.900M7.500 16.500l-1.900 1.900"/>', BACK='<path d="M14.500 5.500L8 12l6.500 6.500"/>', MUTE='<path d="M6 16V11a6 6 0 0 1 9-5.200M18 11v5l1.600 2H8M4 4l16 16"/>', SEND='<path d="M12 19V5M6 11l6-6 6 6"/>', MAN='<circle cx="12" cy="8" r="3.600"/><path d="M5 20c.6-4 3.400-6 7-6s6.400 2 7 6"/>', DOTS='<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>';
+const seenAll=c=>c.last&&c.last.mine&&/^p-/.test(c.id)?(c.seen.some(s=>s.at>=c.last.at&&(!F.coach||s.name===c.title))?'Seen':'Not seen'):'';
+function rowHTML(c){ const l=c.last, pre=l?(l.mine?'You: ':c.id==='staff'||c.id==='coaches'||(l.coach&&F.coach)?first(l.name.replace(/^Coach /,''))+': ':''):'';
+  return `<button type="button" class="nc-row ${c.unread&&!c.muted?'un':''}" data-ctgo="${esc(c.id)}">${cAva(c)}<span class="nc-m"><b>${esc(c.title)}</b><span>${l?esc(pre+words(l)):c.id==='staff'?'Every pitcher and coach':'No messages yet'}</span></span><span class="nc-r">${l?`<time>${when(l.at)}</time>`:''}${c.unread?`<i class="nc-n ${c.muted?'q':''}">${c.unread>99?'99+':c.unread}</i>`:c.muted?`<span class="nc-mu" title="Muted">${ic(MUTE)}</span>`:`<small>${seenAll(c)}</small>`}</span></button>`; }
+function listHTML(){ const t=q.trim().toLowerCase(), G=F.chats.filter(c=>!/^p-/.test(c.id)), P=F.chats.filter(c=>/^p-/.test(c.id)&&(c.last||!F.coach||t)).sort((a,b)=>((b.last||{}).at||'').localeCompare((a.last||{}).at||'')), hit=c=>!t||c.title.toLowerCase().includes(t);
+  const chats=(F.coach?[...G,...P]:[...P,...G]).filter(hit);
+  return `${chats.map(rowHTML).join('')}${t.length>1&&found?`<h3 class="nc-h">Messages</h3>${found.length?found.map(m=>`<button type="button" class="nc-row" data-ctgo="${esc(m.chat)}" data-at="${esc(m.id)}"><span class="nc-m"><b>${esc(m.title)}</b><span>${m.mine?'You':esc(m.name)}: ${esc(m.body)}</span></span><span class="nc-r"><time>${when(m.at)}</time></span></button>`).join(''):'<p class="nc-none">No messages say that.</p>'}`:!chats.length?'<p class="nc-none">Nothing matches.</p>':''}`; }
+const oldChat=renderChat;
+renderChat=function(){ const el=$('#chatBody'); if(!el) return; flip(); openId=(location.hash.match(/^#chat:(.+)$/)||[])[1]||''; try{ openId=decodeURIComponent(openId); }catch(e){}
+  if(OK===false){ document.body.classList.remove('nc-in'); return oldChat.apply(this,arguments); }
+  if(!on()){ document.body.classList.remove('nc-in'); el.innerHTML='<p class="nc-none">Loading your chats…</p>'; sync(); return; }
+  const c=F.chats.find(x=>x.id===openId); if(openId&&!c&&!/^p-/.test(openId)) openId=''; document.body.classList.toggle('nc-in',!!openId);
+  if(openId) return drawChat(); $('#ctIn')&&($('#ctIn').id='');
+  if($('#ctList',el)){ $('#ctList').innerHTML=listHTML(); return; }
+  el.innerHTML=`<div class="nc-find"><input type="search" id="ctQ" placeholder="Search messages" aria-label="Search messages" value="${esc(q)}">${F.coach?`<button type="button" class="nc-ib" data-ct="new" aria-label="Message a pitcher">${ic(PLUS)}</button>`:''}<button type="button" class="nc-ib" data-ct="prefs" aria-label="Phone alerts">${ic(GEAR)}</button></div><div id="ctList">${listHTML()}</div>`; };
+function newChat(){ const have=F.chats.filter(c=>/^p-/.test(c.id)).sort((a,b)=>a.title.localeCompare(b.title)), pre=DEMO?[]:staff().filter(({a})=>a.pre).map(({a})=>a.name).sort();
+  showSheet(`<h3 class="cm-mh">Message a pitcher</h3><div class="cm-rows">${have.map(c=>`<button type="button" class="cm-row" data-ctgo="${esc(c.id)}">${ava(initials(c.title),'s')}<span>${esc(c.title)}</span></button>`).join('')}</div>${pre.length?`<p class="hint" style="margin-top:14px">No account yet, so they can't get messages: ${esc(pre.join(', '))}.</p>`:''}`,'Message a pitcher'); }
+
+// ---------- one chat ----------
+const chatNow=()=>F.chats.find(c=>c.id===openId)||{id:openId,title:(C.athletes['u-'+openId.slice(2)]||C.athletes[openId.slice(2)]||{}).name||'Chat',seen:[],unread:0}, canWrite=()=>DEMO||!looking(), draftK=()=>'clyDraft:'+(F.coach?'c:':'p:')+openId;
+function logStrip(){ if(!F.coach||!/^p-/.test(openId)) return ''; const id=openId.slice(2), al=F.alerts.find(a=>a.kind==='pain'&&a.about===id), x=((C.athletes['u-'+id]||{}).logs||{})[TODAY]; let t='';
+  if(al) t=al.inside; else if(x) t=['Logged today',x.pn==='y'?'pain':x.pn==='s'?'just sore':'',num(x.a)?`arm feel ${x.a} of 10`:''].filter(Boolean).join(', ')+'.'; if(!t) return '';
+  return `<div class="nc-log ${al?'hot':''}"><span>${esc(t)}</span><button type="button" class="nc-b g" data-go="${esc(al?al.go:'log:'+id)}">Open</button></div>`; }
+function drawChat(){ const el=$('#chatBody'), c=chatNow(), p=/^p-/.test(openId);
+  if($('.nc',el)&&$('.nc',el).dataset.id===openId) return drawLog();
+  M=[]; more=false; reply=editing=file=null;
+  el.innerHTML=`<section class="nc" data-id="${esc(openId)}"><div class="nc-top"><a href="#chat" class="nc-ib" aria-label="All chats">${ic(BACK)}</a>${cAva(c)}<div class="nc-m"><b>${esc(c.title)}</b><span>${openId==='staff'?'Every pitcher and coach':openId==='coaches'?'Pitchers can\'t see this':F.coach?'With every coach':'You and every coach'}</span></div>${F.coach&&p?`<button type="button" class="nc-ib" data-go="log:${esc(openId.slice(2))}" aria-label="Open his page" title="His page">${ic(MAN)}</button>`:''}<button type="button" class="nc-ib" data-ct="opts" aria-label="Chat options">${ic(DOTS)}</button></div><div class="nc-strip">${logStrip()}</div>
+    <div class="nc-body" id="ctLog" tabindex="0" role="log" aria-label="Messages"><p class="nc-none">Loading…</p></div>
+    ${canWrite()?`<div class="nc-foot">${F.coach&&p?`<div class="nc-quick">${CHAT_QUICK.map(x=>`<button type="button" data-ctq="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}<div id="ctCtx"></div><div class="nc-in"><label class="nc-add" aria-label="Add a photo or video">${ic(PLUS)}<input type="file" id="ctFile" accept="image/*,video/*"></label><textarea id="ctIn" rows="1" maxlength="2000" placeholder="Message ${esc(p?(F.coach?first(c.title):'your coaches'):c.title.toLowerCase())}" aria-label="Message"></textarea><button type="button" class="nc-send" data-ct="send" aria-label="Send">${ic(SEND)}</button></div></div>`:'<p class="nc-none">You\'re looking at his app, so you can\'t write here.</p>'}</section>`;
+  const i=$('#ctIn'); if(i){ i.value=jget(draftK(),''); grow(i); } fit(); pullOpen(true); }
+function fit(){ const s=$('.nc'); if(!s) return; const v=window.visualViewport, h=v?v.height:innerHeight; s.style.height=Math.max(260,h-s.getBoundingClientRect().top-scrollY-(v&&innerHeight-v.height>120?0:0))+'px'; }
+if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ if(!onChat()||!openId) return; fit(); scrollTo(0,0); end(); }); addEventListener('resize',fit);
+const grow=i=>{ i.style.height='auto'; i.style.height=Math.min(130,i.scrollHeight)+'px'; }, end=()=>{ const l=$('#ctLog'); if(l) l.scrollTop=l.scrollHeight; };
+async function pullOpen(fresh){ const id=openId; if(!id) return;
+  try{ const r=await call('chat_open',{c:id}); if(openId!==id) return; const old=fresh?[]:M.filter(m=>r.length&&m.at<r[0].at); if(fresh) more=r.length===60; const s=JSON.stringify(M); M=[...old,...r]; const c=chatNow();
+    if(!looking()&&(fresh||c.unread)&&document.visibilityState==='visible'){ await call('chat_mark',{c:id}); c.unread=0; unlock(n=>n.tag==='chat-'+id); chatBadge(); paintClub(); }
+    await sign(); if(openId===id&&(fresh||s!==JSON.stringify(M))) drawLog(fresh); if(jump) find(); }catch(e){ if(fresh){ const l=$('#ctLog'); if(l) l.innerHTML='<p class="nc-none">Your messages did not load. Check your connection.</p>'; } } }
+async function sign(){ const p=M.filter(m=>m.media&&m.media.p&&!URLS[m.media.p]).map(m=>m.media.p); if(!p.length) return; if(DEMO){ p.forEach(x=>{ if(x!=='sample') URLS[x]=x; }); return; } const r=await sb.storage.from('chat').createSignedUrls(p,3600); (r.data||[]).forEach(x=>{ if(x.signedUrl) URLS[x.path]=x.signedUrl; }); }
+setInterval(()=>{ if(!DEMO) URLS={}; },50*6e4);
+const mediaHTML=(m,big)=>{ const u=URLS[m.media.p]; return m.media.p==='sample'?`<span class="nc-vid smp"><i>▶</i></span>`:!u?'<span class="nc-vid"><i>…</i></span>':m.media.t==='vid'?(big?`<video src="${esc(u)}" controls playsinline autoplay muted></video>`:`<span class="nc-vid"><video src="${esc(u)}#t=0.1" preload="metadata" muted playsinline></video><i>▶</i></span>`):`<img src="${esc(u)}" alt="Photo from ${esc(m.mine?'you':m.name)}" ${big?'':'loading="lazy"'}>`; };
+function drawLog(toEnd){ const l=$('#ctLog'); if(!l) return; const near=!hit&&(toEnd===true||l.scrollHeight-l.scrollTop-l.clientHeight<90), c=chatNow(), all=[...M,...Object.values(sending).filter(m=>m.chat===openId&&!M.some(x=>x.id===m.id))], by=Object.fromEntries(all.map(m=>[m.id,m])), mine=all.filter(m=>m.mine&&!m.gone&&!m.wait&&!m.bad).pop(); let d='', w='';
+  const st=$('.nc-strip'); if(st){ const h=logStrip(); if(st.innerHTML!==h) st.innerHTML=h; }
+  l.innerHTML=(more?'<button type="button" class="nc-b g nc-more" data-ct="more">Earlier messages</button>':'')+(all.map(m=>{ const k=ymd(new Date(m.at)), nd=k!==d, nw=nd||w!==m.name+m.mine; d=k; w=m.name+m.mine; const r=m.reply&&by[m.reply];
+    return `${nd?`<p class="nc-day">${dayN(m.at)}</p>`:''}<div class="nc-w ${m.mine?'me':''} ${m.id===hit?'hit':''}" id="m-${m.id}">${nw&&!m.mine&&(openId==='staff'||openId==='coaches'||m.coach)?`<small class="nc-by">${esc(byFix(m.name))}</small>`:''}${m.gone?'<div class="nc-bub gone">Message deleted</div>':`<div class="nc-bub ${m.media?'has':''} ${m.coach?'co':''}" role="button" tabindex="0" data-ctm="${m.id}">${r?`<span class="nc-q"><b>${r.mine?'You':esc(first(r.name.replace(/^Coach /,'')))}</b> ${esc(words(r)).slice(0,90)}</span>`:m.reply?'<span class="nc-q">An earlier message</span>':''}${m.media?mediaHTML(m):''}${m.body?`<span class="nc-t">${link(m.body)}</span>`:''}${m.reacts.length?`<span class="nc-re">${[...new Set(m.reacts.map(x=>x.e))].join('')}${m.reacts.length>1?` ${m.reacts.length}`:''}</span>`:''}</div>`}
+      ${m.bad?`<button type="button" class="nc-bad" data-ctre="${m.id}">Not sent. Tap to try again.</button>`:m.wait?'<small class="nc-meta">Sending…</small>':m===mine?`<small class="nc-meta">${clock(m.at)}${m.edited?' · Edited':''}${seenBy(m,c)}</small>`:m.edited?'<small class="nc-meta">Edited</small>':''}</div>`; }).join('')||`<p class="nc-none">${F.coach||openId==='staff'?'No messages yet. Say something below.':'No messages yet. Your coaches will see what you write.'}</p>`);
+  if(near) end(); l.querySelectorAll('img,video').forEach(x=>x.addEventListener(x.tagName==='IMG'?'load':'loadedmetadata',()=>{ if(near&&!hit) end(); },{once:true})); }
+const link=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+function seenBy(m,c){ const s=c.seen.filter(x=>x.at>=m.at).map(x=>first(x.name.replace(/^Coach /,''))); if(!s.length) return ''; return s.length<3?` · Seen by ${esc(s.join(' and '))}`:` · <button type="button" class="nc-seen" data-ctseen="${m.id}">Seen by ${s.length}</button>`; }
+async function older(){ const r=await call('chat_open',{c:openId,before:M[0].at}); const l=$('#ctLog'), h=l.scrollHeight; more=r.length===60; M=[...r,...M]; await sign(); drawLog(); l.scrollTop=l.scrollHeight-h; return r.length; }
+async function find(){ const id=jump; jump=null; hit=id; for(let i=0;i<12&&!M.some(m=>m.id===id)&&more;i++) await older(); const x=document.getElementById('m-'+id); if(x){ x.scrollIntoView({block:'center'}); x.classList.add('hit'); } setTimeout(()=>{ if(hit===id) hit=''; const y=document.getElementById('m-'+id); if(y) y.classList.remove('hit'); },3000); }
+
+// ---------- writing ----------
+function ctx(){ const el=$('#ctCtx'); if(!el) return; const m=editing||reply; el.innerHTML=file||m?`<div class="nc-ctx">${file?`${file.t==='img'?`<img src="${file.u}" alt="">`:'<span class="nc-vid"><i>▶</i></span>'}<span>${file.note||(file.t==='img'?'Photo ready to send':'Video ready to send')}</span>`:`<span><b>${editing?'Editing your message':'Replying to '+(m.mine?'yourself':esc(m.name))}</b>${esc(words(m)).slice(0,80)}</span>`}<button type="button" class="nc-ib" data-ct="cancel" aria-label="Cancel">${ic(X)}</button></div>`:''; }
+async function pick(f){ if(!f) return; try{
+    if(/^image\//.test(f.type)){ const im=await createImageBitmap(f,{imageOrientation:'from-image'}), s=Math.min(1,1600/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s); c.getContext('2d').drawImage(im,0,0,c.width,c.height); const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)); file={t:'img',b,x:'jpg',u:URL.createObjectURL(b)}; }   // drawing it again also leaves out where it was taken
+    else if(/^video\//.test(f.type)){ file={t:'vid',note:'Getting your video ready…',wait:true}; ctx(); const me=file, pr=await vidProbe(f); if(pr.dur>VID_MAX_S+.6) throw new Error(`Videos can be up to ${VID_MAX_S} seconds. Trim it in your Photos app first.`); let b=await vidShrink(pr); if(!b||b.size>f.size&&f.size<VID_RAW_MB*1048576) b=await noPlace(f); if(b.size>VID_RAW_MB*1048576) throw new Error('That video is too big. Record at 1080p, or keep it shorter.'); if(file!==me) return; file={t:'vid',b,x:/webm/.test(b.type)?'webm':/quicktime/.test(b.type)?'mov':'mp4',u:URL.createObjectURL(b)}; }
+    else throw new Error('Pick a photo or a video.'); }catch(e){ file=null; toast(e&&e.message&&!/decode|source image/i.test(e.message)?e.message:'That file would not open.'); } ctx(); }
+// blanks out the location a phone writes inside a video file
+async function noPlace(f){ const b=new Uint8Array(await f.arrayBuffer()), t=new TextDecoder('latin1').decode(b), re=/[+-]\d{1,3}\.\d{2,}[+-]\d{1,3}\.\d{2,}([+-]\d+(\.\d+)?)?/g; let m; while((m=re.exec(t))) for(let i=0;i<m[0].length;i++){ const c=b[m.index+i]; if(c>47&&c<58) b[m.index+i]=48; } return new Blob([b],{type:f.type||'video/mp4'}); }
+async function send(){ const i=$('#ctIn'); if(!i) return; const t=i.value.trim();
+  if(editing){ const m=editing; if(!t) return; try{ await call('chat_edit',{mid:m.id,t}); editing=null; i.value=''; grow(i); ctx(); await pullOpen(); drawLog(); }catch(e){ oops(e); } return; }
+  if(file&&file.wait) return toast('Your video is still getting ready.'); if(!t&&!file) return;
+  const m={id:uuid(),chat:openId,mine:true,name:'',body:t,reply:reply&&reply.id,at:new Date().toISOString(),reacts:[],wait:true,f:file,media:file&&{t:file.t,p:file.u}}; if(file) URLS[file.u]=file.u;
+  sending[m.id]=m; reply=file=null; i.value=''; jset(draftK(),''); grow(i); ctx(); drawLog(true); i.focus(); push(m); }
+async function push(m){ m.wait=true; m.bad=false; try{ let md=null; if(m.f){ if(DEMO) md={t:m.f.t,p:m.f.u}; else { const p=`${m.chat}/${m.id}.${m.f.x}`, r=await sb.storage.from('chat').upload(p,m.f.b,{contentType:m.f.b.type,upsert:false}); if(r.error&&!/exists/i.test(r.error.message)) throw r.error; md={t:m.f.t,p}; URLS[p]=m.f.u; } }
+    const r=await call('chat_send',{mid:m.id,c:m.chat,t:m.body,re:m.reply||null,md}); delete sending[m.id]; if(m.chat===openId&&!M.some(x=>x.id===r.id)) M.push(r); }catch(e){ m.wait=false; m.bad=true; if(e&&e.message&&!/fetch|network|load failed/i.test(e.message)) toast(e.message); }
+  if(m.chat===openId) drawLog(true); sync(); }
+function msgSheet(id){ const m=M.find(x=>x.id===id); if(!m) return; const can=canWrite(), own=m.mine&&Date.now()-Date.parse(m.at)<864e5, r=(k,n,c)=>`<button type="button" class="cm-row ${c||''}" data-cta="${k}" data-id="${id}"><span>${n}</span></button>`;
+  showSheet(`${m.media?`<div class="nc-big">${mediaHTML(m,true)}</div>`:''}<p class="nc-shq"><b>${m.mine?'You':esc(m.name)}</b> · ${dayN(m.at)}, ${clock(m.at)}${m.body?`<br>${esc(m.body)}`:''}</p>${can?`<div class="nc-emo">${EMO.map(e=>`<button type="button" data-cte="${e}" data-id="${id}" aria-pressed="${m.reacts.some(x=>x.mine&&x.e===e)}">${e}</button>`).join('')}</div>`:''}${m.reacts.length?`<p class="hint">${m.reacts.map(x=>`${x.e} ${esc(x.mine?'You':x.name)}`).join(' · ')}</p>`:''}
+    <div class="cm-rows">${can?r('reply','Reply'):''}${m.body?r('copy','Copy'):''}${can&&own&&m.body?r('edit','Edit'):''}${can&&(m.mine||F.coach)?r('drop','Delete','bad'):''}</div>`,'Message'); }
+
+// ---------- the bell ----------
+const gone=()=>jget('clyBellGone',{}), LK={nlmound:1,load:1};
+// Missed bullpens and workload are worked out on the coach's own phone, from the same rules as Coach's View
+function local(){ if(DEMO||!F.coach) return []; const out=[], g=gone(); try{ staff().forEach(({id,a})=>{ if(a.pre||a.ex) return; splitAlerts(id,a,cvM(a)).open.forEach(x=>{ const k=id+x.sig; if(LK[x.type]&&!g[k]) out.push({local:k,title:`${cvName(a.name)}: ${x.title.replace(' · no log','').toLowerCase()}`,inside:x.detail,go:'log:'+id.slice(2),who:a.name,at:''}); }); }); }catch(e){} return out; }
+const chatLines=()=>F.chats.filter(c=>c.unread&&!c.muted&&c.last&&c.last.at>(gone().chats||'')).map(c=>({chat:c.id,title:c.title,inside:c.unread>1?`${c.unread} new messages`:words(c.last),go:'chat:'+c.id,at:c.last.at,c}));
+const rest=()=>[...chatLines(),...F.alerts.filter(a=>!a.need)].sort((a,b)=>a.at<b.at?1:-1).concat(local());
+const whoA=a=>{ const t=F.chats.find(c=>c.id==='p-'+a.about); return t?ava(initials(t.title)):ava('CU','t'); };
+function drawBell(){ const el=$('#alertsBody'); if(!el) return; if(!on()){ el.innerHTML=`<p class="nc-none">${OK===false?'Alerts are not set up yet.':'Loading…'}</p>`; return; } const N=needs(), R=rest();
+  el.innerHTML=`<div class="nc-bar"><button type="button" class="nc-b g" data-ct="prefs">${ic(GEAR)}Phone alerts</button></div>${N.length?`<h3 class="nc-h">Needs you</h3>${N.map(a=>`<section class="nc-need ${a.kind==='pain'?'hot':''}"><b>${esc(a.title)}</b><p>${esc(a.inside)}</p><div>${a.kind==='pain'?`<button type="button" class="nc-b" data-go="chat:p-${esc(a.about)}">Message ${esc(first((F.chats.find(c=>c.id==='p-'+a.about)||{title:'him'}).title))}</button><button type="button" class="nc-b g" data-ctdone="${a.id}">Mark handled</button><button type="button" class="nc-b t" data-go="${esc(a.go)}">Open</button>`:`<button type="button" class="nc-b" data-go="${esc(a.go)}">Review it</button>`}</div></section>`).join('')}`:''}
+    ${R.length?`<h3 class="nc-h">${F.coach?'Good to know':'New'}<button type="button" data-ct="clear">Clear all</button></h3>${R.map(a=>`<div class="nc-row"><button type="button" class="nc-tap" data-go="${esc(a.go)}" ${a.id?`data-read="${a.id}"`:''}>${a.c?cAva(a.c):a.who?ava(initials(a.who)):whoA(a)}<span class="nc-m"><b>${esc(a.title)}</b><span>${esc(a.inside)}</span></span>${a.at?`<time>${when(a.at)}</time>`:''}</button>${a.chat?'':`<button type="button" class="nc-x" data-ctx="${esc(a.id||'')}" data-loc="${esc(a.local||'')}" aria-label="Clear ${esc(a.title)}">${ic(X)}</button>`}</div>`).join('')}`:''}${!N.length&&!R.length?`<p class="nc-none"><b>You're caught up.</b><br>${F.coach?'Pain reports, outing reports and new messages show up here.':'Plan changes, outing reviews and new messages show up here.'}</p>`:''}`; }
+window.renderAlerts=()=>{ flip(); drawBell(); if(on()&&!looking()) unlock(()=>true); sync(); };
+async function clearOne(id,loc){ try{ if(loc){ const g=gone(); g[loc]=1; jset('clyBellGone',g); } else await call('alert_clear',{aid:id}); F.alerts=F.alerts.filter(a=>a.id!==id); paint(); drawBell(); }catch(e){ oops(e); } }
+function handled(id){ const a=F.alerts.find(x=>x.id===id); if(a&&!DEMO) try{ const pid='u-'+a.about, x=C.athletes[pid]; if(x) splitAlerts(pid,x,cvM(x)).open.filter(z=>/^(pain|aararm)$/.test(z.type)).forEach(z=>markHandled(pid,z,'')); }catch(e){} clearOne(id); toast('Marked handled'); }
+// where a tap goes, from the bell or from the lock screen
+function go(to){ const [k,...r]=String(to).split(':'), id=r.join(':'); try{ closeSheet(); }catch(e){}
+  if(k==='chat'){ location.hash='#chat:'+id; return; } if(DEMO&&/^(log|aar)$/.test(k)) return toast(k==='log'?'In the live app this opens his page.':'In the live app this opens the outing report.');
+  const click=(s,n=12)=>{ const b=$(s); if(b) b.click(); else if(n) setTimeout(()=>click(s,n-1),250); };
+  if(k==='log'){ location.hash='#coach-view'; setTimeout(()=>{ if(C.athletes['u-'+id]) openPitcher('u-'+id); },300); } else if(k==='aar'){ if(side()){ location.hash='#coach-view'; setTimeout(()=>{ click('#cvNav [data-v="aar"]'); setTimeout(()=>click(`[data-ocopen="${CSS.escape(id)}"]`),300); },300); } else { location.hash='#home'; setTimeout(()=>click(`[data-oaopen="${CSS.escape(id)}"]`),300); } }
+  else if(k==='practice'){ location.hash='#clubhouse'; setTimeout(()=>click('[data-ppgo="live"]'),500); } else if(k==='week') location.hash='#home'; else if(k==='day') location.hash='#daily-work'; }
+const oldTab=showTab; showTab=function(){ const m=location.hash.match(/^#go=(.+)$/); if(m&&!document.body.classList.contains('gated')){ history.replaceState(null,'','#clubhouse'); oldTab.apply(this,arguments); go(decodeURIComponent(m[1])); return; } oldTab.apply(this,arguments); if(!onChat()) document.body.classList.remove('nc-in'); };
+addEventListener('hashchange',()=>{ if(/^#go=/.test(location.hash)) showTab(); else if(!onChat()) document.body.classList.remove('nc-in'); });
+
+// ---------- which alerts reach this phone ----------
+const KINDS=()=>F.coach?[['chat','New messages','From pitchers and other coaches'],['pain','Pain reports','When a pitcher logs pain or soreness that isn\'t normal'],['recap','Monday recap','Mondays at 8 AM, if you\'re picked to get it']]:[['chat','New messages','From coaches and the staff chat'],['plan','Plan changes','When a coach changes today or tomorrow'],['review','Outing reviews','When a coach reviews your outing'],['morning','9 AM reminder','Only on days you have work left to log']];
+function prefs(){ const st=pushState(), txt={on:'This phone gets alerts.',off:'This phone doesn\'t get alerts yet.',denied:'Alerts are blocked. Open your phone\'s Settings, then Notifications, then Cleary Pitching, and allow them.',homescreen:'On iPhone, alerts only work from the Home Screen. Tap Share, then Add to Home Screen, and open the app from there.',unsupported:'This browser can\'t get alerts.'}[st];
+  showSheet(`<h3 class="cm-mh">Phone alerts</h3><div class="nc-ph ${st}"><span>${txt}</span>${st==='off'?'<button type="button" class="nc-b" data-ct="pushon">Turn on</button>':''}</div><div class="cm-rows">${KINDS().map(([k,n,d])=>`<button type="button" class="cm-row nc-sw" role="switch" aria-checked="${!F.off.includes(k)}" data-ctk="${k}"><span><b>${n}</b><small>${d}</small></span><i></i></button>`).join('')}</div><p class="hint">Everything still shows in the app when these are off.</p>${DEMO&&st==='on'?'<button type="button" class="nc-b g" data-ct="sample" style="width:100%">Send a sample to this phone</button>':''}`,'Phone alerts'); }
+async function pushOn(b){ b.disabled=true; try{ if(await Notification.requestPermission()!=='granted') toast('Alerts are blocked for this app.'); else { await pushSubscribeQuiet(); if(DEMO) localStorage.setItem('cu_push_on','1'); toast(pushState()==='on'?'Alerts are on for this phone':'That did not save. Try again in a minute.'); if(typeof coachPushRecord==='function') coachPushRecord(); } }catch(e){ toast('That did not work. Try again.'); } prefs(); }
+async function sample(){ const reg=await navigator.serviceWorker.ready, c=F.coach, L=c?[['Owen Hale','3 new messages','chat-p-owen','chat:p-owen'],['Check in with Owen before he throws','Tap to see his log.','pain:x','log:owen']]:[['Cleary coaches','Beck: Nice job on your bullpen','chat-p-owen','chat:p-owen'],['Tomorrow is now a bullpen','Tap to see your week.','plan:x','week']]; closeSheet(); toast('Lock your phone now. Two alerts come in 6 seconds.'); setTimeout(()=>L.forEach(([t,b,g,to])=>reg.showNotification(t,{body:b,icon:'icon-192.png',badge:'badge-96.png',tag:g,data:{url:'index%20Cleary.html#go='+encodeURIComponent(to)}})),6000); }
+
+// ---------- the clubhouse ----------
+function paintClub(){ const ibs=$('#clubBody .cm-ibs'); if(!ibs) return; let b=$('.nc-bell',ibs), n=bellN(), dock=$('#clubBody .cm-dock'), card=$('#clubBody .nc-club'), a=on()&&F.coach?needs().find(x=>x.kind==='pain'):null;
+  if(on()){ if(!b){ ibs.insertAdjacentHTML('afterbegin',`<button type="button" class="cm-ib nc-bell" data-ct="bell" title="Alerts">${ic(BELL)}<i class="nc-n"></i></button>`); b=$('.nc-bell',ibs); } b.setAttribute('aria-label',n?`Alerts, ${n} new`:'Alerts'); b.lastChild.textContent=n||''; b.lastChild.hidden=!n; } else if(b) b.remove();
+  if(card) card.remove(); if(a&&dock) (($('#clubBody .ppm'))||dock).insertAdjacentHTML('beforebegin',`<section class="nc-club"><div><small>Needs you</small><b>${esc(a.title)}</b></div><button type="button" class="nc-b" data-ct="bell">See why</button></section>`);
+  const t=$('#clubBody .cm-tile[data-clubgo="chat"]'); if(t&&on()){ let i=$('.cm-new',t); const u=total(); if(u&&!i){ t.insertAdjacentHTML('beforeend','<i class="cm-new"></i>'); i=$('.cm-new',t); } if(i){ if(u) i.textContent=u; else i.remove(); } } }
+const oldClub=renderClubhouse; renderClubhouse=function(){ flip(); const r=oldClub.apply(this,arguments); paintClub(); return r; };
+
+// ---------- the old names, so every other screen counts and opens the same chats ----------
+const uidOf=id=>'p-'+String(id).replace(/^u-/,''), wrap=(f,g)=>function(){ return on()?g.apply(this,arguments):f.apply(this,arguments); };
+chatUnreadTotal=wrap(chatUnreadTotal,()=>looking()&&!DEMO?0:total());
+unreadForCoach=wrap(unreadForCoach,id=>(F.chats.find(c=>c.id===uidOf(id))||{}).unread||0);
+unreadForPitcher=wrap(unreadForPitcher,()=>(F.chats.find(c=>/^p-/.test(c.id))||{}).unread||0);
+openInbox=wrap(openInbox,id=>{ const a=C.athletes[id]; if(a&&a.pre&&!DEMO) return toast(`${cvName(a.name)} has no account yet, so he can't get messages.`); go('chat:'+uidOf(id)); });
+openChat=wrap(openChat,id=>id==='me'?go('chat:'+(F.chats.find(c=>/^p-/.test(c.id))||{}).id):openInbox(id));
+coachInboxCard=wrap(coachInboxCard,()=>{ const n=F.chats.filter(c=>c.unread&&!c.muted); return `<section class="panel chatcard ${n.length?'unread':''}"><div class="lrow"><span class="lbl">Messages</span><button type="button" class="btn ghost sm" data-gochat="1">Open chat</button></div>${n.length?n.map(rowHTML).join(''):'<p class="hint" style="margin-top:6px">No new messages.</p>'}</section>`; });
+pitcherChatCard=wrap(pitcherChatCard,()=>{ const c=F.chats.filter(c=>c.last); return `<section class="panel chatcard"><div class="lrow"><span class="lbl">Messages</span><button type="button" class="btn ghost sm" data-gochat="1">Open chat</button></div>${c.length?c.map(rowHTML).join(''):'<p class="hint" style="margin-top:6px">No messages yet.</p>'}</section>`; });
+const oldClear=clearLocal; clearLocal=function(){ oldClear.apply(this,arguments); F=null; M=[]; sending={}; OK=DEMO?true:null; try{ Object.keys(localStorage).filter(k=>/^clyDraft:|^clyBellGone$/.test(k)).forEach(k=>localStorage.removeItem(k)); if(navigator.clearAppBadge) navigator.clearAppBadge().catch(()=>{}); }catch(e){} };
+
+document.addEventListener('click',async e=>{ const t=e.target; if(!t.closest) return; let b;
+  if(t.closest('.nc-t a')) return;
+  if((b=t.closest('[data-go]'))){ if(b.dataset.read){ try{ await call('alert_clear',{aid:b.dataset.read}); F.alerts=F.alerts.filter(a=>a.id!==b.dataset.read); }catch(x){} } go(b.dataset.go); paint(); return; }
+  if((b=t.closest('[data-ctgo]'))){ jump=b.dataset.at||null; closeSheet(); location.hash='#chat:'+b.dataset.ctgo; return; }
+  if((b=t.closest('[data-ctseen]'))){ const m=M.find(x=>x.id===b.dataset.ctseen), c=chatNow(); return showSheet(`<h3 class="cm-mh">Seen by</h3><p>${c.seen.filter(x=>x.at>=m.at).map(x=>esc(x.name)).join('<br>')}</p>`,'Seen by'); }
+  if((b=t.closest('[data-ctm]'))) return msgSheet(b.dataset.ctm); if((b=t.closest('[data-ctre]'))){ const m=sending[b.dataset.ctre]; if(m){ push(m); drawLog(); } return; }
+  if((b=t.closest('[data-ctq]'))){ const i=$('#ctIn'); i.value=b.dataset.ctq; grow(i); i.focus(); return; }
+  if((b=t.closest('[data-cte]'))){ closeSheet(); try{ await call('chat_react',{mid:b.dataset.id,e:b.dataset.cte}); await pullOpen(); }catch(x){ oops(x); } return; }
+  if((b=t.closest('[data-cta]'))){ const m=M.find(x=>x.id===b.dataset.id), k=b.dataset.cta, i=$('#ctIn'); if(!m) return;
+    if(k==='drop'){ if(!b.dataset.arm){ b.dataset.arm='1'; b.firstChild.textContent='Tap again to delete it for everyone'; return; } closeSheet(); try{ const p=await call('chat_drop',{mid:m.id}); if(p&&!DEMO) sb.storage.from('chat').remove([p]).then(()=>{},()=>{}); await pullOpen(); drawLog(); }catch(x){ oops(x); } return; }
+    closeSheet(); if(k==='copy'){ try{ await navigator.clipboard.writeText(m.body); toast('Copied'); }catch(x){ toast('Could not copy'); } return; }
+    if(k==='reply'){ reply=m; editing=null; } else { editing=m; reply=file=null; i.value=m.body; grow(i); } ctx(); setTimeout(()=>i.focus(),60); return; }
+  if((b=t.closest('[data-ctk]'))){ const k=b.dataset.ctk, yes=F.off.includes(k); F.off=yes?F.off.filter(x=>x!==k):[...F.off,k]; b.setAttribute('aria-checked',yes); try{ await call('alert_set',{k,yes}); }catch(x){ F.off=yes?[...F.off,k]:F.off.filter(z=>z!==k); b.setAttribute('aria-checked',!yes); oops(x); } return; }
+  if((b=t.closest('[data-ctdone]'))) return handled(b.dataset.ctdone); if((b=t.closest('[data-ctx]'))) return clearOne(b.dataset.ctx,b.dataset.loc);
+  if(!(b=t.closest('[data-ct]'))) return; const k=b.dataset.ct;
+  if(k==='send') send(); else if(k==='new') newChat(); else if(k==='prefs') prefs(); else if(k==='bell') location.hash='#alerts'; else if(k==='cancel'){ if(editing) $('#ctIn').value=''; reply=editing=file=null; ctx(); } else if(k==='more') older().catch(oops); else if(k==='pushon') pushOn(b); else if(k==='sample') sample();
+  else if(k==='clear'){ const g=gone(); g.chats=new Date().toISOString(); local().forEach(x=>g[x.local]=1); jset('clyBellGone',g); try{ await call('alert_clear',{aid:null}); F.alerts=F.alerts.filter(a=>a.need); }catch(x){ oops(x); } paint(); drawBell(); }
+  else if(k==='opts'){ const c=chatNow(); showSheet(`<h3 class="cm-mh">${esc(c.title)}</h3><div class="cm-rows"><button type="button" class="cm-row nc-sw" role="switch" aria-checked="${!!c.muted}" data-ct="mute"><span><b>Mute this chat</b><small>No phone alerts. Messages still show here.</small></span><i></i></button></div>${c.seen.length?`<p class="hint" style="margin-top:14px">Last here: ${c.seen.map(s=>`${esc(s.name)} ${when(s.at)}`).join(', ')}</p>`:''}`,'Chat options'); }
+  else if(k==='mute'){ const c=chatNow(), v=!c.muted; if(!canWrite()) return; c.muted=v; b.setAttribute('aria-checked',v); try{ await call('chat_mute',{c:c.id,quiet:v}); }catch(x){ c.muted=!v; b.setAttribute('aria-checked',!v); oops(x); } } });
+document.addEventListener('keydown',e=>{ const t=e.target; if(t.id==='ctIn'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(hover:hover)').matches){ e.preventDefault(); send(); } else if(t.dataset&&t.dataset.ctm&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); msgSheet(t.dataset.ctm); } });
+document.addEventListener('input',e=>{ const t=e.target; if(t.id==='ctIn'){ grow(t); if(!editing) jset(draftK(),t.value); } else if(t.id==='ctQ'){ q=t.value; found=null; clearTimeout(findT); $('#ctList').innerHTML=listHTML(); if(q.trim().length>1) findT=setTimeout(async()=>{ const s=q; try{ const r=await call('chat_find',{q:s}); if(s===q){ found=r; const l=$('#ctList'); if(l) l.innerHTML=listHTML(); } }catch(x){} },300); } });
+document.addEventListener('change',e=>{ if(e.target.id==='ctFile'){ const f=e.target.files[0]; e.target.value=''; pick(f); } });
+sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) return clearInterval(t0); sync(); },700);
 })();
 </script>
 </body>
