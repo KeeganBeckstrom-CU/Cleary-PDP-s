@@ -12843,7 +12843,7 @@ const add=(a,b)=>{ for(const k in b) if(k==='p') for(const t in b.p) a.p[t]=add(
 
 // A game that only has stat lines (pasted from a spreadsheet): no pitches, so anything that needs them stays blank. nx = pitches with no ball or strike, mx = misses with no swings, nf and ne = hitters with no first-pitch or Early/Ahead count (the column was not in the file), so they stay out of the percentages.
 function lineGame(c){ const g={inn:1,outs:0,spot:0,b:0,s:0,cells:[],pit:{},line:[],h:0,e:0,r:0,lu:[],times:[],pens:Object.keys(c.lines),only:true}; for(const p in c.lines){ const x=c.lines[p], q=g.pit[p]=blank(); for(const k of ['outs','r','er','pa','h','xbh','hr','k','hbp','bb','ibb','fps','early','ahead']) q[k]=x[k]||0; q.n=q.nx=x.n||0; q.mx=x.m||0; const no=x.no||[]; if(no.includes('fps')) q.nf=q.pa; if(no.includes('early')||no.includes('ahead')) q.ne=q.pa; q.ab=Math.max(0,q.pa-q.bb-q.hbp); g.r+=q.r; g.h+=q.h; } g.tot=Object.values(g.pit).reduce((a,b)=>add(a,b),blank()); return g; }
-function replay(c){ c=owned(c); if(c.lines) return lineGame(c); const g={inn:1,outs:0,spot:0,b:0,s:0,pid:c.pid,lead:true,cells:[],pit:{},line:[],h:0,e:0,r:0,lu:c.lu.map(x=>[{...x}]),times:Array(9).fill(0),seen:{},pens:[]}; let ab=null;
+function replay(c){ c=owned(c); if(c.lines) return lineGame(c); const g={inn:1,outs:0,spot:0,b:0,s:0,pid:c.pid,lead:true,cells:[],pit:{},line:[],h:0,e:0,r:0,lu:Array.from({length:9},(_,i)=>[{n:'',num:'',h:'R',...((c.lu||[])[i]||{})}]),times:Array(9).fill(0),seen:{},pens:[]}; let ab=null;
   const P=()=>g.pit[g.pid]||(g.pit[g.pid]=blank()), at=()=>g.lu[g.spot][g.lu[g.spot].length-1];
   const start=()=>ab||(ab={spot:g.spot,who:at(),n:g.times[g.spot]+1,pid:g.pid,inn:g.inn,lead:g.lead,p:[],outs0:g.outs});
   const runs=(n,er,pid)=>{ if(!n) return; const q=g.pit[pid||g.pid]||(g.pit[pid||g.pid]=blank()); q.r+=n; q.er+=er; g.line[g.inn-1]=(g.line[g.inn-1]||0)+n; g.r+=n; };
@@ -12854,7 +12854,7 @@ function replay(c){ c=owned(c); if(c.lines) return lineGame(c); const g={inn:1,o
     if(HIT[res]){ q.h++; g.h++; if(res!=='1B') q.xbh++; if(res==='HR') q.hr++; } if(res==='E') g.e++; if(res[0]==='K') q.k++; if(res==='BB') q.bb++; if(res==='IBB'){ q.bb++; q.ibb++; } if(res==='HBP') q.hbp++;
     g.cells.push(a); g.times[g.spot]++; ab=null; g.b=g.s=0; g.spot=(g.spot+1)%9; if(x.runs) runs(x.runs,x.er||0,x.chg); if(x.outs) outs(x.outs); };
   g.pit[g.pid]=blank(); g.pens.push(g.pid);
-  c.ev.forEach((e,i)=>{ const q=P();
+  (c.ev||[]).forEach((e,i)=>{ const q=P();
     if(e.k==='p'){ const a=start(), r=e.r, st=r!=='b'&&r!=='h', sw=r==='f'||r==='x'||r==='s', sd=(()=>{ const h=a.who.h||'R'; return h==='S'?(hand(g.pid)==='R'?'L':'R'):h; })();
       if(g.b===1&&g.s===1){ q.oo++; if(st) q.oow++; }
       a.p.push({t:e.t,r,i,b:g.b,s:g.s}); q.n++; const t=q.p[e.t]||(q.p[e.t]={t:0,s:0,w:0,m:0}); t.t++; q[sd].n++; if(st){ q.s++; t.s++; } if(sw){ q.w++; t.w++; q[sd].w++; } if(r==='s'){ q.m++; t.m++; q[sd].m++; }
