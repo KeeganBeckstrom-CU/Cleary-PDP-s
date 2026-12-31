@@ -2597,6 +2597,7 @@ body:not([data-tab="clubhouse"]) .ann-pill{display:none}
     <a href="#leaders" data-tab="leaders"><span class="tl long">Leaderboards</span><span class="ts">Leaders</span></a>
     <a href="#stats" data-tab="stats"><span class="tl long">Statistics</span><span class="ts">Stats</span></a>
     <a href="#report" data-tab="report"><span class="tl">Report</span></a>
+    <a href="#classes" data-tab="classes"><span class="tl">Classes</span></a>
     <a href="#pens" data-tab="pens" hidden><span class="tl long">Bullpens</span><span class="ts">Pens</span></a>
     <a href="#recap" data-tab="recap" hidden><span class="tl long">Monday Recap</span><span class="ts">Recap</span></a>
     <a href="#cheats" data-tab="cheats"><span class="tl long">Coach's Cheats</span><span class="ts">Cheats</span></a>
@@ -2614,6 +2615,7 @@ body:not([data-tab="clubhouse"]) .ann-pill{display:none}
 <main id="tab-opponents" hidden><div class="content" id="oppBody"></div></main>
 <main id="tab-stats" hidden><div class="content" id="statsBody"></div></main>
 <main id="tab-cheats" hidden><div class="content" id="cheatsBody"></div></main>
+<main id="tab-classes" hidden><div class="content" id="classBody"></div></main>
 <main id="tab-pens" hidden><div class="content" id="pensBody"></div></main>
 <main id="tab-report" hidden><div class="content" id="reportBody"></div></main>
 <main id="tab-chat" hidden><div class="content" id="chatBody"></div></main>
@@ -7236,6 +7238,7 @@ const CM_IC={
   stats:'<path d="M4 20.5h16M6.5 17v-5M12 17V5M17.5 17V9"/>',
   profile:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.4-6.3 7.5-6.3s6.900 2.300 7.500 6.300"/>',
   cheats:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  classes:'<path d="M2.5 9.5L12 5l9.500 4.500L12 14z"/><path d="M6.500 11.500V16c1.500 1.600 3.300 2.400 5.500 2.400s4-.8 5.500-2.400v-4.500M21.500 9.500V15"/>',
   pens:'<path d="M6 4h12v16H6zM10 4v16M14 4v16M6 9.300h12M6 14.700h12"/>',
   lab:'<path d="M9.500 3h5M10.500 3v6L5 18.500a1.600 1.600 0 0 0 1.400 2.500h11.200a1.600 1.600 0 0 0 1.400-2.500L13.500 9V3M7.500 15h9"/>',
   opponents:'<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.6"/>',
@@ -7248,7 +7251,7 @@ const CM_IC={
 const cmIcon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CM_IC[k]||CM_IC['daily-work']}</svg>`;
 // The menu order: the big button, the one beside it, then the tiles
 // One big card for the day, two shortcuts on it, four tiles. Everything else is in the menu at the top right.
-const CM_ORDER={p:{main:'daily-work',quick:['personal-plan','home'],tiles:['chat','schedule','opponents','leaders'],more:[]},c:{main:'coach-view',quick:['pens','home'],tiles:['chat','schedule','opponents','leaders'],more:['recap','cheats']}};
+const CM_ORDER={p:{main:'daily-work',quick:['personal-plan','home'],tiles:['chat','schedule','classes','opponents','leaders'],more:[]},c:{main:'coach-view',quick:['pens','home'],tiles:['chat','schedule','classes','opponents','leaders'],more:['recap','cheats']}};
 // Undo the walk-in fade, so the menu is there when you come back
 function clubReset(){ const c=document.getElementById('clubBody'); if(!c) return; c.classList.remove('cm-out'); const z=c.querySelector('.club-stage.zoom'); if(z) z.classList.remove('zoom'); }
 window.addEventListener('pageshow',clubReset); window.addEventListener('hashchange',clubReset);
@@ -7256,7 +7259,7 @@ function renderClubhouse(allowed){
   const el=document.getElementById('clubBody'); if(!el) return;
   const coach=isCoachUser()&&!window.VIEW_AS;
   const unread=(()=>{ try{ return chatUnreadTotal(); }catch(e){ return 0; } })();
-  const names={pens:'Bullpens',home:'Staff Board',recap:'Monday Recap'}; CLUB_STOPS.forEach(s=>{ const r=coach?s.c:s.p; if(r) names[r[1]]=r[0]; });
+  const names={classes:'Classes',pens:'Bullpens',home:'Staff Board',recap:'Monday Recap'}; CLUB_STOPS.forEach(s=>{ const r=coach?s.c:s.p; if(r) names[r[1]]=r[0]; });
   const O=CM_ORDER[coach?'c':'p'], has=d=>names[d]&&allowed.includes(d), main=O.main, quick=O.quick.filter(has), rest=O.tiles.filter(has);
   window.CM_MORE=O.more.filter(has).map(d=>[d,names[d]]);
   const nm=(typeof S!=='undefined'&&S&&S.name)||(document.getElementById('heyName')||{}).textContent||(coach?'Coach':'Pitcher');
@@ -9116,15 +9119,15 @@ function showTab(){
   const t=(location.hash||'#clubhouse').slice(1).split(':')[0];   // #chat:<which chat>
   if(t==='recap'){ history.replaceState(null,'','#'+(window._lastTab&&window._lastTab!=='recap'?window._lastTab:'home')); showTab(); if(isCoachUser()&&!window.VIEW_AS&&window.openRecap) window.openRecap(0); return; }
   const coachU=isCoachUser(), viewing=!!window.VIEW_AS;
-  const PT=['clubhouse','home','daily-work','personal-plan','schedule','opponents','leaders','stats','chat','alerts','profile'];   // Month and Lift tabs removed (lifting lives in its own app)
+  const PT=['clubhouse','home','daily-work','personal-plan','schedule','classes','opponents','leaders','stats','chat','alerts','profile'];   // Month and Lift tabs removed (lifting lives in its own app)
   const labOk=!!(window.labTabOk&&window.labTabOk());   // Pitching Lab: returners (and coaches)
   if(labOk&&(!coachU||viewing)) PT.push('lab');
-  const allowed=coachU?(viewing?PT:['clubhouse','home','schedule','opponents','leaders','stats','chat','alerts','pens','recap','coach-view','cheats'].concat(labOk?['lab']:[])):PT;
+  const allowed=coachU?(viewing?PT:['clubhouse','home','schedule','classes','opponents','leaders','stats','chat','alerts','pens','recap','coach-view','cheats'].concat(labOk?['lab']:[])):PT;
   document.querySelectorAll('.tabs a[data-tab]').forEach(a=>{ a.hidden=!allowed.includes(a.dataset.tab); });
   renderModeBar();
   const tab=allowed.includes(t)?t:'clubhouse';
   document.body.classList.toggle('on-club',tab==='clubhouse'); document.body.dataset.tab=tab; window._lastTab=tab;
-  ['clubhouse','opponents','leaders','stats','cheats','home','daily-work','month','personal-plan','schedule','lift','chat','alerts','report','profile','lab','coach-view','pens'].forEach(n=>{ const el=document.getElementById('tab-'+n); if(el) el.hidden=n!==tab; });
+  ['clubhouse','opponents','leaders','stats','cheats','home','daily-work','month','personal-plan','schedule','lift','chat','alerts','report','profile','lab','coach-view','pens','classes'].forEach(n=>{ const el=document.getElementById('tab-'+n); if(el) el.hidden=n!==tab; });
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===tab?'page':'false'));
   render();
   if(tab==='coach-view') renderCoach();
@@ -9142,6 +9145,7 @@ function showTab(){
   if(tab==='lab'&&window.renderLab) window.renderLab();
   if(tab==='stats'&&window.renderStats) window.renderStats();
   if(tab==='pens'&&window.renderPens) window.renderPens();
+  if(tab==='classes'&&window.renderClasses) window.renderClasses();
   chatBadge();
   window.scrollTo(0,0);
 }
@@ -9285,7 +9289,7 @@ async function afterLogin(user){
 }
 function clearLocal(){
   S={ name:'', role:'SP', weeks:{}, overrides:{} }; LOG.entries={}; C={athletes:{},examplesRemoved:true,edits:{}};
-  try{ localStorage.removeItem('clySched2'); localStorage.removeItem('clyLogs1'); localStorage.removeItem('clyCoach2'); localStorage.removeItem('clyCoach3'); localStorage.removeItem('clyTeam1'); localStorage.removeItem('clyCal1'); }catch(e){}
+  try{ localStorage.removeItem('clySched2'); localStorage.removeItem('clyLogs1'); localStorage.removeItem('clyCoach2'); localStorage.removeItem('clyCoach3'); localStorage.removeItem('clyTeam1'); localStorage.removeItem('clyCal1'); localStorage.removeItem('clyClasses1'); }catch(e){}
 }
 
 if(CLOUD){
@@ -12591,6 +12595,151 @@ document.addEventListener('keydown',e=>{ const t=e.target; if(t.id==='ctIn'&&e.k
 document.addEventListener('input',e=>{ const t=e.target; if(t.id==='ctIn'){ grow(t); if(!editing) jset(draftK(),t.value); } else if(t.id==='ctQ'){ q=t.value; found=null; clearTimeout(findT); $('#ctList').innerHTML=listHTML(); if(q.trim().length>1) findT=setTimeout(async()=>{ const s=q; try{ const r=await call('chat_find',{q:s}); if(s===q){ found=r; const l=$('#ctList'); if(l) l.innerHTML=listHTML(); } }catch(x){} },300); } });
 document.addEventListener('change',e=>{ if(e.target.id==='ctFile'){ const f=e.target.files[0]; e.target.value=''; pick(f); } });
 sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) return clearInterval(t0); sync(); },700);
+})();
+</script>
+<script>
+// ===== Classes (Dec 31, 2026): who is in class when, Monday to Friday, and which classes run into a practice or a game =====
+// Schedules are one row in the database (team_data, id 'classes'), loaded from the coaches' spreadsheet inside this tab. No schedules are written in this file: it is public.
+//   data: { who:{ <roster id>:{ mon:[['08:30','10:00'],...], tue:..., thu:... } }, start:'YYYY-MM-DD', end:'YYYY-MM-DD' }   start and end are the first and last day of classes; either can be blank
+// Practices and games come from the team calendar (calDays). Lifting, meetings and hitters-only work do not count.
+(function(){
+const DAY=[['mon','Monday'],['tue','Tuesday'],['wed','Wednesday'],['thu','Thursday'],['fri','Friday']], KEY='clyClasses1';
+let D=null, forUser='', err=false, last=0, busy=false, view='day', sel='', draft=null;
+const cloud=()=>!!(window.CLOUD_MODE&&typeof sb!=='undefined'&&sb&&ME), uid=()=>(typeof ME!=='undefined'&&ME&&ME.id)||'local';
+const box=()=>document.getElementById('classBody'), open=()=>{ const t=document.getElementById('tab-classes'); return t&&!t.hidden; };
+const now=()=>ymd(new Date()), coach=()=>isCoachUser()&&!window.VIEW_AS;
+const shift=(k,n)=>ymd(addDays(parse(k),n)), dow=k=>parse(k).getDay(), monday=k=>shift(k,-((dow(k)+6)%7));
+const long=k=>`${DOWL[dow(k)]}, ${sFmt(k)}`;
+const mins=t=>+t.slice(0,2)*60+ +t.slice(3,5), t12=t=>{ const h=+t.slice(0,2); return `${h%12||12}:${t.slice(3,5)}`; }, ap=t=>+t.slice(0,2)<12?'AM':'PM';
+const span=([a,b])=>ap(a)===ap(b)?`${t12(a)}–${t12(b)} ${ap(b)}`:`${t12(a)} ${ap(a)}–${t12(b)} ${ap(b)}`;
+const men=()=>CLEARY_ROSTER.filter(r=>!r.test), lastN=r=>r.n.split(' ').slice(-1)[0];
+
+function local(){ if(forUser===uid()) return; forUser=uid(); D=null; last=0; try{ D=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){} }
+async function load(){
+  if(busy||!cloud()||Date.now()-last<30000) return; busy=true; last=Date.now();
+  try{ const {data,error}=await sb.from('team_data').select('data').eq('id','classes').maybeSingle(); if(error) throw error; err=false; D=(data&&data.data)||{}; try{ localStorage.setItem(KEY,JSON.stringify(D)); }catch(e){} }
+  catch(e){ err=true; }
+  busy=false; if(open()) draw();
+}
+
+// ---------- practices and games on a day ----------
+const isGame=t=>calKind(t)==='game', isPrac=t=>!/\boff\b|\bno practice|cancel/i.test(t)&&(/practice/i.test(t)||(calKind(t)==='prac'&&!/\bhitting\b/i.test(t)));
+function team(k){
+  const on=(calDays()[k]||[]).filter(e=>isPrac(e.t)||isGame(e.t)).map(e=>{ const g=!isPrac(e.t), timed=e.s.includes('T');
+    if(!timed) return {t:e.t,g,all:true,when:'Time not set'};
+    const a=e.s.slice(0,10)===k?mins(e.s.slice(11,16)):0, b=e.e&&e.e.includes('T')?(e.e.slice(0,10)===k?mins(e.e.slice(11,16)):1440):a+120;   // no end time on the calendar: two hours
+    return {t:e.t,g,a,b,when:calWhen(e,k)}; });
+  if(!on.some(x=>x.g)) SCHED.forEach(g=>{ if(k<g.d||k>(g.e||g.d)) return; const m=/(\d+):(\d+)\s*(AM|PM)/i.exec(g.t||''), a=m?((+m[1]%12)+(/PM/i.test(m[3])?12:0))*60+ +m[2]:0;   // on the app's schedule but not on the calendar
+    on.push({t:g.at==='tourn'?g.opp:`Game ${gameVs(g)}`,g:true,all:!m,a,b:1440,when:g.t||'Time not set'}); });
+  return on;
+}
+// An all-day game takes the whole day. A practice with no time cannot be compared, so it marks nobody.
+const clash=(ev,[s,e])=>ev.filter(x=>x.all?x.g:mins(s)<x.b&&mins(e)>x.a);
+function offWhy(k){
+  const c=DAY[dow(k)-1]; if(!c) return 'No classes on weekends.';
+  if(D.start&&k<D.start) return `Classes start ${long(D.start)}.`; if(D.end&&k>D.end) return 'The semester is over.';
+  const x=(calDays()[k]||[]).find(e=>/\bno class|spring break/i.test(e.t)); if(x) return `No classes: ${x.t}.`;
+  return Object.values(D.who||{}).some(w=>(w[c[0]]||[]).length)?'':`No ${c[1]} classes.`;
+}
+function slots(k){ if(offWhy(k)) return []; const d=DAY[dow(k)-1][0], m={}; men().forEach(r=>((D.who[r.id]||{})[d]||[]).forEach(t=>(m[t.join('-')]=m[t.join('-')]||{t,l:[]}).l.push(lastN(r))));
+  const ev=team(k); return Object.values(m).sort((a,b)=>mins(a.t[0])-mins(b.t[0])||mins(a.t[1])-mins(b.t[1])).map(s=>({...s,l:s.l.sort((a,b)=>a.localeCompare(b)),hit:clash(ev,s.t)})); }
+
+// ---------- drawing ----------
+const evs=k=>{ const l=team(k); return l.length?`<div class="cl-evs">${l.map(x=>`<div class="cl-ev ${x.g?'g':''}"><b>${esc(x.t)}</b><span>${esc(x.when)}</span></div>`).join('')}</div>`:''; };
+const why=h=>`Conflicts with ${h.map(x=>`${esc(x.t)}${x.all?'':` (${esc(x.when)})`}`).join(' and ')}`;
+const nBad=l=>new Set(l.filter(s=>s.hit.length).flatMap(s=>s.l)).size;
+function dayHTML(k){
+  const off=offWhy(k), l=slots(k), bad=nBad(l), wk=monday(k);
+  return `<div class="cl-nav"><button type="button" data-clwk="-7" aria-label="Previous week">‹</button><div class="cl-strip">${DAY.map(([,n],i)=>{ const d=shift(wk,i), b=nBad(slots(d)); return `<button type="button" data-clday="${d}" aria-pressed="${d===k}" class="${d===now()?'today':''}" aria-label="${long(d)}${b?`, ${b} with a conflict`:''}"><span>${n.slice(0,3)}</span><b>${parse(d).getDate()}</b>${b?`<i>${b}</i>`:''}</button>`; }).join('')}</div><button type="button" data-clwk="7" aria-label="Next week">›</button></div>
+    <div class="cl-h"><h2>${long(k)}</h2>${k===now()?'<em>Today</em>':'<button type="button" data-cltoday>Go to today</button>'}</div>
+    ${evs(k)}${off?`<p class="cl-no">${esc(off)}</p>`:`<p class="cl-sum ${bad?'bad':''}">${bad?`${bad} ${bad===1?'pitcher has':'pitchers have'} a conflict`:team(k).length?'No conflicts':'No practice or game on the calendar'}</p>
+    <div class="cl-list">${l.map(s=>`<section class="cl-s ${s.hit.length?'bad':''}"><h3>${span(s.t)}</h3><div><ul>${s.l.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>${s.hit.length?`<p>${why(s.hit)}</p>`:''}</div></section>`).join('')}</div>`}`;
+}
+function weekHTML(k){
+  const wk=monday(k);
+  return `<div class="cl-nav"><button type="button" data-clwk="-7" aria-label="Previous week">‹</button><h2>${sFmt(wk)} – ${sFmt(shift(wk,4))}</h2><button type="button" data-clwk="7" aria-label="Next week">›</button></div>
+    <div class="cl-week">${DAY.map(([,n],i)=>{ const d=shift(wk,i), off=offWhy(d), l=slots(d); return `<section class="cl-d ${d===now()?'today':''} ${off?'off':''}"><button type="button" class="cl-dh" data-clday="${d}" aria-label="Open ${long(d)}"><b>${n}</b><span>${sFmt(d)}</span><i aria-hidden="true">›</i></button>
+      ${evs(d)}${off?`<p class="cl-no">${esc(off)}</p>`:l.map(s=>`<div class="cl-w ${s.hit.length?'bad':''}"><b>${span(s.t)}</b><p>${s.l.map(esc).join(', ')}</p></div>`).join('')}</section>`; }).join('')}</div>`;
+}
+function mineHTML(){
+  const pid=(rosterOf(S)||{}).id||S.pid, w=(D.who||{})[pid]||{}, k=now();
+  const on=d=>offWhy(d)?[]:(w[(DAY[dow(d)-1]||[])[0]]||[]).slice().sort((a,b)=>mins(a[0])-mins(b[0]));
+  const list=d=>{ const ev=team(d); return `<div class="cl-list">${on(d).map(t=>{ const h=clash(ev,t); return `<section class="cl-s me ${h.length?'bad':''}"><h3>${span(t)}</h3><div>${h.length?`<p>${why(h)}</p>`:'<p class="ok">Class</p>'}</div></section>`; }).join('')}</div>`; };
+  let nx=''; if(!on(k).length) for(let i=1;i<150&&!nx;i++) if(on(shift(k,i)).length) nx=shift(k,i);
+  return `<div class="cl-h"><h2>${long(k)}</h2><em>Today</em></div>${evs(k)}${on(k).length?list(k):`<p class="cl-no">You have no in-person classes today.</p>${nx?`<h3 class="cl-nx">Next class day: ${long(nx)}</h3>${evs(nx)}${list(nx)}`:''}`}`;
+}
+function draw(){
+  const el=box(); if(!el) return; local(); const c=coach(), any=D&&D.who&&Object.keys(D.who).length;
+  if(!any){ el.innerHTML=`<div class="cl"><p class="cl-no">${err?'The class schedules did not load. Check your connection, then open this tab again.':cloud()&&!D?'Loading class schedules…':c?'No class schedules yet. Add the spreadsheet to fill this in.':'Class schedules are not up yet.'}</p>${c&&D&&!err||c&&!cloud()?'<button type="button" class="cl-up" data-clfile>Add the spreadsheet</button>':''}</div>`; return; }
+  if(!sel){ let k=now(); if(D.start&&k<D.start) k=D.start; if(!DAY[dow(k)-1]) k=shift(monday(k),7); sel=k; }
+  el.innerHTML=`<div class="cl">${c?`<div class="cl-tabs" role="tablist" aria-label="Classes view">${[['day','Day'],['week','Week']].map(([v,n])=>`<button type="button" role="tab" data-clview="${v}" aria-selected="${view===v}">${n}</button>`).join('')}</div>${view==='week'?weekHTML(sel):dayHTML(sel)}
+    <div class="cl-foot"><p>In-person classes only. Red means the class overlaps a practice or game on the team calendar.</p><button type="button" data-clfile>Update from a spreadsheet</button></div>`:mineHTML()}</div>`;
+}
+window.renderClasses=function(){ local(); draw(); load(); calLoad(); };
+{ const f=calLoad; calLoad=async function(...a){ const r=await f.apply(this,a); if(open()) draw(); return r; }; }
+setInterval(()=>{ if(open()&&!document.hidden) calLoad(true); },120000);
+
+// ---------- reading the coaches' spreadsheet (.xlsx is a zip of small XML files) ----------
+async function unzip(buf){
+  const v=new DataView(buf), u=new Uint8Array(buf); let p=buf.byteLength-22; while(p>=0&&v.getUint32(p,true)!==0x06054b50) p--; if(p<0) throw new Error('That is not an Excel file.');
+  const out={}; let q=v.getUint32(p+16,true);
+  for(let n=v.getUint16(p+10,true);n--;){ const how=v.getUint16(q+10,true), size=v.getUint32(q+20,true), nl=v.getUint16(q+28,true), at=v.getUint32(q+42,true), name=new TextDecoder().decode(u.subarray(q+46,q+46+nl));
+    out[name]=async()=>{ const s=at+30+v.getUint16(at+26,true)+v.getUint16(at+28,true), b=new Blob([u.subarray(s,s+size)]); return how?new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():b.text(); };
+    q+=46+nl+v.getUint16(q+30,true)+v.getUint16(q+32,true); }
+  return out;
+}
+async function sheetRows(buf){
+  const z=await unzip(buf), xml=async n=>new DOMParser().parseFromString(await z[n](),'text/xml'), all=(d,t)=>[...d.getElementsByTagNameNS('*',t)];
+  const str=z['xl/sharedStrings.xml']?all(await xml('xl/sharedStrings.xml'),'si').map(s=>all(s,'t').map(t=>t.textContent).join('')):[];
+  const f=Object.keys(z).filter(n=>/^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))[0]; if(!f) throw new Error('That is not an Excel file.');
+  return all(await xml(f),'row').map(r=>{ const o=[]; all(r,'c').forEach(c=>{ const col=[...c.getAttribute('r').replace(/\d/g,'')].reduce((n,x)=>n*26+x.charCodeAt(0)-64,0)-1, val=all(c,'v')[0], t=c.getAttribute('t'); o[col]=(t==='s'?str[+val.textContent]:t==='inlineStr'?all(c,'t').map(x=>x.textContent).join(''):val?val.textContent:'').trim(); }); return o; });
+}
+function clock(s){ const m=/^(\d{1,2})(?::(\d\d))?\s*(am|pm)?$/i.exec(s.trim()); if(!m) return null; let h=+m[1]; if(m[3]) h=h%12+(/pm/i.test(m[3])?12:0); else if(h<8) h+=12;   // no AM or PM written: 8 to 11 is morning
+  return `${String(h).padStart(2,'0')}:${m[2]||'00'}`; }
+function readClasses(rows){
+  const hi=rows.findIndex(r=>r.some(x=>/^monday$/i.test(x||''))); if(hi<0) throw new Error('No Monday heading was found in that file.');
+  const cols={}; let d=''; const top=rows[hi], tm=rows[hi+1]||[]; for(let c=1;c<Math.max(top.length,tm.length);c++){ if(top[c]) d=(DAY.find(x=>x[1].toLowerCase()===top[c].toLowerCase())||[''])[0]; const p=String(tm[c]||'').split(/\s*[-–]\s*/), a=p.length===2&&clock(p[0]), b=a&&clock(p[1]); if(d&&a&&b) cols[c]=[d,a,b]; }
+  if(!Object.keys(cols).length) throw new Error('No class times were found under the days.');
+  const n=s=>s.toLowerCase().replace(/[^a-z-]/g,''), who={}, miss=[];
+  men().forEach(r=>{ const [f,...l]=r.n.split(' '), ln=n(l.join('')), row=rows.slice(hi+2).find(x=>{ const [a,b]=String(x[0]||'').split(','); return b&&(n(a)===ln||ln.split('-').includes(n(a)))&&n(b).slice(0,3)===n(f).slice(0,3); });
+    if(!row) return miss.push(r.n); const o=who[r.id]={}; Object.entries(cols).forEach(([c,[day,a,b]])=>{ if(/^x$/i.test(row[c]||'')) (o[day]=o[day]||[]).push([a,b]); }); });
+  return {who,miss};
+}
+function pick(){ const i=document.createElement('input'); i.type='file'; i.accept='.xlsx'; i.onchange=async()=>{ const f=i.files[0]; if(!f) return; try{ draft=readClasses(await sheetRows(await f.arrayBuffer())); review(); }catch(e){ toast(e.message||'That file could not be read.'); } }; i.click(); }
+function review(){ const w=Object.values(draft.who), inC=w.filter(x=>Object.keys(x).length).length, o=D||{};
+  showSheet(`<h3 class="cm-mh">Class schedules</h3><div class="cl-rev"><p><b>${w.length} of ${men().length}</b> pitchers found. ${inC} have in-person classes. Position players are left out.</p>${draft.miss.length?`<p class="bad">Not in the file: ${draft.miss.map(esc).join(', ')}</p>`:''}
+    <label>First day of classes<input type="date" id="clA" value="${esc(o.start||'')}"></label><label>Last day of classes<input type="date" id="clB" value="${esc(o.end||'')}"></label><p>This replaces the schedules in the app for everyone.</p><button type="button" class="btn big" data-clsave>Save schedules</button></div>`,'Class schedules'); }
+async function save(b){ const a=document.getElementById('clA').value, z=document.getElementById('clB').value; if(a&&z&&z<a) return toast('The last day is before the first day.'); const next={who:draft.who,start:a,end:z}; b.disabled=true;
+  if(cloud()){ let ok=false; try{ const r=await sb.from('team_data').upsert({id:'classes',data:next,updated_at:new Date().toISOString()},{onConflict:'id'}).select('id'); ok=!r.error&&!!(r.data&&r.data.length); }catch(e){} if(!ok){ b.disabled=false; return toast('That did not save. Check your connection and try again.'); } }
+  D=next; sel=''; try{ localStorage.setItem(KEY,JSON.stringify(D)); }catch(e){} closeSheet(); draw(); toast('Class schedules saved'); }
+
+document.addEventListener('click',e=>{ const q=s=>e.target.closest(s); let b;
+  if(b=q('[data-clview]')){ view=b.dataset.clview; draw(); box().querySelector(`[data-clview="${view}"]`).focus({preventScroll:true}); }
+  else if(b=q('[data-clday]')){ const was=view; sel=b.dataset.clday; view='day'; draw(); if(was==='week') scrollTo(0,0); const x=box().querySelector(`[data-clday="${sel}"]`); if(x) x.focus({preventScroll:true}); }
+  else if(b=q('[data-clwk]')){ const n=b.dataset.clwk; sel=shift(sel,+n); draw(); box().querySelector(`[data-clwk="${n}"]`).focus({preventScroll:true}); }
+  else if(q('[data-cltoday]')){ let k=now(); if(!DAY[dow(k)-1]) k=shift(monday(k),7); sel=k; draw(); }
+  else if(q('[data-clfile]')&&coach()) pick(); else if((b=q('[data-clsave]'))&&coach()&&draft) save(b); });
+const st=document.createElement('style'); st.textContent=`
+#tab-classes .content{max-width:1180px;margin:0 auto} .cl{--red:#FF5468;color:#fff} .cl *{box-sizing:border-box} .cl h2,.cl h3,.cl p,.cl ul{margin:0;padding:0}
+.cl button{font-family:var(--body);color:#fff;cursor:pointer} .cl button:focus-visible{outline:3px solid #2EE6FF;outline-offset:2px}
+.cl-tabs{display:flex;gap:6px;max-width:360px;margin:0 auto 14px;padding:5px;border-radius:16px;background:rgba(5,18,44,.86)} .cl-tabs button{flex:1;min-height:44px;border:0;border-radius:12px;background:none;font:700 18px var(--display);letter-spacing:.03em} .cl-tabs button[aria-selected="true"]{background:linear-gradient(180deg,#C40D42,#A80734)}
+.cl-nav{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:16px} .cl-nav h2{font:700 26px/1 var(--display)} .cl-nav>button{flex:none;width:40px;min-height:62px;border:0;border-radius:14px;background:rgba(122,190,255,.1);font-size:24px} .cl-nav:has(h2)>button{width:46px;min-height:44px}
+.cl-strip{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:620px} .cl-strip button{position:relative;min-height:62px;border:0;border-radius:14px;background:rgba(5,18,44,.86);box-shadow:inset 0 0 0 1px rgba(122,190,255,.2)} .cl-strip span{display:block;font:600 14px/1.2 var(--body);color:#C3D2EA} .cl-strip b{font:700 23px/1.1 var(--display)} .cl-strip .today{box-shadow:inset 0 0 0 2px #2EE6FF} .cl-strip [aria-pressed="true"]{background:#EAF3FF} .cl-strip [aria-pressed="true"] :is(span,b){color:#05122C}
+.cl-strip i{position:absolute;top:-6px;right:-3px;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:#D3203A;font:700 13px/22px var(--body);color:#fff}
+.cl-h{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin-bottom:8px} .cl-h h2{font:700 27px/1.1 var(--display)} .cl-h em{font:600 15px var(--body);color:#2EE6FF} .cl-h button{min-height:44px;padding:0 4px;border:0;background:none;color:#7AF0FF;font-size:15px;font-weight:600}
+.cl-evs{display:grid;gap:6px;margin-bottom:12px} .cl-ev{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:10px 14px;border-radius:12px;background:rgba(34,199,240,.16);font-size:15.5px} .cl-ev.g{background:rgba(255,197,61,.17)} .cl-ev b{font-weight:600} .cl-ev span{color:#D5E3F7}
+.cl-sum{margin:0 2px 10px!important;color:#C3D2EA;font-size:15.5px} .cl-sum.bad{color:var(--red);font-weight:700}
+.cl-list{border-radius:18px;overflow:hidden;background:rgba(5,18,44,.88)} .cl-s{display:grid;gap:6px;padding:14px 16px} .cl-s+.cl-s{border-top:1px solid rgba(122,190,255,.18)} .cl-s h3{font:700 18px/1.3 var(--display);color:#C3D2EA}
+.cl-s ul{list-style:none;columns:2;column-gap:14px} .cl-s li{break-inside:avoid;font:600 17.5px/1.55 var(--body);overflow-wrap:anywhere} .cl-s p{color:#C3D2EA;font-size:14.5px;line-height:1.4} .cl-s ul+p{margin-top:8px} .cl-s.bad :is(li,h3),.cl-s.me.bad p{color:var(--red)} .cl-s.me{grid-template-columns:1fr;gap:4px} .cl-s.me h3{font-size:25px;color:#fff} .cl-s.me.bad h3{color:var(--red)} .cl-s.me p{font-size:15.5px}
+@media (min-width:760px){ .cl-s ul{columns:4} .cl-s:not(.me){grid-template-columns:170px minmax(0,1fr);gap:14px} }
+.cl-week{display:grid;gap:12px} .cl-d{padding:6px 14px 14px;border-radius:18px;background:rgba(5,18,44,.88)} .cl-d.today{box-shadow:inset 0 0 0 2px #2EE6FF} .cl-dh{display:flex;align-items:baseline;gap:10px;width:100%;min-height:48px;padding:10px 0 6px;border:0;background:none;text-align:left} .cl-dh b{font:700 23px/1 var(--display)} .cl-dh span{color:#C3D2EA;font-size:15px} .cl-dh i{margin-left:auto;color:#7AF0FF;font:400 24px/1 var(--body)}
+.cl-w{padding:9px 0} .cl-w+.cl-w{border-top:1px solid rgba(122,190,255,.16)} .cl-w b{font:700 16.5px/1.3 var(--display);color:#C3D2EA} .cl-w p{font:500 16px/1.45 var(--body)} .cl-w.bad :is(b,p){color:var(--red)} .cl-w.bad p{font-weight:600} .cl-d .cl-no{padding:4px 0}
+@media (min-width:980px){ .cl-week{grid-template-columns:1.2fr 1.2fr .8fr 1.2fr .8fr;align-items:start} .cl-dh{flex-wrap:wrap;gap:2px 8px} .cl-dh i{display:none} }
+.cl-no{padding:20px 4px!important;color:#C3D2EA;font-size:16px;line-height:1.45} .cl-nx{margin:4px 0 10px!important;font:700 21px/1.2 var(--display)} .cl-foot{margin-top:18px;color:#B4C5E0;font-size:14px;line-height:1.45} .cl-foot button{min-height:44px;padding:0;border:0;background:none;color:#7AF0FF;font-size:15px;font-weight:600} .cl-up{min-height:48px;padding:0 20px;border:0;border-radius:14px;background:linear-gradient(180deg,#C40D42,#A80734);font-size:16px;font-weight:600}
+.cl-rev{display:grid;gap:12px} .cl-rev p{margin:0;line-height:1.45} .cl-rev .bad{color:#FF8B99} .cl-rev label{display:grid;gap:5px;font-weight:600} .cl-rev input{min-height:46px;padding:0 12px;border-radius:10px;font:500 16px var(--body)}
+@media (max-width:760px){ .n5 .cm-grid{gap:6px!important} .n5 .cm-grid .cm-tile{padding:9px 2px} .n5 .cm-grid .cm-tile b{font-size:clamp(12.5px,3.6vw,15px);letter-spacing:0} }`;
+document.head.appendChild(st);
+if(open()) window.renderClasses();
 })();
 </script>
 </body>
