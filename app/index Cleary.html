@@ -12770,6 +12770,7 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 .aq-r{width:100%;text-align:left;margin-bottom:6px} .aq-r b{white-space:normal}
 .px-sh .px-in textarea{font:500 16px/1.35 var(--body,inherit);font-family:inherit;white-space:pre-wrap;resize:none}
 .pr-nx{margin:8px 0;padding:2px 14px;border-radius:14px;background:rgba(8,24,56,.88);box-shadow:inset 0 0 0 1px rgba(122,190,255,.22)} .pr-nx summary b{display:block;color:#fff} .pr-nx summary small{display:block;color:#B9C9E3;font-size:14px;font-weight:400} .pr-nx .px-note{margin:0 0 10px}
+.du-s{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:10px 0} .du-s div{min-width:0;padding:8px 6px;border-radius:14px;text-align:center;background:rgba(8,24,56,.88);box-shadow:inset 0 0 0 1px rgba(122,190,255,.2)} .du-s .on{background:#A60B38} .du-s b{display:block;font:700 28px/1 var(--display);color:#fff} .du-s span{display:block;margin-top:3px;font-size:14px;color:#DCE7FA;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13313,7 +13314,7 @@ function homeHTML(){ const g=mine(), d=unTag(g.day||{}), did=d.k===TODAY, run=di
   return X.intro('Two minutes at a time. Learn what we look at and who we play.')+`<button type="button" class="px-cta gm-day" data-gm="start" data-id="day" ${did?'disabled':''}><b>Today's Ten</b><span>${did?`Done. ${d.ok} of 10 today. New ones tomorrow.`:'The same ten questions for the whole staff'}</span>${run?`<em>${run} day${run===1?'':'s'} in a row</em>`:''}</button>${oppErr?`<p class="px-note warn">${oppErr}</p>`:''}
   <div class="gm-list">${Object.entries(G).filter(x=>!x[1].hide).map(([k,x])=>{ const b=k==='tag'?Math.max(...[1,2,3].map(l=>(g['tag'+l]||{}).b||0)):(g[k]||{}).b||0; return `<button type="button" class="gm-card g-${k}" data-gm="${k==='tag'?'levels':k==='face'||k==='study'?k:'start'}" data-id="${k}">${X.ic(x.i)}<span><small>${esc(k==='opp'||k==='face'||k==='study'?`${x.t}: ${team||''}`:x.t)}</small><b>${esc(x.n)}</b><p>${esc(x.s)}</p></span>${b&&k!=='study'?`<em>Best ${k==='face'?Math.floor(b/100)+' inning'+(Math.floor(b/100)===1?'':'s'):b}</em>`:''}</button>`; }).join('')}</div>
   ${OPP||X.DEMO?`<label class="px-in"><span>Opponent for the lineup games</span><select data-gmopp>${(OPP||(OPP=fakeOpp())).teams.map(t=>`<option ${t===nextOpp()?'selected':''}>${esc(t.team)}</option>`).join('')}</select></label>`:''}
-  <a class="px-row gm-lu" href="#lookup"><span><b>Look It Up</b><small>Every stat we use, in plain words</small></span><em>›</em></a>
+  <a class="px-row gm-lu" href="#duel"><span><b>Pass the Phone</b><small>Two to four players, one phone. Works on the bus</small></span><em>›</em></a><a class="px-row gm-lu" href="#lookup"><span><b>Look It Up</b><small>Every stat we use, in plain words</small></span><em>›</em></a>
   <h2 class="px-t">This week</h2>${B.length?`<div class="px-card gm-b">${B.slice(0,10).map((r,i)=>`<div class="px-lr"><span><i>${i+1}</i>${esc(r.n)}</span><small>${+r.run>1?+r.run+' days in a row':''}</small><b>${+r.s||0}</b></div>`).join('')}</div>`:'<p class="px-note">Nobody is on the board yet this week. Play one and you will be.</p>'}${missHTML()}${window.PXQ?PXQ.html():''}`; }
 const levels=()=>showSheet(`<div class="px px-sh"><h2>Tag It</h2><p class="px-sub">You are behind the plate. Name each pitch before the next one comes.</p><div class="px-list">${Object.entries(LV).map(([k,l])=>`<button type="button" data-gm="start" data-id="tag" data-lv="${k}"><b>${l.n}</b><small>${l.d}${(mine()['tag'+k]||{}).b?`. Best ${mine()['tag'+k].b}`:''}</small></button>`).join('')}</div></div>`,'Tag It');
 let flown=-1;
@@ -13326,7 +13327,8 @@ addEventListener('hashchange',()=>{ if(!/^#games/.test(location.hash)){ R=raft=f
 X.page('games',{name:'Games',draw,icon:'<path d="M7 8h10a5 5 0 0 1 4.500 7l-.8 2a2.600 2.600 0 0 1-4.500.5L15 16H9l-1.200 1.500A2.600 2.600 0 0 1 3.300 17l-.8-2A5 5 0 0 1 7 8z"/><path d="M8 10.500v3M6.500 12h3M15.500 11h.01M17.500 13h.01"/>'});
 function play(id,Q){ raft=fc=null; flown=-1; R={id,lv:0,Q:Q.map(shapeQ),i:0,sc:0,st:0,ok:0,ans:null,miss:[],t:performance.now()}; location.hash='games:mine'; draw(); scrollTo(0,0); }
 function open(id,team){ if(team) oppT=team; R=raft=fc=null; location.hash='games:mine'; draw(); scrollTo(0,0); if(id==='study') study(); else start(id); }
-window.PXG={counts,redraw,nine,tip,missed,boardNow:()=>BOARD&&BOARD.k===wkOf(TODAY)?BOARD.rows:(board(),[]),play,open,TERMS,CALLS,CALC,oppQ,loadOpp,tagQ,pitchOf,armOf};
+const pool=()=>mix([...termQ(),...callQ(),...PXL.whereQ()]).map(shapeQ);
+window.PXG={pool,counts,redraw,nine,tip,missed,boardNow:()=>BOARD&&BOARD.k===wkOf(TODAY)?BOARD.rows:(board(),[]),play,open,TERMS,CALLS,CALC,oppQ,loadOpp,tagQ,pitchOf,armOf};
 })();
 </script>
 <script>
@@ -13879,6 +13881,30 @@ async function save(){ const v=k=>document.querySelector(`[data-aqf="${k}"]`).va
   const {fresh,...x}=cur; closeSheet(); const p=DB.put({...x,q,a,w,y:v('y')}); PXG.redraw(); const sent=await p; toast(sent?'Saved. It is in Today\'s Ten.':'Saved on this phone. It sends when you have a signal.'); PXG.redraw(); }
 document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('[data-aq],[data-aqs]'); if(!b||!X.side()) return; if(b.dataset.aq!==undefined) form(b.dataset.aq?DB.get(b.dataset.aq):null); else if(b.dataset.aqs==='save') save(); else { closeSheet(); await DB.drop(cur.id); toast('Deleted.'); PXG.redraw(); } });
 window.PXQ={today,get,html,pull:f=>DB.pull(f)};
+})();
+</script>
+<script>
+// ===== Pass the Phone: two to four players, one phone, a question each in turn =====
+// Nothing is saved except the names, on this phone. It works with no signal because the questions are already in the app.
+(function(){
+const X=PX, NTH=['one','two','three','four','five','six','seven','eight','nine','ten']; let N=X.jget('clyPXduel',['','']), D=null;
+const nm=i=>D.P[i].n, turn=()=>D.i%D.P.length, rnd=()=>Math.floor(D.i/D.P.length), last=()=>turn()===D.P.length-1;
+function deal(){ if(!D.pool.length) D.pool=PXG.pool(); return D.pool.shift(); }
+function begin(){ const L=N.map((n,i)=>n.trim()||'Player '+(i+1)); X.jset('clyPXduel',N); D={P:L.map(n=>({n,s:0})),pool:PXG.pool(),i:0,ans:null,over:false}; D.q=deal(); draw(); scrollTo(0,0); }
+// five each, then keep going a round at a time until somebody is alone in front
+const ends=()=>{ const top=Math.max(...D.P.map(p=>p.s)); return last()&&(rnd()>=14||rnd()>=4&&D.P.filter(p=>p.s===top).length===1); };
+function next(){ if(ends()) D.over=true; else { D.i++; D.ans=null; D.q=deal(); } draw(); scrollTo(0,0); }
+const score=()=>`<div class="du-s">${D.P.map((p,i)=>`<div class="${!D.over&&i===turn()?'on':''}"><b>${p.s}</b><span>${esc(p.n)}</span></div>`).join('')}</div>`;
+function html(){ if(!D) return `<a class="px-back" href="#games">‹ Games</a>`+X.intro('One phone, two to four players. Answer yours, then pass it on. Five questions each, and a tie keeps going.')+N.map((n,i)=>`<label class="px-in"><span>Player ${i+1}</span><input data-dun="${i}" maxlength="16" value="${esc(n)}" placeholder="Name"></label>`).join('')+`<div class="px-more two"><button type="button" data-du="less" ${N.length>2?'':'disabled'}>One fewer</button><button type="button" data-du="more" ${N.length<4?'':'disabled'}>Add a player</button></div><button type="button" class="px-send" data-du="go">Start</button><p class="px-note">Works on the bus with no signal.</p>`;
+  if(D.over){ const S=D.P.slice().sort((a,b)=>b.s-a.s), tie=S[0].s===S[1].s; return `<div class="gm-over"><p>Pass the Phone</p><b>${S[0].s}</b><h1>${tie?'Call it a tie':esc(S[0].n)+' wins'}</h1></div>${score()}<button type="button" class="px-send" data-du="go">Play again</button><button type="button" class="px-mini gm-wide" data-du="quit">Change players</button>`; }
+  const q=D.q, a=D.ans; return `<div class="gm-hud"><button type="button" class="px-mini" data-du="quit">Leave</button><div class="gm-inn"><b>${rnd()<5?`Question ${NTH[rnd()]} of five`:'Tied. Keep going'}</b></div></div>${score()}
+  <div class="gm-q"><span>${esc(nm(turn()))}'s turn${q.k?' · '+esc(q.k):''}</span>${(a&&q.art2)||q.art||''}<h1>${esc(q.q)}</h1></div><div class="gm-opts ${q.art2?'two':''}">${q.o.map(o=>`<button type="button" data-du="ans" data-v="${esc(o)}" ${a?'disabled':''} class="${a?(o===q.a?'right':o===a?'wrong':'dim'):''}">${esc(o)}</button>`).join('')}</div>
+  ${a?`<div class="gm-why ${a===q.a?'ok':''}" role="status"><b>${a===q.a?'Right.':`It was: ${esc(q.a)}`}</b><p>${esc(q.y)}</p><button type="button" class="px-send" data-du="next">${ends()?'See who won':'Pass it to '+esc(nm((turn()+1)%D.P.length))}</button></div>`:''}`; }
+function draw(){ if(!X.on('duel')) return; X.sub2(!!D); X.body('duel').innerHTML=html(); }
+const A={go:begin,next,quit:()=>{ D=null; draw(); scrollTo(0,0); },more:()=>{ N.push(''); draw(); },less:()=>{ N.pop(); draw(); },ans:b=>{ if(D.ans) return; D.ans=b.dataset.v; if(D.ans===D.q.a) D.P[turn()].s++; draw(); }};
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-du]'); if(b) A[b.dataset.du](b); });
+document.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.dun!==undefined) N[+t.dataset.dun]=t.value; });
+X.page('duel',{name:'Pass the Phone',hide:true,draw,icon:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>'});
 })();
 </script>
 <script>
