@@ -1,8 +1,8 @@
 // Cleary Pitching service worker.
 // Files with a fingerprint in the name never change, so they are saved once and served from the phone.
 // The page itself still comes from the network first, so everyone gets a new version right away.
-const BUILD = '2a0113d80b';
-const CORE = ['clubhouse.b1dd5cadea.webp','clubhouse-phone.24d3bcc487.webp','fonts/barlow-condensed-latin-600-normal.woff2','fonts/barlow-condensed-latin-700-normal.woff2','fonts/barlow-latin-400-normal.woff2','fonts/barlow-latin-500-normal.woff2','fonts/barlow-latin-600-normal.woff2','fonts/barlow-latin-700-normal.woff2','supabase.1b1f9fe020.js','looks.5dbb39e583.css','screens.543dd8908b.css','app.94a1ef650c.css','part-1.c1e5f89de4.js','part-2.211682b7c9.js','part-3.a118ed000c.js','part-4.f82294d988.js','part-5.cd4e5b560c.js','part-6.939ec79922.js','part-7.86a3a69be6.js','part-8.df91ab1dd2.js','part-9.2fadd9cefb.js','part-10.be5c2b1727.js','part-11.2f4ac65e99.js','part-12.12d0dd324f.js','part-13.e75604730b.js','part-14.70e83393e6.js','part-15.f473a0aeaa.js'];
+const BUILD = '37e4a78690';
+const CORE = ['clubhouse.b1dd5cadea.webp','clubhouse-phone.24d3bcc487.webp','fonts/barlow-condensed-latin-600-normal.woff2','fonts/barlow-condensed-latin-700-normal.woff2','fonts/barlow-latin-400-normal.woff2','fonts/barlow-latin-500-normal.woff2','fonts/barlow-latin-600-normal.woff2','fonts/barlow-latin-700-normal.woff2','supabase.1b1f9fe020.js','looks.5dbb39e583.css','screens.8c4a395ceb.css','app.94a1ef650c.css','part-1.1195819696.js','part-2.bd4fa2e6c2.js','part-3.a118ed000c.js','part-4.0a31a805fc.js','part-5.8612dd5203.js','part-6.939ec79922.js','part-7.13ca4ea385.js','part-8.f9ee785afc.js','part-9.2fadd9cefb.js','part-10.be5c2b1727.js','part-11.2f4ac65e99.js','part-12.12d0dd324f.js','part-13.b531050169.js','part-14.70e83393e6.js','part-15.fa2608fda1.js'];
 const OLD = ['cu-shell'];   // caches of the app this one replaces
 const FILES = 'cu-files-v1', SHELL = 'cu-shell-v2', PAGE = new URL('./', self.registration.scope).href;
 const STAMPED = /\.[0-9a-f]{10}\.[a-z0-9]+$|\/img\/[0-9a-f]{10}\.[a-z]+$|\/fonts\/[^/]+\.woff2$/;
