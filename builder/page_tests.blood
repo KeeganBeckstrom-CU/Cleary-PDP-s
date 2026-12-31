@@ -1,0 +1,32 @@
+namespace pdp_build.page
+
+test "finds blocks in page order and skips tags inside scripts" {
+    let html = "<p>a</p><style>b{}</style><script x>let s='<style>no'</script>"
+    let .Some(one) = next_block(html, 0) else { assert false; return }
+    assert !one.script && one.body == "b{}"
+    let .Some(two) = next_block(html, one.to) else { assert false; return }
+    assert two.script && two.attrs == " x" && two.body == "let s='<style>no'"
+    assert next_block(html, two.to).is_none()
+}
+
+test "lifts an image once and leaves drawn icons alone" {
+    let out: Vec<Image> = []
+    let page = "a data:image/png;base64,aGk= b data:image/png;base64,aGk= c data:image/svg+xml,%3Csvg d"
+    let got = lift_images(page, mut out)?
+    assert out.len() == 1
+    assert out[0].bytes.view_of() == std.bytes.of_str("hi").view_of()
+    assert count(got, out[0].name) == 2
+    assert got.contains("data:image/svg+xml,%3Csvg d")
+    assert !got.contains("base64")
+}
+
+test "an edit that no longer matches stops the build" {
+    let r = try patch("one two two", "demo", "two", "x")
+    assert r.is_err()
+    assert patch("one two", "demo", "two", "x")? == "one x"
+}
+
+test "names carry a fingerprint" {
+    let n = stamped("tex/wood.webp", std.bytes.of_str("x").view_of())
+    assert n.starts_with("tex/wood.") && n.ends_with(".webp") && n.len() == 24
+}

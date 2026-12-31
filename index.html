@@ -1,18 +1,277 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
+<script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
+window.APP_BUILD='3ff932d5e9';
+window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
+window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
+window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
+</script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cleary Pitching</title>
-<meta name="theme-color" content="#002B5C">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="favicon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cleary Pitcher Throwing Schedule</title>
+<link rel="preconnect" href="https://bxnxbyulbjnlkydcmppn.supabase.co" crossorigin>
+<link rel="icon" sizes="any" href="img/d75af47eaf.png">
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- The app itself lives in "index Cleary.html". This page only sends the site address there, keeping anything after ? or # (sign-in links use those). -->
-<script>location.replace('index%20Cleary.html' + location.search + location.hash);</script>
-<meta http-equiv="refresh" content="0; url=index%20Cleary.html">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#002B5C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cleary Pitching">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="application-name" content="Cleary Pitching">
+<link rel="stylesheet" href="app.94a1ef650c.css"><link rel="stylesheet" id="lkLooksCss" href="looks.5dbb39e583.css"><link rel="stylesheet" id="screensCss" href="screens.543dd8908b.css">
+
 </head>
-<body style="background:#002B5C;color:#fff;font:16px system-ui,sans-serif;text-align:center;padding-top:40vh">
-<a href="index%20Cleary.html" style="color:#fff">Open Cleary Pitching</a>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo"><img src="img/8654715898.webp" alt="Cleary University Cougars logo"></div>
+      <div><p class="eyebrow"><img src="img/8654715898.webp" alt="">Cleary University Cougars</p><h1>Pitching<span>Throwing Schedule</span></h1></div>
+    </div>
+    <div class="subwrap"><p class="sub">Your week, your daily work and your log, all in one place.</p><span class="row" style="gap:8px;flex-wrap:nowrap"><button type="button" class="acct-out" id="helpOpenL">Help</button><button type="button" class="acct-out" id="acctOpenL">Account</button></span></div>
+    <div class="acct" id="acct" hidden>
+      <p class="hey">Hey, <span id="heyName"></span></p>
+      <div class="acct-row"><span class="acct-role" id="acctRole"></span><span class="sync saved" id="syncState">Saved</span><button type="button" class="acct-out" id="helpOpen">Help</button><button type="button" class="acct-out" id="acctOpen">Account</button><button type="button" class="acct-out" id="signOut">Sign out</button></div>
+    </div>
+  </div>
+  <div class="progwrap"><div class="seg progseg" role="group" aria-label="Program"><button type="button" data-prog="team">Cleary's Program</button><button type="button" data-prog="personal">Personal Program</button></div></div>
+  <div class="coachbar" id="coachBar" hidden></div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#clubhouse" data-tab="clubhouse"><span class="tl long">Clubhouse</span><span class="ts">Club</span></a>
+    <a href="#home" data-tab="home"><span class="tl">Home</span></a>
+    <a href="#daily-work" data-tab="daily-work"><span class="tl long">Daily Work</span><span class="ts">Daily</span></a>
+    <a href="#personal-plan" data-tab="personal-plan"><span class="tl">Log</span></a>
+    <a href="#schedule" data-tab="schedule"><span class="tl long">Schedule</span><span class="ts">Games</span></a>
+    <a href="#chat" data-tab="chat"><span class="tl">Chat</span><i class="tbadge" id="chatBadge" hidden></i></a>
+    <a href="#profile" data-tab="profile"><span class="tl">Profile</span></a>
+    <a href="#lab" data-tab="lab" hidden><span class="tl long">Pitching Lab</span><span class="ts">Lab</span></a>
+    <a href="#leaders" data-tab="leaders"><span class="tl long">Leaderboards</span><span class="ts">Leaders</span></a>
+    <a href="#stats" data-tab="stats"><span class="tl long">Statistics</span><span class="ts">Stats</span></a>
+    <a href="#report" data-tab="report"><span class="tl">Report</span></a>
+    <a href="#pens" data-tab="pens" hidden><span class="tl long">Bullpens</span><span class="ts">Pens</span></a>
+    <a href="#recap" data-tab="recap" hidden><span class="tl long">Monday Recap</span><span class="ts">Recap</span></a>
+    <a href="#cheats" data-tab="cheats"><span class="tl long">Coach's Cheats</span><span class="ts">Cheats</span></a>
+    <a href="#coach-view" data-tab="coach-view"><span class="tl long">Coach's View</span><span class="ts">Coach</span></a>
+  </nav>
+  <div class="tabbar-line" style="margin:0 -20px"></div>
+</header>
+
+<!-- ============ HOME ============ -->
+<main id="tab-clubhouse" hidden><div id="clubBody"></div><div class="content" id="clubAlt" hidden></div></main>
+<main id="tab-home" hidden><div class="content" id="homeBody"></div></main>
+<main id="tab-schedule" hidden><div class="content" id="schedBody"></div></main>
+<main id="tab-lift" hidden><div class="content" id="liftBody"></div></main>
+<main id="tab-leaders" hidden><div class="content" id="leadBody"></div></main>
+<main id="tab-stats" hidden><div class="content" id="statsBody"></div></main>
+<main id="tab-cheats" hidden><div class="content" id="cheatsBody"></div></main>
+<main id="tab-pens" hidden><div class="content" id="pensBody"></div></main>
+<main id="tab-report" hidden><div class="content" id="reportBody"></div></main>
+<main id="tab-chat" hidden><div class="content" id="chatBody"></div></main>
+<main id="tab-profile" hidden><div class="content" id="profBody"></div></main>
+<main id="tab-lab" hidden><div class="content" id="labBody"></div></main>
+
+<!-- ============ DAILY WORK ============ -->
+<main id="tab-daily-work" class="grid2">
+  <aside class="rail">
+    <section class="panel stack" aria-label="Your throwing days">
+      <div class="railhead"><div><h2 class="h2" style="font-size:22px">Your throwing days</h2><p class="railsum" id="railSum"></p><p class="hint railhint" style="margin-top:2px">Pick when you can throw lives, bullpens and Marty’s Short Boxes. Your plan builds around them.</p></div><button type="button" class="btn ghost sm railtog" id="railTog" aria-expanded="false">Change</button></div>
+      <div class="field"><div class="lrow"><label for="month" class="lbl">Month</label><span class="badge" id="phaseBadge"></span></div>
+        <select id="month" class="big"></select>
+        <p class="hint" id="monthNote"></p></div>
+      <div class="field"><label for="name">Pitcher</label>
+        <input id="name" type="text" placeholder="Your name" autocomplete="name"></div>
+      <div class="weekbox">
+        <div class="lrow"><span class="lbl">Week you're setting</span><button type="button" class="hideBtn" id="clearDays">Clear days</button></div>
+        <div class="nav wkline"><button type="button" id="rPrev" aria-label="Previous week">‹</button><b id="railWeek"></b><button type="button" id="rNext" aria-label="Next week">›</button></div>
+        <p class="hint" id="railWeekNote"></p>
+      </div>
+      <div class="field" id="roleField"><span class="lbl">Role</span>
+        <div class="seg" id="role"><button type="button" data-v="SP">Starter</button><button type="button" data-v="RP">Reliever</button></div></div>
+      <div class="field" id="liveRow"><div class="lrow"><span class="lbl">Live day</span><span class="row" style="gap:6px"><label class="pc">Pitches <input type="number" min="0" max="150" id="pc-live" inputmode="numeric"></label><button type="button" class="hideBtn" data-k="liveHidden">Hide</button></span></div>
+        <div class="days7" data-set="liveDays"></div></div>
+      <div class="field"><div class="lrow"><span class="lbl">Bullpen day</span><label class="pc">Pitches <input type="number" min="0" max="150" id="pc-pen" inputmode="numeric"></label></div>
+        <div class="days7" data-set="penDays"></div>
+        <p class="hint" id="penHint"></p></div>
+      <div class="field" id="sbRow"><div class="lrow"><span class="lbl">Marty’s Short Box day</span><span class="row" style="gap:6px"><label class="pc">Pitches <input type="number" min="0" max="150" id="pc-sb" inputmode="numeric"></label><button type="button" class="hideBtn" data-k="sbHidden">Hide</button></span></div>
+        <div class="days7" data-set="sbDays"></div></div>
+      <div class="field"><span class="lbl">Off day <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></span>
+        <div class="days7" data-set="offDays"></div></div>
+      <label class="check" id="ntWrap"><input type="checkbox" id="noThrow"><span>No-throw day right after the bullpen</span></label>
+      <div class="lrow"><p class="hint">Tap any date on the calendar for a one-off change.</p><button type="button" class="hideBtn" id="resetWeek">Reset week</button></div>
+      <button type="button" class="btn railDone" id="railDone">Done, show my day</button>
+    </section>
+  </aside>
+  <div class="content">
+    <div class="newsbanner" id="newsBanner" hidden></div>
+    <div class="penbanner" id="penBanner" hidden></div>
+    <section class="panel detail" id="detail" aria-live="polite"></section>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="nav"><button type="button" id="wPrev" aria-label="Previous week">‹</button><button type="button" id="wNext" aria-label="Next week">›</button><h2 id="wTitle">Week</h2></div>
+        <div class="row"><button class="btn ghost" type="button" id="wToday">This week</button><button class="btn" type="button" id="copyWeek">Copy week</button></div>
+      </div>
+      <p class="whyw" id="wWhy"></p>
+      <div class="summary" id="wSummary" style="margin-top:12px"></div>
+      <div class="weekbar" id="week"></div>
+      <div class="ckey" id="wKey"></div>
+    </section>
+  </div>
+</main>
+
+<!-- ============ MONTH ============ -->
+<main id="tab-month" hidden>
+  <div class="content">
+    <section class="panel">
+      <p class="eyebrow3">Monthly calendar</p>
+      <div class="toolbar">
+        <div class="nav"><button type="button" id="mPrev" aria-label="Previous month">‹</button><button type="button" id="mNext" aria-label="Next month">›</button><h2 id="mTitle">Month</h2><span class="badge" id="mSub"></span></div>
+      </div>
+      <p class="hint" style="margin-top:6px">Every day of the month, colored by intensity. Tap a day to open its daily work.</p>
+      <div class="ckey" id="mKey"></div>
+            <div style="margin-top:10px"><div class="rpe"><b>What is RPE %?</b> Rate of Perceived Exertion: how hard a throw feels compared with your max effort. <span><i class="hi"></i>100% is everything you have.</span> <span><i class="hi"></i>85–100% is game intent.</span> <span><i class="mo"></i>70–85% is firm but controlled.</span> <span><i class="li"></i>50–70% is easy, loose catch play.</span> Go by feel, not the radar gun.</div></div>
+      <div class="month" id="monthGrid" style="margin-top:14px"></div>
+      <p class="mkey">LT Light · MOD Moderate · HI High-intensity throw · PEN Bullpen · SB Marty’s Short Box · LIVE Live · NT No throw · OFF Off · ✓ logged</p>
+      <div class="guide"><h3 class="h3">Intensity guide</h3><div id="legend"></div></div>
+    </section>
+  </div>
+</main>
+
+<!-- ============ PERSONAL PLAN (LOG) ============ -->
+<main id="tab-personal-plan" hidden>
+  <div class="content">
+    <section class="panel loghero">
+      <div class="lh-top"><div><p class="eyebrow3" style="color:#E7B9C6">Daily Log</p><h2 class="h2" id="ppTitle">Personal Plan</h2><p class="hint" id="ppSaveNote">Log how each day actually went. It saves on this device.</p></div></div>
+      <div class="lh-stats" id="logStats"></div>
+    </section>
+    <section class="panel stack">
+      <div class="toolbar">
+        <div class="nav"><button type="button" id="ppPrev" aria-label="Previous week">‹</button><button type="button" id="ppNext" aria-label="Next week">›</button><h2 id="ppWeek">Week</h2></div>
+        <button class="btn ghost" type="button" id="ppToday">Today</button>
+      </div>
+      <div class="strip" id="ppStrip"></div>
+    </section>
+    <section class="panel logcard">
+      <div class="logday">
+        <button type="button" class="dnav" id="logPrevDay" aria-label="Previous day">‹</button>
+        <div class="ld-mid"><p class="ld-date" id="logDate"></p><div class="planbox" id="ppPlanBox"></div></div>
+        <button type="button" class="dnav" id="logNextDay" aria-label="Next day">›</button>
+      </div>
+      <div class="logprog" id="logProg"></div>
+      <div class="row quickrow"><button type="button" class="btn big" id="logAsPlan">✓ Did it as planned</button><button type="button" class="btn ghost" id="ppClearDay">Clear day</button><span class="hint saved" id="ppSaved"></span></div>
+      <form class="logform" id="ppForm" onsubmit="return false">
+        <div class="lstep" data-step="what"><h3><span class="snum">1</span>What did you do?</h3>
+          <div class="iseg" id="fIntensity"><button type="button" class="hi" data-v="high">High</button><button type="button" class="mo" data-v="mod">Moderate</button><button type="button" class="li" data-v="light">Light</button><button type="button" class="no" data-v="none">No throw</button><button type="button" class="of" data-v="off">Off</button></div>
+          <span class="lbl" style="margin-top:4px">Mound work</span>
+          <div class="eseg" id="fEvent"><button type="button" data-v="">None</button><button type="button" data-v="pen">Bullpen</button><button type="button" data-v="sb">Marty’s Short Box</button><button type="button" data-v="live">Live</button></div>
+        </div>
+        <div class="lstep" data-step="much"><h3><span class="snum">2</span>How much?</h3>
+          <div class="lgrid">
+            <div class="field" id="pitchField"><label for="fPitches">Pitches</label><div class="stepper"><button type="button" data-step="fPitches:-5">−5</button><input type="number" id="fPitches" min="0" max="150" inputmode="numeric" placeholder="0"><button type="button" data-step="fPitches:5">+5</button></div><div class="qchips"><button type="button" data-q="fPitches:15">15</button><button type="button" data-q="fPitches:20">20</button><button type="button" data-q="fPitches:25">25</button><button type="button" data-q="fPitches:30">30</button><button type="button" data-q="fPitches:40">40</button></div></div>
+            <div class="field"><label for="fThrows">Total throws</label><div class="stepper"><button type="button" data-step="fThrows:-5">−5</button><input type="number" id="fThrows" min="0" max="400" inputmode="numeric" placeholder="0"><button type="button" data-step="fThrows:5">+5</button></div><div class="qchips"><button type="button" data-q="fThrows:25">25</button><button type="button" data-q="fThrows:35">35</button><button type="button" data-q="fThrows:45">45</button><button type="button" data-q="fThrows:60">60</button><button type="button" data-q="fThrows:75">75</button><button type="button" data-q="fThrows:100">100</button></div><span class="target" id="tThrows"></span></div>
+            <div class="field"><label for="fDist">Max distance (ft)</label><div class="stepper"><button type="button" data-step="fDist:-10">−10</button><input type="number" id="fDist" min="0" max="400" step="5" inputmode="numeric" placeholder="0"><button type="button" data-step="fDist:10">+10</button></div><div class="qchips"><button type="button" data-q="fDist:60">60'</button><button type="button" data-q="fDist:90">90'</button><button type="button" data-q="fDist:120">120'</button><button type="button" data-q="fDist:150">150'</button><button type="button" data-q="fDist:180">180'</button><button type="button" data-q="fDist:250">250'</button></div><span class="target" id="tDist"></span></div>
+            <div class="field"><div class="lrow"><label for="fRpe">Effort (RPE %)</label><button type="button" class="whatbtn" id="rpeHelp" style="font-size:12.5px">What's RPE?</button></div><input type="number" id="fRpe" min="0" max="100" step="5" inputmode="numeric" placeholder="How hard it felt"><div class="qchips"><button type="button" data-q="fRpe:50">50%</button><button type="button" data-q="fRpe:60">60%</button><button type="button" data-q="fRpe:70">70%</button><button type="button" data-q="fRpe:80">80%</button><button type="button" data-q="fRpe:90">90%</button><button type="button" data-q="fRpe:100">100%</button></div></div>
+          </div>
+          <div class="rpe" id="rpeBox" hidden><b>What is RPE %?</b> Rate of Perceived Exertion: how hard a throw feels compared with your max effort. <span><i class="hi"></i>100% is everything you have.</span> <span><i class="hi"></i>85–100% is game intent.</span> <span><i class="mo"></i>70–85% is firm but controlled.</span> <span><i class="li"></i>50–70% is easy, loose catch play.</span> Go by feel, not the radar gun.</div>
+        </div>
+        <div class="lstep" data-step="feel"><h3><span class="snum">3</span>How does your arm feel? <small id="armWord"></small></h3>
+          <div class="armrow" id="armBtns"><button type="button" data-arm="1" class="hi">1</button><button type="button" data-arm="2" class="hi">2</button><button type="button" data-arm="3" class="hi">3</button><button type="button" data-arm="4" class="mo">4</button><button type="button" data-arm="5" class="mo">5</button><button type="button" data-arm="6" class="mo">6</button><button type="button" data-arm="7" class="li">7</button><button type="button" data-arm="8" class="li">8</button><button type="button" data-arm="9" class="li">9</button><button type="button" data-arm="10" class="li">10</button></div>
+          <div class="scale"><span>1 · Really sore</span><span>5 · OK</span><span>10 · Great</span></div>
+          <div class="armhide"><output id="fArmOut" for="fArm">Not set</output><input type="range" id="fArm" min="1" max="10" step="1" value="5" class="slider unset" aria-label="Arm feel"></div>
+          <div class="painq"><span class="lbl">Arm pain or soreness?</span>
+            <div class="eseg three" id="fPain"><button type="button" data-v="n">None</button><button type="button" data-v="s">Just sore</button><button type="button" data-v="y">Pain</button></div>
+            <div class="eseg pwhere" id="fPainAt" hidden><button type="button" data-v="elbow">Elbow</button><button type="button" data-v="shoulder">Shoulder</button><button type="button" data-v="forearm">Forearm</button><button type="button" data-v="other">Other</button></div>
+            <span class="target">Sore and tight is normal, so "Just sore" is only tracked. Sharp, pinching or pain that won't go away is pain, and it goes straight to your coach.</span></div>
+        </div>
+        <div class="lstep" data-step="notes"><h3><span class="snum">4</span>Feel &amp; notes <small>(optional)</small></h3>
+          <div class="qchips tags"><button type="button" data-tag="Felt great">+ Felt great</button><button type="button" data-tag="Felt loose">+ Felt loose</button><button type="button" data-tag="A little tight">+ A little tight</button><button type="button" data-tag="Tired arm">+ Tired arm</button><button type="button" data-tag="Good command">+ Good command</button><button type="button" data-tag="Command was off">+ Command was off</button><button type="button" data-tag="Velo felt up">+ Velo felt up</button><button type="button" data-tag="Worked on my changeup">+ Worked on my changeup</button><button type="button" data-tag="Mechanics felt smooth">+ Mechanics felt smooth</button></div>
+          <textarea id="fNotes" rows="2" placeholder="How did you feel? What went well? What are you working on?" aria-label="Feel and notes"></textarea>
+          <label for="fWork" class="lbl">Extra stretches / work</label>
+          <div class="row" style="flex-wrap:nowrap"><input type="text" id="fWork" placeholder="e.g. sleeper stretch 2×30s"><button type="button" class="btn" id="fWorkAdd">Add</button></div>
+          <div class="chips" id="fWorkList"></div>
+        </div>
+      </form>
+    </section>
+    <div class="kpis" id="ppKpis"></div>
+    <section class="panel" id="ppAC"></section>
+    <section class="panel">
+      <div class="toolbar"><h2 class="h2" style="font-size:20px">Daily throws · last 28 days</h2><div class="summary"><span class="pill p-high"><i></i>High</span><span class="pill p-mod"><i></i>Moderate</span><span class="pill p-light"><i></i>Light</span><span class="pill p-none"><i></i>No throw</span><span class="pill p-off"><i></i>Not logged / off</span></div></div>
+      <div id="ppChart" style="margin-top:10px"></div>
+    </section>
+    <section class="panel stack">
+      <div class="toolbar"><h2 class="h2" style="font-size:20px">Month log</h2>
+        <div class="row clearrow"><button type="button" class="btn ghost sm" id="clrWeek">Clear this week</button><button type="button" class="btn ghost sm" id="clrMonth">Clear this month</button><button type="button" class="btn ghost sm" id="clrAll">Clear my whole log</button></div></div>
+      <div class="tablewrap"><table id="ppTable"></table></div>
+    </section>
+  </div>
+</main>
+
+<!-- ============ COACH'S VIEW ============ -->
+<main id="tab-coach-view" hidden>
+  <div class="content">
+    <section class="panel">
+      <div class="toolbar">
+        <div><h2 class="h2">Coach's View</h2><p class="hint" style="margin-top:4px" id="cvSub"></p></div>
+        <div class="row"><div class="seg3 cvnav" id="cvNav" aria-label="Coach views"><button type="button" data-v="today">Today</button><button type="button" data-v="activity">Activity</button><button type="button" data-v="analytics">Analytics</button><button type="button" data-v="pitchers">Pitchers</button><button type="button" data-v="week">Week</button><button type="button" data-v="plans">Plans</button><button type="button" data-v="grips">Grips</button></div>
+          <button class="btn ghost sm" type="button" id="cvClearEx">Remove examples</button></div>
+      </div>
+    </section>
+    <div class="stack" id="cvBody" style="gap:16px"></div>
+    <section class="panel stack" id="cvNote" hidden></section>
+  </div>
+</main>
+<div class="gate" id="gate" hidden data-mode="loading">
+  <div class="gate-card">
+    <img class="gate-logo" src="img/8654715898.webp" alt="Cleary University Cougars logo">
+    <p class="eyebrow" style="justify-content:center">Cleary University Cougars</p>
+    <h2 class="gate-h">Pitching</h2>
+    <p class="gate-sub" id="gTitle">Sign in</p>
+    <div class="seg" id="gTabs"><button type="button" data-v="in">Sign in</button><button type="button" data-v="up">Create account</button></div>
+    <p class="gate-loading" id="gLoading">Loading your account…</p>
+    <form id="gForm" class="stack" novalidate>
+      <div class="field" id="gName"><label for="gNameIn">Full name</label><input id="gNameIn" type="text" autocomplete="name" placeholder="First and last name"></div>
+      <div class="field" id="gGradeF"><span class="lbl">Class</span><div class="seg seg4" id="gGrade"><button type="button" data-v="FR">Freshman</button><button type="button" data-v="SO">Sophomore</button><button type="button" data-v="JR">Junior</button><button type="button" data-v="SR">Senior</button></div></div>
+      <div class="field" id="gEmailF"><label for="gEmail">Email</label><input id="gEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@email.com"></div>
+      <div class="field" id="gPassF"><label for="gPass" id="gPassLbl">Password</label><input id="gPass" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div>
+      <button class="btn big" type="submit" id="gSubmit">Sign in</button>
+      <p class="gmsg" id="gMsg" role="status" aria-live="polite"></p>
+      <div class="row" style="justify-content:space-between"><button type="button" class="linkbtn" id="gForgot">Forgot password?</button><button type="button" class="linkbtn" id="gBack" hidden>Back to sign in</button></div>
+    </form>
+  </div>
+</div>
+<div class="sheet" id="sheet" hidden><div class="sheet-bd" id="sheetBackdrop"></div><div class="sheet-p" role="dialog" aria-modal="true" aria-label="Drill video"><div class="grab" aria-hidden="true"></div><button type="button" class="sheet-x" id="sheetClose" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="cdrawer" id="cvDrawer" hidden><div class="bd" id="cvDrawerBd"></div><div class="pane" role="dialog" aria-modal="true" aria-labelledby="dName"><div id="cvDrawerBody"></div></div></div>
+<div class="menu" id="cvMenu" hidden></div>
+<div class="menu copydlg" id="copyDlg" hidden role="dialog" aria-label="Copy text"><p class="hint" style="margin:0 0 8px">Your browser blocked copying. Select the text and copy it:</p><textarea id="copyTa" rows="5"></textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" type="button" onclick="document.getElementById('copyDlg').hidden=true">Done</button></div></div>
+<div class="sheet" id="acctSheet" hidden><div class="sheet-bd" id="acctBd"></div><div class="sheet-p" role="dialog" aria-modal="true" aria-labelledby="acctH"><div class="grab" aria-hidden="true"></div><button type="button" class="sheet-x" id="acctX" aria-label="Close">×</button><div id="acctBody"></div></div></div>
+<script>/* Lock first: on the live site the sign-in screen is up before anything else is drawn, and stays up until the account has loaded. */
+(function(){ try{ var u=String(window.WLN_SUPABASE_URL||'').trim().replace(/\/(rest|auth|storage)\/v1.*$/i,'').replace(/\/+$/,''), k=String(window.WLN_SUPABASE_KEY||'').trim();
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(u)||k.length<=20) return;
+  var g=document.getElementById('gate'); document.body.classList.add('gated'); g.hidden=false; g.dataset.mode='loading';
+  setTimeout(function(){ if(g.dataset.mode==='loading'&&!g.hidden){ var l=document.getElementById('gLoading'); if(l) l.textContent='Still loading. Check your connection, then refresh the page.'; } },12000);
+}catch(e){} })();
+</script>
+<script defer src="supabase.1b1f9fe020.js"></script>
+<script defer src="part-1.b0e1d19aaa.js"></script>
+<script defer src="part-2.211682b7c9.js"></script>
+<script defer src="part-3.a118ed000c.js"></script>
+<script defer src="part-4.9b31f40ade.js"></script>
+
+<script defer src="part-5.cd4e5b560c.js"></script>
+
+<script defer src="part-6.939ec79922.js"></script>
+<script defer src="part-7.86a3a69be6.js"></script>
+<script defer src="part-8.df91ab1dd2.js"></script>
+<script defer src="part-9.2fadd9cefb.js"></script>
+<script defer src="part-10.be5c2b1727.js"></script>
+
+<script defer src="part-11.2f4ac65e99.js"></script>
+<script defer src="part-12.12d0dd324f.js"></script>
+<script defer src="part-13.e75604730b.js"></script>
+
+<script defer src="part-14.f473a0aeaa.js"></script>
 </body>
 </html>

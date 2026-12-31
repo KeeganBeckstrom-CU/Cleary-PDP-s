@@ -1,0 +1,201 @@
+/// Builds the fast version of a pitching app from its one-file source. What differs between teams is in site.blood.
+namespace pdp_build
+
+const PAGE: str = pdp_build.site.PAGE
+const DB_URL: str = "https://bxnxbyulbjnlkydcmppn.supabase.co"
+
+struct BadArgs { say: str }
+
+/// Writes `bytes` under `out`, making folders as needed.
+priv fn put(out: str, name: str, move bytes: Vec<u8>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let path = std.path.join(out, name)
+    let slash = path.len()
+    while slash > 0 && path.byte(slash - 1) != '/' { slash -= 1 }
+    std.sys.Fs.make_dir_all(path[0..slash])?
+    std.sys.Fs.write(path, bytes)?
+}
+
+/// Shrinks one file with esbuild. Top-level names stay as they are, because the app's scripts share them.
+priv fn shrink(tool: str, work: str, name: str, text: str) -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let path = std.path.join(work, name)
+    std.sys.write_text(path, text)?
+    let cmd = std.sys.command(tool)
+    std.sys.arg(mut cmd, path)
+    std.sys.arg(mut cmd, "--minify")
+    std.sys.arg(mut cmd, "--charset=utf8")
+    std.sys.arg(mut cmd, "--target=es2020,chrome111,safari16.2")
+    std.sys.arg(mut cmd, "--log-level=error")
+    std.sys.Process.run(cmd)?.stdout
+}
+
+/// The edits made to the app's own code. Each must match exactly, or the build stops.
+priv fn improve(html: str, live: bool, build: str) -> str fails { pdp_build.page.PatchMiss } {
+    let h = html.clone()
+    // Hidden screens are not redrawn. showTab() un-hides a screen before it calls render(), so they are current when opened.
+    h = pdp_build.page.patch(h, "render", "function render(){ clearCache();", "const onScreen=id=>{ const t=document.getElementById(id); return !t||!t.hidden; };\nfunction render(){ clearCache();")?
+    h = pdp_build.page.patch(h, "render hidden", "renderWeek(); renderMonth(); renderLegend(); renderDetail(); if(window.renderPersonal) window.renderPersonal(); }", "renderWeek(); if(onScreen('tab-month')) renderMonth(); renderLegend(); if(onScreen('tab-daily-work')) renderDetail(); if(window.renderPersonal&&onScreen('tab-personal-plan')) window.renderPersonal(); }")?
+    // The lifting sheet is its own file, fetched only if a lifting screen opens.
+    h = pdp_build.page.patch(h, "lift source", "function liftHTML(){ const b=atob(document.getElementById('liftSrc').textContent.trim()), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return new TextDecoder().decode(u); }", "async function liftHTML(){ const r=await fetch('__LIFT__'); if(!r.ok) throw new Error(r.status); return r.text(); }")?
+    h = pdp_build.page.patch(h, "lift wait", "  if(ph.src&&!document.getElementById(ph.src)){ setTimeout(()=>renderLift(force),300); return; }   // sheet not parsed yet\n", "")?
+    h = pdp_build.page.patch(h, "lift frame", "if(ph.src) document.getElementById('liftFrame').srcdoc=liftHTML().replace('/*P3INIT*/',()=>init);", "if(ph.src){ const lf=document.getElementById('liftFrame'); liftHTML().then(t=>{ if(lf.isConnected) lf.srcdoc=t.replace('/*P3INIT*/',()=>init); }).catch(()=>{ liftKey=null; toast('The lifting sheet did not load. Check your connection.'); }); }")?
+    // Fonts and the sign-in library come from this site, not Google and jsDelivr.
+    h = pdp_build.page.patch(h, "font link", "<link href=\"https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=Permanent+Marker&family=Caveat:wght@600;700&display=swap\" rel=\"stylesheet\">\n", "")?
+    h = pdp_build.page.patch(h, "font preconnect", "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n", "")?
+    if live { h = pdp_build.page.patch(h, "db preconnect", pdp_build.site.TITLE, "${pdp_build.site.TITLE}\n<link rel=\"preconnect\" href=\"$DB_URL\" crossorigin>")? }
+    // Without --live the database address is left out, so the copy runs on its own and cannot touch team data.
+    if !live { h = pdp_build.page.patch(h, "database", "window.WLN_SUPABASE_URL = '$DB_URL';", "window.WLN_SUPABASE_URL = '';")? }
+    // Every site on one github.io address shares browser storage. The preview keeps its own, apart from the live app's.
+    if !live { h = pdp_build.page.patch(h, "own storage", "window.PDP_TEAM = 'cu';", "(function(){ var P=Storage.prototype,K='pdpnext:'; ['getItem','setItem','removeItem'].forEach(function(n){ var f=P[n]; P[n]=function(k,v){ return n==='setItem'?f.call(this,K+k,v):f.call(this,K+k); }; }); })();\nwindow.PDP_TEAM = 'cu';")? }
+    // Links in sign-up and password emails keep the address the database already allows; that page forwards here.
+    if live {
+        let old_page = "location.origin+location.pathname.replace(/[^/]*$$/,'${pdp_build.site.LINK}')"
+        h = pdp_build.page.patch(h, "sign-up link", "emailRedirectTo:location.origin+location.pathname", "emailRedirectTo:$old_page")?
+        h = pdp_build.page.patch(h, "password link", "redirectTo:location.origin+location.pathname}", "redirectTo:$old_page}")?
+    }
+    let mark = "window.APP_BUILD='"
+    let at = h.find(mark) ?? 0
+    let end = h.find_from("'", at + mark.len()) ?? 0
+    let old: str = h[at..end + 1]
+    pdp_build.page.patch(h, "build number", old, "window.APP_BUILD='$build'")?
+}
+
+/// Builds `src` into `out`. Returns the lines to print.
+priv fn build(src: str, assets: str, out: str, tool: str, live: bool) -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed, pdp_build.page.PatchMiss } {
+    let original = std.sys.Fs.read_text(std.path.join(src, PAGE))?
+    let html = improve(original, live, "__BUILD__")?
+    // The refreshed look rides on top of the original: its styles load last and its script runs last.
+    let look_css = std.sys.Fs.read_text(std.path.join(assets, "../screens/screens.css"))?
+    let look_js = std.sys.Fs.read_text(std.path.join(assets, "../screens/screens.js"))?
+    html = pdp_build.page.patch(html, "screens", "</body>", "<style id=\"screensCss\">$look_css</style>\n<script>$look_js</script>\n</body>")?
+    let work = std.path.join(out, ".work")
+    std.sys.Fs.remove_tree(out)?
+    std.sys.Fs.make_dir_all(work)?
+
+    // Everything the service worker saves up front, so the second visit is nearly free.
+    let core: Vec<str> = []
+    // Large backgrounds: same pictures as WebP, with the fingerprint in the name.
+    for old in pdp_build.site.PICTURES {
+        let name: str = old[0..old.len() - 4]
+        let bytes = std.sys.Fs.read(std.path.join(assets, "${name}.webp"))?
+        let new = pdp_build.page.stamped("${name}.webp", bytes.view_of())
+        html = html.replace(old, new)
+        if !name.starts_with("tex/") { core.push(new.clone()) }
+        put(out, new, move bytes)?
+    }
+
+    let images: Vec<pdp_build.page.Image> = []
+    let page = std.bytes.Bytes.with_capacity(400_000)
+    let sheets = ""   // the style sheets that follow app.css, in order
+
+    let fonts_text = std.sys.Fs.read_text(std.path.join(assets, "fonts.css"))?
+    for f in std.sys.Fs.list(std.path.join(assets, "fonts"))? {
+        if f.name.starts_with("barlow") && !f.name.contains("-ext-") { core.push("fonts/${f.name}") }
+        put(out, "fonts/${f.name}", std.sys.Fs.read(std.path.join(assets, "fonts/${f.name}"))?)?
+    }
+
+    let at: u64 = 0
+    let n: u64 = 0
+    let lift_file = ""
+    let head_css = fonts_text
+    let pending: Vec<str> = []
+    while pdp_build.page.next_block(html, at) is .Some(b) {
+        let between: str = html[at..b.from]
+        page.push_str(pdp_build.page.lift_images(between, mut images)?)
+        at = b.to
+        if b.attrs.contains("supabase-js") {
+            let lib = std.sys.Fs.read_text(std.path.join(assets, "supabase-2.118.0.js"))?
+            let small = shrink(tool, work, "supabase.js", lib)?
+            let bytes = std.bytes.of_str(small)
+            let name = pdp_build.page.stamped("supabase.js", bytes.view_of())
+            page.push_str("<script defer src=\"$name\"></script>")
+            core.push(name.clone())
+            put(out, name, move bytes)?
+        } else if b.attrs.contains("liftSrc") {
+            let raw = std.enc.base64_decode_vec(std.bytes.of_str(b.body.trim()).view_of(), .Standard)?
+            let sheet = pdp_build.page.lift_images(std.text.from_utf8(raw)?, mut images)?
+            let bytes = std.bytes.of_str(sheet)
+            lift_file = pdp_build.page.stamped("lift.html", bytes.view_of())
+            put(out, lift_file, move bytes)?
+        } else if b.script && b.body.len() < 1500 {
+            page.push_str(html[b.from..b.to])   // the settings and the sign-in lock run in place
+        } else if b.script {
+            n += 1
+            let slot = "@@JS${n}@@"
+            page.push_str("<script defer src=\"$slot\"></script>")
+            pending.push(pdp_build.page.lift_images(b.body, mut images)?)
+        } else if b.attrs.contains("lkLooksCss") || b.attrs.contains("screensCss") {
+            let kind = if b.attrs.contains("screensCss") { "screens" } else { "looks" }
+            let css = shrink(tool, work, "${kind}.css", pdp_build.page.lift_images(b.body, mut images)?)?
+            let bytes = std.bytes.of_str(css)
+            let name = pdp_build.page.stamped("${kind}.css", bytes.view_of())
+            let id = if kind == "screens" { "screensCss" } else { "lkLooksCss" }
+            sheets = "$sheets<link rel=\"stylesheet\" id=\"$id\" href=\"$name\">"
+            core.push(name.clone())
+            put(out, name, move bytes)?
+        } else {
+            head_css = "${head_css}\n${pdp_build.page.lift_images(b.body, mut images)?}"
+            if !page.view_of().is_empty() && !std.bytes.to_str(page.view_of())?.contains("@@CSS@@") { page.push_str("<link rel=\"stylesheet\" href=\"@@CSS@@\">") }
+        }
+    }
+    let tail: str = html[at..html.len()]
+    page.push_str(pdp_build.page.lift_images(tail, mut images)?)
+    let doc = page.to_str()?
+
+    let css = std.bytes.of_str(shrink(tool, work, "app.css", head_css)?)
+    let css_name = pdp_build.page.stamped("app.css", css.view_of())
+    doc = pdp_build.page.patch(doc, "css slot", "<link rel=\"stylesheet\" href=\"@@CSS@@\">", "<link rel=\"stylesheet\" href=\"$css_name\">$sheets")?
+    core.push(css_name.clone())
+    put(out, css_name, move css)?
+
+    for i in 0..pending.len() {
+        let body = pending[i].replace("__LIFT__", lift_file)
+        let js = std.bytes.of_str(shrink(tool, work, "part-${i + 1}.js", body)?)
+        let name = pdp_build.page.stamped("part-${i + 1}.js", js.view_of())
+        doc = pdp_build.page.patch(doc, "script slot", "@@JS${i + 1}@@", name)?
+        core.push(name.clone())
+        put(out, name, move js)?
+    }
+    for im in images { put(out, im.name, im.bytes.clone())? }
+
+    // The build number is the fingerprint of the finished page, which names every file, so any change makes a new one.
+    let id = pdp_build.page.stamp(std.bytes.of_str(doc).view_of())
+    doc = pdp_build.page.patch(doc, "build slot", "__BUILD__", id)?
+    std.sys.write_text(std.path.join(out, "index.html"), doc)?
+    // Old links, home-screen icons and notifications open "index Cleary.html"; send them on.
+    // It refreshes the browser's copy of "./" first: that copy may still be the old page that points back here.
+    std.sys.write_text(std.path.join(out, PAGE), "<!DOCTYPE html><meta charset=\"utf-8\"><title>${pdp_build.site.NAME}</title><script>(function(){ var go=function(){ if(go.d) return; go.d=1; location.replace('./'+location.search+location.hash); }; fetch('./',{cache:'reload'}).then(go,go); setTimeout(go,4000); })()</script><noscript><meta http-equiv=\"refresh\" content=\"1; url=./\"></noscript><body style=\"background:${pdp_build.site.BACK}\">\n")?
+    std.sys.write_text(std.path.join(out, "version.json"), "{\"build\": \"$id\"}")?
+
+    let list = std.text.join(core, "','")
+    let sw = std.sys.Fs.read_text(std.path.join(assets, "sw.js"))?
+    sw = pdp_build.page.patch(sw, "sw build", "__BUILD__", id)?
+    sw = pdp_build.page.patch(sw, "sw files", "__CORE__", "['$list']")?
+    sw = pdp_build.page.patch(sw, "sw cache names", "__NS__", if live { pdp_build.site.CACHE } else { "-pdpnext" }, 2)?
+    sw = pdp_build.page.patch(sw, "sw old caches", "__OLD__", if live { "['cu-shell']" } else { "[]" })?
+    std.sys.write_text(std.path.join(out, "sw.js"), sw)?
+
+    // A live build goes into a repo that already has these.
+    if !live { for name in ["manifest.webmanifest", ".nojekyll", "favicon.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "cu-logo.svg", "cu-logo.png", "cu-logo-hd.png", "push/recap_core.mjs", "fest/clip.webp", "fest/feast.webp", "fest/pumpkins.webp", "fest/tban.webp", "fest/tree.webp", "fest/turkey.webp", "fest/xban.webp"] {
+        put(out, name, std.sys.Fs.read(std.path.join(src, name))?)?
+    } }
+    std.sys.Fs.remove_tree(work)?
+    let kind = if live { "LIVE: uses the team database" } else { "preview: no database" }
+    "built $id ($kind)\npage ${doc.len()} bytes, ${pending.len()} scripts, ${images.len()} images lifted out of the page\n"
+}
+
+/// `pdp_build SRC ASSETS OUT ESBUILD [--live]`
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
+    let a = std.os.args()
+    try {
+        if a.len() < 4 { fail BadArgs { say: "usage: pdp_build SRC ASSETS OUT ESBUILD [--live]" } }
+        let live = a.len() > 4 && a[4] == "--live"
+        std.sys.Stdio.write_out(build(a[0], a[1], a[2], a[3], live)?)?
+        0
+    } catch {
+        BadArgs { say } => { std.sys.Stdio.eprintln(say); 2 }
+        pdp_build.page.PatchMiss { name, found } => { std.sys.Stdio.eprintln("the app changed: edit '$name' matched $found times"); 1 }
+        std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("could not read or write $path"); 1 }
+        std.sys.Nonzero { output } => { std.sys.Stdio.eprintln(output.stderr); 1 }
+        std.Malformed { at } => { std.sys.Stdio.eprintln("bad text at byte $at"); 1 }
+    }
+}

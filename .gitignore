@@ -1,2 +1,5 @@
 node_modules/
 push/node_modules/
+pdp_build
+dist/
+node_modules/

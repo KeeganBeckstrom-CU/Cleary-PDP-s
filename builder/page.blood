@@ -1,0 +1,101 @@
+/// Pure text work: finding blocks in the app page, lifting images out of it, applying edits.
+namespace pdp_build.page
+
+/// An edit that must match the page exactly `count` times.
+pub struct PatchMiss { name: str, found: u64 }
+
+/// An image that was stored as base64 text inside the page.
+pub struct Image { name: str, bytes: Vec<u8> }
+
+/// One `<script>` or `<style>` element. `from..to` covers the tags too.
+pub struct Block { from: u64, to: u64, attrs: str, body: str, script: bool }
+
+/// Counts how often `needle` appears in `hay`.
+pub fn count(hay: str, needle: str) -> u64 {
+    loop (at: u64 = 0, n: u64 = 0) {
+        let hit = hay.find_from(needle, at) ?? std.u64.MAX
+        if hit == std.u64.MAX { break n }
+        continue(hit + needle.len(), n + 1)
+    }
+}
+
+/// Swaps `old` for `new`, refusing unless it appears exactly `want` times, so an edit can never silently miss.
+pub fn patch(src: str, name: str, old: str, new: str, want: u64 = 1) -> str fails { PatchMiss } {
+    let found = count(src, old)
+    if found != want { fail PatchMiss { name: name.clone(), found } }
+    src.replace(old, new)
+}
+
+/// A short content fingerprint for file names.
+pub fn stamp(bytes: [u8]) -> str {
+    let hex = std.enc.hex_32(std.hash.blake3(bytes))
+    hex[0..10].clone()
+}
+
+/// The next `<script>` or `<style>` at or after `at`.
+pub fn next_block(html: str, at: u64) -> Option<Block> {
+    let s = html.find_from("<script", at) ?? std.u64.MAX
+    let c = html.find_from("<style", at) ?? std.u64.MAX
+    if s == std.u64.MAX && c == std.u64.MAX { return .None }
+    let script = s < c
+    let start = if script { s } else { c }
+    let open: u64 = if script { 7 } else { 6 }
+    let close = if script { "</script>" } else { "</style>" }
+    let gt = html.find_from(">", start) ?? std.u64.MAX
+    if gt == std.u64.MAX { return .None }
+    let end = html.find_from(close, gt) ?? std.u64.MAX
+    if end == std.u64.MAX { return .None }
+    .Some(Block {
+        from: start
+        to: end + close.len()
+        attrs: html[start + open..gt].clone()
+        body: html[gt + 1..end].clone()
+        script
+    })
+}
+
+priv fn is_b64(c: u8) -> bool {
+    (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '+' || c == '/' || c == '='
+}
+
+/// Replaces every base64 image in `src` with a link to `img/<fingerprint>`, adding each distinct image to `out` once.
+pub fn lift_images(src: str, mut out: Vec<Image>) -> str fails { std.Malformed } {
+    let owned = std.bytes.of_str(src)
+    let bytes = owned.view_of()
+    let text = std.bytes.Bytes.with_capacity(src.len())
+    let done: u64 = 0
+    let at: u64 = 0
+    while true {
+        let hit = src.find_from("data:image/", at) ?? std.u64.MAX
+        if hit == std.u64.MAX { break }
+        let semi = src.find_from(";", hit) ?? src.len()
+        let kind: view str = src[hit + 11..semi]
+        let is_image = kind == "png" || kind == "webp" || kind == "jpeg"
+        if !is_image || semi + 8 > src.len() || src[semi..semi + 8] != ";base64," {
+            at = hit + 11
+            continue
+        }
+        let from = semi + 8
+        let to = from
+        while to < bytes.len && is_b64(bytes[to]) { to += 1 }
+        let raw = std.enc.base64_decode_vec(bytes[from..to], .Standard)?
+        let ext = if kind == "jpeg" { "jpg" } else { src[hit + 11..semi] }
+        let name = "img/${stamp(raw.view_of())}.${ext}"
+        text.push_str(src[done..hit])
+        text.push_str(name)
+        let known = false
+        for i in out { if i.name == name { known = true } }
+        if !known { out.push(Image { name, bytes: raw }) }
+        done = to
+        at = to
+    }
+    text.push_str(src[done..src.len()])
+    text.to_str()?
+}
+
+/// `dir/name.ext` with a fingerprint: `dir/name.<stamp>.ext`.
+pub fn stamped(path: str, bytes: [u8]) -> str {
+    let dot = path.len()
+    while dot > 0 && path.byte(dot - 1) != '.' { dot -= 1 }
+    "${path[0..dot]}${stamp(bytes)}.${path[dot..path.len()]}"
+}

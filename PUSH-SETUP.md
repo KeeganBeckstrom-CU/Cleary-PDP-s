@@ -39,7 +39,7 @@ If the token ever expires, make a new one and run:
 - GitHub pauses scheduled jobs after 60 days with no commits to the repo; any commit (or re-enabling it in the Actions tab) turns it back on.
 
 ## Updates without closing the app
-Every build writes `version.json`. When a player comes back to the app, it checks that file and reloads itself if there is a newer version, so they never need to swipe the app closed.
+Every build (`./build.sh`) writes `version.json`. When a player comes back to the app, it checks that file and reloads itself if there is a newer version, so they never need to swipe the app closed.
 
 ## Monday 8 AM weekly recap + "Same day as you" (Dec 2026)
 1. Supabase > SQL Editor > New query > paste `push/recap.sql` > Run. (Uses the GitHub token from step 5, nothing to paste in.)
