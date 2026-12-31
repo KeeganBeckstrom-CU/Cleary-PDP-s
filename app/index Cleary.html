@@ -4269,7 +4269,7 @@ document.addEventListener('click',e=>{ if(!e.target.closest('#demoLeave')) retur
 // ===== Coaches can edit a pitcher's whole page =====
 // A coach cannot write a pitcher's own saved data, so each change rides along in the coach's note to that pitcher (coach.patch)
 // with a time stamp. The pitcher's app applies newer changes the next time it opens; the coach's app applies them right away.
-const PATCH_SKIP=new Set(['coach','logs','pre','ex','seedV','patchAt','msgs','msgRead','msgSeen','handled','planAssign','planLive','teamNote','pickAt','pid']);
+const PATCH_SKIP=new Set(['coach','logs','pre','ex','seedV','patchAt','msgs','msgRead','msgSeen','handled','planAssign','planLive','teamNote','pickAt','pid','aar']);
 const jz=v=>JSON.stringify(v===undefined?null:v);
 function patchSnap(a){ const s={f:{},l:{}}; for(const k in a) if(!PATCH_SKIP.has(k)) s.f[k]=jz(a[k]); for(const k in (a.logs||{})) s.l[k]=jz(a.logs[k]); return s; }
 function coachPatchSave(){
@@ -9283,6 +9283,10 @@ if(CLOUD){
     if(window.HAS_COACH_COL===false){ toast('Run the coach-edit setup in Supabase first. This change will not save yet.'); return; }
     setSyncState('saving'); clearTimeout(coachTimers[id]);
     coachTimers[id]=setTimeout(async()=>{
+      // outing reports are saved on their own, so keep the newest ones from the database (another coach may have added one since this page loaded)
+      const cur=await sb.from('player_data').select('aar:coach_edits->aar').eq('user_id',id.replace(/^u-/,'')).maybeSingle();
+      if(cur.error){ setSyncState('error'); toast(`Couldn't save the change for ${cvName(a.name)}. Check your connection.`); return; }
+      if(cur.data&&cur.data.aar){ a.coach=a.coach||{weeks:{},overrides:{}}; a.coach.aar=cur.data.aar; }
       const {data,error}=await sb.from('player_data').update({coach_edits:a.coach||{}}).eq('user_id',id.replace(/^u-/,'')).select('user_id');
       if(error||!data||!data.length){ setSyncState('error'); toast(`Couldn't save the change for ${cvName(a.name)}. Check the coach-edit setup in Supabase.`); }
       else setSyncState('saved');
@@ -9293,7 +9297,7 @@ if(CLOUD){
     const {data}=await sb.from('player_data').select('coach_edits').eq('user_id',ME.id).maybeSingle();
     if(!data) return; const nc=data.coach_edits||{weeks:{},overrides:{}};
     const was=S.coach||{weeks:{},overrides:{}};
-    if(JSON.stringify(nc)!==JSON.stringify(was)){ const strip=o=>JSON.stringify({...o,note:null,msgs:null}), planSame=strip(nc)===strip(was), newMsg=JSON.stringify(nc.msgs||[])!==JSON.stringify(was.msgs||[]); S.coach=nc; clearCache(); render(); renderHome(); toast(planSame?(newMsg?'New message from your coach':'New note from your coach'):'Your coach updated your plan'); }
+    if(JSON.stringify(nc)!==JSON.stringify(was)){ const strip=o=>JSON.stringify({...o,note:null,msgs:null,aar:null}), newAar=JSON.stringify(nc.aar||{})!==JSON.stringify(was.aar||{}), planSame=strip(nc)===strip(was), newMsg=JSON.stringify(nc.msgs||[])!==JSON.stringify(was.msgs||[]); S.coach=nc; clearCache(); render(); renderHome(); toast(planSame?(newMsg?'New message from your coach':newAar?'New from your coach: outing report':'New note from your coach'):'Your coach updated your plan'); }
   };
   window.syncMyName=()=>{ if(!ME||!sb||window.VIEW_AS||ME.role==='coach') return; const n=String(S.name||'').trim(); if(!n||n===ME.full_name) return; ME.full_name=n; const hn=document.getElementById('heyName'); if(hn) hn.textContent=niceFirst(n)||'there'; const rail=document.getElementById('name'); if(rail) rail.value=n; sb.from('profiles').update({full_name:n}).eq('id',ME.id).then(()=>{},()=>{}); };
   document.getElementById('signOut').addEventListener('click',async()=>{ clearTimeout(syncTimer); await pushNow(); await sb.auth.signOut(); });
@@ -12135,6 +12139,289 @@ body[data-tab="coach-view"]:has(#ppEd) :is(.to-club,.lk-btn){display:none!import
 refresh();
 if(cvTab==='practice'&&document.body.dataset.tab==='coach-view') renderCoach();
 if(document.body.dataset.tab==='clubhouse') paintClub();
+})();
+</script>
+<script>
+// ===== Outing reports (AAR), Dec 30, 2026 =====
+// 1) A coach enters the stats from the charts, which opens the report. 2) The pitcher fills it out. 3) The coach evaluates it.
+// Goals are the staff process goals from the Statistics tab (team_settings.stat_goals). Colors grade that one outing only.
+// Where it is kept (no database setup needed; a pitcher can only read his own row, coaches read the staff's):
+//   coach's half:   player_data.coach_edits.aar[id] = {id,date,type,opp,at,s:{stats},done,e:{evaluation},upd,del}   (e is only written once it is marked reviewed)
+//   pitcher's half: player_data.settings.aar[id]    = {a:{answers},sent,seen,upd}
+//   a coach's unfinished evaluation stays on his own device (cu_aar_ev). A pitcher's answers are also backed up on his phone (cu_aar_me).
+(function(){
+const LOCAL=!window.CLOUD_MODE, KEY='cu_aar1', EKEY='cu_aar_ev', MKEY='cu_aar_me', MIN_SW=5, ARM_LOW=4;
+const jget=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }, jset=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+const me=()=>typeof ME!=='undefined'&&ME?ME:null, coachU=()=>isCoachUser(), selfP=()=>!LOCAL&&!!me()&&me().role!=='coach'&&!!S.pid&&!window.VIEW_AS;
+const RO=()=>!LOCAL&&!!window.VIEW_AS;   // a coach looking at a pitcher's app can open his report but not fill it out for him
+let R=[], DR=jget(EKEY)||{}, merged='';
+const merge=(id,pid,name,c,p)=>({id,pid,name,date:c.date,type:c.type,opp:c.opp||'',at:c.at,s:c.s,done:c.done||null,e:c.e||null,a:(p&&p.a)||{},sent:(p&&p.sent)||null,upd:(p&&p.upd)||'',seen:!!(p&&p.seen&&p.seen===c.done)});
+const from=(pid,name,st)=>Object.values((st.coach&&st.coach.aar)||{}).filter(c=>c&&c.id&&!c.del&&c.s&&c.s.p).map(c=>merge(c.id,pid,name,c,(st.aar||{})[c.id]));
+// a pitcher's newer answers on this phone win over older ones that came back from the database (lost signal, second device)
+function restore(){ const u=me().id; if(merged===u) return; merged=u; const b=jget(MKEY); if(!b||b.u!==u||!b.aar) return; let ch=false; S.aar=S.aar||{}; for(const id in b.aar){ if((b.aar[id].upd||'')>((S.aar[id]||{}).upd||'')){ S.aar[id]=b.aar[id]; ch=true; } } if(ch) save(); }
+function sync(){ if(LOCAL) return; if(!me()){ R=[]; merged=''; return; }
+  if(window.VIEW_AS) R=from(window.VIEW_AS,S.name,S); else if(me().role==='coach') R=Object.entries(C.athletes).filter(([id,a])=>/^u-/.test(id)&&!GONE_PIDS.includes(a.pid)).flatMap(([id,a])=>from(id,a.name,a)); else if(S.pid){ restore(); R=from('me',S.name,S); } else R=[]; }
+const load=()=>{ if(LOCAL) R=jget(KEY)||[]; };
+const put=()=>{ if(LOCAL) jset(KEY,R); };
+function savePit(r){ r.upd=new Date().toISOString(); if(LOCAL) return put(); if(!selfP()) return; S.aar=S.aar||{}; S.aar[r.id]={a:r.a,sent:r.sent||null,seen:r.seen?r.done:((S.aar[r.id]||{}).seen||null),upd:r.upd}; jset(MKEY,{u:me().id,aar:S.aar}); save(); }
+// Writes one report into the pitcher's coach_edits, on top of whatever is saved there right now.
+async function saveCoach(r,del){ if(LOCAL){ if(del) R=R.filter(x=>x.id!==r.id); put(); return true; }
+  const a=C.athletes[r.pid]; if(!a||!/^u-/.test(r.pid)) return false; const u=r.pid.slice(2);
+  try{ const g=await sb.from('player_data').select('coach_edits').eq('user_id',u).maybeSingle(); if(g.error||!g.data) return false;
+    const ce=g.data.coach_edits||{weeks:{},overrides:{}}, upd=new Date().toISOString(); ce.aar={...(ce.aar||{}),[r.id]:del?{id:r.id,del:true,upd}:{id:r.id,date:r.date,type:r.type,opp:r.opp,at:r.at,s:r.s,done:r.done||null,e:r.done?r.e:null,upd}};
+    const w=await sb.from('player_data').update({coach_edits:ce}).eq('user_id',u).select('user_id'); if(w.error||!w.data||!w.data.length) return false;
+    a.coach=a.coach||{weeks:{},overrides:{}}; a.coach.aar=ce.aar; return true; }catch(e){ return false; } }
+let pulling=false, pulled=0;
+async function pull(force){ if(LOCAL||pulling||!me()||me().role!=='coach'||window.VIEW_AS||(!force&&Date.now()-pulled<20000)) return false; pulling=true;
+  try{ const q=await sb.from('player_data').select('user_id,p:settings->aar,c:coach_edits->aar'); if(q.error||window.VIEW_AS) return false; const was=JSON.stringify(R);
+    (q.data||[]).forEach(x=>{ const a=C.athletes['u-'+x.user_id]; if(!a) return; if(x.p) a.aar=x.p; if(x.c){ a.coach=a.coach||{weeks:{},overrides:{}}; a.coach.aar=x.c; } }); pulled=Date.now(); sync(); return JSON.stringify(R)!==was; }catch(e){ return false; }finally{ pulling=false; } }
+const uid=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const by=id=>R.find(r=>r.id===id), clean=v=>String(v==null?'':v).trim();
+
+// ---------- goals ----------
+const DEF={g:{strike:[61,3],whiff:[24,3],fps:[62,3],early:[70,5],oneone:[63,3],csw:[27.5,2]},pitch:{FB:[63,18],SL:[59.5,33],CB:[55.5,29.5],CH:[58,33],CT:[64,29.5]}};
+const FAM={FB:'FB','2S':'FB',CT:'CT',SL:'SL',SW:'SL',CB:'CB',KC:'CB',CH:'CH',SP:'CH'};
+function goals(k){ const d=parse(k), y=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1, all=(typeof TEAM_SET!=='undefined'&&TEAM_SET&&TEAM_SET.stat_goals)||{};
+  const ys=Object.keys(all).map(Number).filter(n=>n<=y).sort((a,b)=>a-b), o=all[ys.pop()]||{};
+  return {g:{...DEF.g,...(o.g||{})},pitch:{...DEF.pitch,...(o.pitch||{})},pb:o.pb||{}}; }
+const TOP=[['strike','Strike %'],['whiff','Whiff %'],['fps','First-pitch strike %'],['early','Early + Ahead %'],['oneone','1-1 Win %'],['csw','CSW %']];
+const pc=(n,d)=>d?n/d*100:null;
+// green meets the goal, yellow is inside the band, red is outside it. Rounded first, so the color always matches the number shown.
+const grade=(v,g,b)=>{ if(v==null||g==null) return ''; const r=Math.round(v*10)/10; return r>=g?'g':r>=g-b?'y':'r'; };
+const WORD={g:'met the goal',y:'close to the goal',r:'below the goal','':'no color'};
+const chip=(v,c)=>`<b class="oa-v ${c}" aria-label="${v==null?'nothing to measure':v.toFixed(1)+' percent, '+WORD[c]}">${v==null?'–':v.toFixed(1)+'%'}</b>`;
+function calc(r){ const s=r.s, G=goals(r.date), t={t:0,s:0,w:0,m:0}; Object.values(s.p).forEach(x=>{ for(const k in t) t[k]+=+x[k]||0; });
+  const top={strike:[t.s,t.t],whiff:[t.m,t.w],fps:[+s.fps||0,+s.pa||0],early:[(+s.early||0)+(+s.ahead||0),+s.pa||0],oneone:[+s.oow||0,+s.oo||0],csw:[t.s-t.w+t.m,t.t]};
+  return {t,top:TOP.map(([k,n])=>{ const v=pc(...top[k]), [g,b]=G.g[k].map(Number); return {k,n,a:top[k],v,g,c:grade(v,g,b)}; }),
+    pit:Object.entries(s.p).filter(([,x])=>+x.t).map(([k,x])=>{ const f=FAM[k], [gs,gw]=G.pitch[f]||[null,null], [bs=3,bw=3]=G.pb[f]||[], sv=pc(+x.s||0,+x.t), wv=pc(+x.m||0,+x.w||0);
+      return {k,x,sv,wv,gs,gw,sc:grade(sv,gs,bs),wc:(+x.w||0)>=MIN_SW?grade(wv,gw,bw):''}; })}; }
+const PN=k=>k==='FB'?'Fastball':PITCH_NAME[k]||k, LINE=[['ip','IP'],['h','H'],['r','R'],['er','ER'],['bb','BB'],['k','K'],['hbp','HBP'],['xbh','XBH'],['hr','HR'],['ibb','IBB']];
+
+// ---------- status ----------
+const nameOf=r=>(C.athletes[r.pid]||{}).name||r.name||'Pitcher', OFF='Could not save. Check your connection and try again.', nice=k=>{ const d=parse(k); return `${DOW[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}`; };
+const title=r=>`${r.opp||r.type} · ${nice(r.date)}`;
+const dueK=r=>{ const s=ymd(new Date(r.at)); return ymd(addDays(parse(s>r.date?s:r.date),1)); };
+const late=r=>!r.sent&&(TODAY>dueK(r)||(TODAY===dueK(r)&&new Date().getHours()>=12));
+const st=r=>r.done?['done','Reviewed']:r.sent?['sub','Needs your evaluation']:late(r)?['late','Overdue']:['wait','Awaiting pitcher'];
+const hurt=r=>{ const a=r.a||{}; return a.sore==='bad'||(a.arm&&a.arm<=ARM_LOW); };
+const hurtTxt=r=>{ const a=r.a; return [a.sore==='bad'?`Not normal soreness${(a.area||[]).length?': '+a.area.join(', ').toLowerCase():''}`:'',a.arm?`Arm feel ${a.arm}/10`:'',a.soreN?`“${a.soreN}”`:''].filter(Boolean).join(' · '); };
+const sorted=()=>R.slice().sort((a,b)=>b.date.localeCompare(a.date)||String(b.at).localeCompare(String(a.at)));
+const mineId=()=>window.VIEW_AS||(selfP()?'me':null), mine=()=>sorted().filter(r=>r.pid===mineId());
+
+// ---------- shared pieces ----------
+const lineHTML=r=>{ const s=r.s, c=calc(r); return `<p class="oa-line"><b>${esc([`${s.ip||0} IP`,`${s.h||0} H`,`${s.r||0} R`,`${s.er||0} ER`,`${s.bb||0} BB`,`${s.k||0} K`].join(', '))}</b><br>${c.t.t} pitches, ${s.pa||0} batters${[['hbp','HBP'],['xbh','XBH'],['hr','HR'],['ibb','IBB']].filter(([k])=>+s[k]).map(([k,n])=>`, ${s[k]} ${n}`).join('')}</p>`; };
+const goalHTML=r=>{ const c=calc(r); return `<div class="oa-goals">${c.top.map(x=>`<div class="oa-g"><span>${x.n}<small>Goal ${x.g}%</small></span><small>${x.a[0]} of ${x.a[1]}</small>${chip(x.v,x.c)}</div>`).join('')}</div>
+  <div class="oa-pit"><div class="oa-p oa-ph"><span>By pitch</span><span>Strike %</span><span>Whiff %</span></div>${c.pit.map(p=>`<div class="oa-p"><span><b>${esc(PN(p.k))}</b><small>${p.x.t} thrown</small></span><span>${chip(p.sv,p.sc)}<small>${p.x.s||0} of ${p.x.t}${p.gs?`<br>Goal ${p.gs}%`:''}</small></span><span>${chip(p.wv,p.wc)}<small>${+p.x.w?`${p.x.m||0} of ${p.x.w}`:'No swings'}${p.gw?`<br>Goal ${p.gw}%`:''}</small></span></div>`).join('')}</div>
+  <p class="hint">Green: met the goal. Yellow: close. Red: below. Whiff % on a pitch gets a color at ${MIN_SW} or more swings.</p>`; };
+const WHY=['Mechanics','Plan/approach','Tempo/mental','Physical/fatigue','Sequencing'], AREA=['Shoulder front','Shoulder back','Elbow inside','Elbow outside','Forearm','Other'], SORE=[['none','None'],['norm','Normal'],['bad','Not normal']], ORD=['','1st','2nd','3rd','4th'];
+const backTxt=b=>{ if(!b) return ''; const p=[b.b!=null&&b.s!=null?`${b.b}-${b.s} count`:'',b.h?`#${b.h} hitter, ${ORD[b.n||1]} time`:'',b.p?PN(b.p):''].filter(Boolean).join(' · '); return p||clean(b.t)?p:''; };
+const qa=(q,a)=>`<div class="oa-qa"><h4>${q}</h4>${a}</div>`, para=t=>`<p>${esc(t)}</p>`;
+function answersHTML(r){ const a=r.a, ks=calc(r).pit.map(p=>p.k), g=a.gr||{}, b=a.back;
+  return qa('Pitch grades',`<table class="oa-t"><thead><tr><th>Pitch</th><th>Command</th><th>Feel</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${esc(PN(k))}${a.best===k?' <em>Best</em>':''}${a.worst===k?' <em class="w">Worst</em>':''}</td><td>${(g[k]||{}).c||'–'}</td><td>${(g[k]||{}).f||'–'}</td></tr>`).join('')}</tbody></table>`)
+    +qa('Sustain',para(a.suNo?'Nothing from this outing':a.su))+qa('Improve',para(a.imNo?'Nothing from this outing':a.im)+(a.imNo?'':`<p class="oa-why"><b>Why:</b> ${esc((a.why||[]).join(', '))}${clean(a.whyT)?'. '+esc(a.whyT):''}</p>`))
+    +(backTxt(b)||clean((b||{}).t)?qa('The pitch I want back',(backTxt(b)?`<p><b>${esc(backTxt(b))}</b></p>`:'')+(clean(b.t)?para(b.t):'')):'')
+    +qa('Arm',`<p>Feel ${a.arm}/10 · Soreness: ${(SORE.find(x=>x[0]===a.sore)||['',''])[1].toLowerCase()}${a.sore==='bad'&&(a.area||[]).length?` (${esc(a.area.join(', ').toLowerCase())})`:''}</p>${a.sore==='bad'&&clean(a.soreN)?para(a.soreN):''}`)
+    +(clean(a.notes)?qa('Notes',para(a.notes)):''); }
+const evalHTML=r=>{ const e=r.e||{}; const rd=(k,n)=>e[k]?`<p><b>${n}:</b> ${e[k]==='agree'?'Coach agrees':'Coach sees it differently'}</p>`:''; return `${rd('su','Sustain')}${rd('im','Improve')}${para(e.note||'')}<h4>Action items</h4><ul class="oa-ai">${(e.items||[]).filter(i=>clean(i.w)).map(i=>`<li>${esc(i.w)}<small>${esc(i.to)}</small></li>`).join('')}</ul>`; };
+
+// ---------- pitcher: the report ----------
+let open=null, errs=null, editing=false;
+const page=()=>{ let p=document.getElementById('oaPage'); if(!p){ p=document.createElement('div'); p.id='oaPage'; p.hidden=true; p.setAttribute('role','dialog'); p.setAttribute('aria-modal','true'); p.setAttribute('aria-label','Outing report'); document.body.appendChild(p); } return p; };
+const pb=(k,v,l,on)=>`<button type="button" class="oa-b" data-oa="${k}" data-v="${esc(String(v))}" aria-pressed="${!!on}">${esc(String(l))}</button>`;
+const ten=(k,val,lbl)=>`<div class="oa-ten" role="group" aria-label="${esc(lbl)}, 1 to 10">${[...Array(10)].map((_,i)=>pb(k,i+1,i+1,val===i+1)).join('')}</div>`;
+const err=k=>`<p class="oa-err" data-err="${k}" aria-live="polite">${errs&&errs[k]?esc(errs[k]):''}</p>`;
+const ta=(k,v,ph,lbl)=>`<textarea class="oa-ta" rows="2" maxlength="400" data-oat="${k}" aria-label="${esc(lbl)}" placeholder="${esc(ph||'')}">${esc(v||'')}</textarea>`;
+const sec=(t,d,b,k)=>`<section class="oa-c" ${k?`id="oa-${k}"`:''}><h3>${t}</h3>${d?`<p class="hint">${d}</p>`:''}${b}${k?err(k):''}</section>`;
+function formHTML(r){ const a=r.a=r.a||{}, ks=calc(r).pit.map(p=>p.k), g=a.gr||{}, b=a.back||{};
+  return sec('Goal check','This outing against our staff goals. Nothing to fill out.',goalHTML(r))
+  +sec('Grade your pitches','1 to 10. 10 is your best.',ks.map(k=>`<div class="oa-gp"><b>${esc(PN(k))}</b><span>Command</span>${ten('gr|'+k+'|c',(g[k]||{}).c,PN(k)+' command')}<span>Feel</span>${ten('gr|'+k+'|f',(g[k]||{}).f,PN(k)+' feel')}</div>`).join(''),'gr')
+  +sec('Best pitch today','',`<div class="oa-w">${ks.map(k=>pb('best',k,PN(k),a.best===k)).join('')}</div>`,'best')
+  +sec('Worst pitch today','',`<div class="oa-w">${ks.map(k=>pb('worst',k,PN(k),a.worst===k)).join('')}</div>`,'worst')
+  +sec('Sustain',"What worked that you want to keep doing? Some outings won't have anything to sustain. If so, tap the button below.",(a.suNo?'':ta('su',a.su,'','Sustain'))+`<div class="oa-w">${pb('suNo',1,'Nothing from this outing',a.suNo)}</div>`,'su')
+  +sec('Improve',"What do you need to fix? Some outings won't have anything to improve. If so, tap the button below.",(a.imNo?'':ta('im',a.im,'','Improve'))+`<div class="oa-w">${pb('imNo',1,'Nothing from this outing',a.imNo)}</div>`,'im')
+  +(a.imNo?'':sec('Why did it happen?','Tap one or more, then say it in one line.',`<div class="oa-w">${WHY.map(w=>pb('why',w,w,(a.why||[]).includes(w))).join('')}</div>${ta('whyT',a.whyT,'One line','Why, in one line')}`,'why'))
+  +sec('The pitch I want back',"Optional. Skip it if there isn't one.",`<div class="oa-f"><span>Balls</span><div class="oa-w">${[0,1,2,3].map(n=>pb('back|b',n,n,b.b===n)).join('')}</div></div><div class="oa-f"><span>Strikes</span><div class="oa-w">${[0,1,2].map(n=>pb('back|s',n,n,b.s===n)).join('')}</div></div>
+    <div class="oa-f"><span>Hitter # in the order</span><div class="oa-w">${[1,2,3,4,5,6,7,8,9].map(n=>pb('back|h',n,n,b.h===n)).join('')}</div></div>
+    <div class="oa-f"><span>Time facing him today</span><div class="oa-w">${[1,2,3,4].map(n=>pb('back|n',n,ORD[n],(b.n||1)===n)).join('')}</div></div>
+    <div class="oa-f"><span>Pitch thrown</span><div class="oa-w">${ks.map(k=>pb('back|p',k,PN(k),b.p===k)).join('')}</div></div>
+    <div class="oa-f"><span>What would you do instead?</span>${ta('back|t',b.t,'One line is plenty','What would you do instead')}</div>`)
+  +sec('Arm feel','10 feels great.',ten('arm',a.arm,'Arm feel'),'arm')
+  +sec('Soreness','',`<div class="oa-w">${SORE.map(([v,l])=>pb('sore',v,l,a.sore===v)).join('')}</div>${a.sore==='bad'?`<div class="oa-hurt"><p><b>Where?</b> Your coach sees this right away, even before you send the report.</p><div class="oa-w">${AREA.map(w=>pb('area',w,w,(a.area||[]).includes(w))).join('')}</div>${ta('soreN',a.soreN,'What does it feel like?','What does it feel like')}</div>`:''}`,'sore')
+  +sec('Notes','Were you working on something specific this outing? Put it here, along with anything else.',ta('notes',a.notes,'','Notes'))
+  +`<p class="oa-err" id="oaTop" aria-live="polite">${errs&&Object.keys(errs).length?`${Object.keys(errs).length} thing${Object.keys(errs).length>1?'s':''} left to fill out. They're marked above.`:''}</p><button type="button" class="btn big oa-send" data-oax="send">${r.sent?'Save changes':'Send to coach'}</button><p class="hint oa-saved">Your answers save as you go.</p>`; }
+function readHTML(r){ return `${r.done?`<section class="oa-c oa-ev"><h3>Coach's evaluation</h3>${evalHTML(r)}</section>`:`<section class="oa-c oa-ev"><h3>Sent to coach</h3><p class="hint">His evaluation shows here once he's reviewed it.</p>${RO()?'':'<button type="button" class="btn ghost sm" data-oax="edit">Change my answers</button>'}</section>`}
+  ${sec('Goal check','',goalHTML(r))}<section class="oa-c"><h3>Your answers</h3>${answersHTML(r)}</section>`; }
+function draw(){ const p=page(), r=by(open); if(!r){ close(); return; } const y=p.scrollTop, f=document.activeElement, key=f&&f.dataset&&f.dataset.oa?[f.dataset.oa,f.dataset.v]:null;
+  p.innerHTML=`<div class="oa-top"><button type="button" class="oa-x" data-oax="close" aria-label="Close the outing report">‹</button><div><b>Outing report</b><span>${esc(title(r))}</span></div></div><div class="oa-in"><section class="oa-c"><h3>Your line</h3>${lineHTML(r)}${r.sent?'':`<p class="oa-due ${late(r)?'late':''}">${late(r)?'Overdue. Get it in before you throw.':`Due ${dueK(r)===TODAY?'today':dueK(r)===ymd(addDays(todayD,1))?'tomorrow':nice(dueK(r))}, before you throw`}</p>`}</section>${RO()&&!r.sent?`<section class="oa-c"><p class="hint" style="margin:0">You're looking at his app. Only he can fill this out.</p></section>`:''}<div class="oa-form2" ${RO()&&!r.sent?'inert':''}>${r.sent&&!editing?readHTML(r):formHTML(r)}</div></div>`;
+  p.scrollTop=y; if(key){ const n=[...p.querySelectorAll('[data-oa]')].find(b=>b.dataset.oa===key[0]&&b.dataset.v===key[1]); if(n) n.focus({preventScroll:true}); } }
+let back=null;
+// Tell him it went through only when it did
+async function sent(){ if(LOCAL) return toast('Sent to coach'); try{ clearTimeout(syncTimer); await pushNow(); }catch(e){ setSyncState('error'); } const s=document.getElementById('syncState'), bad=s&&s.classList.contains('error'); toast(bad?'Saved on this phone. It sends when you have signal':'Sent to coach'); if(bad) retry=true; }
+let retry=false; const again=async()=>{ if(!retry||!selfP()) return; try{ await pushNow(); const s=document.getElementById('syncState'); if(s&&!s.classList.contains('error')){ retry=false; toast('Outing report sent'); } }catch(e){} };
+addEventListener('online',again); setInterval(again,30000);
+function show(id){ open=id; errs=null; editing=false; back=document.activeElement; const p=page(); p.hidden=false; document.body.classList.add('oa-on'); draw(); p.scrollTop=0; p.querySelector('.oa-x').focus({preventScroll:true}); }
+function close(){ const p=page(); if(p.hidden) return; p.hidden=true; p.innerHTML=''; open=null; document.body.classList.remove('oa-on'); refresh(); if(back&&back.isConnected) back.focus({preventScroll:true}); }
+function check(r){ const a=r.a, e={}, ks=calc(r).pit.map(p=>p.k), g=a.gr||{};
+  if(ks.some(k=>!(g[k]&&g[k].c&&g[k].f))) e.gr='Give every pitch a Command and a Feel grade.'; if(!a.best) e.best='Pick one.'; if(!a.worst) e.worst='Pick one.';
+  if(!a.suNo&&!clean(a.su)) e.su='Write a line, or tap Nothing from this outing.'; if(!a.imNo&&!clean(a.im)) e.im='Write a line, or tap Nothing from this outing.';
+  if(!a.imNo&&(!(a.why||[]).length||!clean(a.whyT))) e.why='Tap at least one and write one line.'; if(!a.arm) e.arm='Tap a number.'; if(!a.sore) e.sore='Tap one.'; else if(a.sore==='bad'&&!(a.area||[]).length) e.sore='Tap where it is.'; return e; }
+document.addEventListener('click',e=>{ const t=e.target; if(!t.closest) return; let b;
+  if((b=t.closest('[data-oaopen]'))){ show(b.dataset.oaopen); return; }
+  if((b=t.closest('#oaPage [data-oax]'))){ const r=by(open), x=b.dataset.oax; if(x==='close') return close(); if(x==='edit'){ editing=true; draw(); return; }
+    if(x==='send'){ errs=check(r); if(Object.keys(errs).length){ draw(); const f=document.getElementById('oa-'+Object.keys(errs)[0]); if(f) f.scrollIntoView({block:'center'}); return; } r.sent=r.sent||new Date().toISOString(); editing=false; errs=null; savePit(r); draw(); page().scrollTop=0; sent(); } return; }
+  if(!(b=t.closest('#oaPage [data-oa]'))||RO()) return; const r=by(open), a=r.a, [k,x,y]=b.dataset.oa.split('|'), v=b.dataset.v;
+  if(k==='gr'){ a.gr=a.gr||{}; (a.gr[x]=a.gr[x]||{})[y]=+v; }
+  else if(k==='back'){ const B=a.back=a.back||{}, n=x==='p'?v:+v; if(B[x]===n&&x!=='n') delete B[x]; else B[x]=n; }
+  else if(k==='why'||k==='area'){ const L=a[k]||[]; a[k]=L.includes(v)?L.filter(z=>z!==v):[...L,v]; }
+  else if(k==='suNo'||k==='imNo') a[k]=!a[k]; else if(k==='arm') a.arm=+v; else a[k]=v;
+  if(errs) errs=check(r); savePit(r); draw(); });
+document.addEventListener('input',e=>{ const t=e.target; if(!t.dataset||!t.dataset.oat) return; const r=by(open); if(!r) return; const [k,x]=t.dataset.oat.split('|'); if(k==='back') (r.a.back=r.a.back||{})[x]=t.value; else r.a[k]=t.value; savePit(r);
+  if(errs){ errs=check(r); page().querySelectorAll('[data-err]').forEach(n=>{ n.textContent=errs[n.dataset.err]||''; }); const n=Object.keys(errs).length, o=document.getElementById('oaTop'); if(o) o.textContent=n?`${n} thing${n>1?'s':''} left to fill out. They're marked above.`:''; } });
+document.addEventListener('keydown',e=>{ if(page().hidden) return; if(e.key==='Escape') return close(); if(e.key!=='Tab') return; const f=[...page().querySelectorAll('button,textarea')]; if(!f.length) return; const a=f[0], z=f[f.length-1]; if(e.shiftKey&&document.activeElement===a){ e.preventDefault(); z.focus(); } else if(!e.shiftKey&&document.activeElement===z){ e.preventDefault(); a.focus(); } });
+
+// ---------- pitcher: where it shows ----------
+const cardHTML=r=>`<button type="button" class="oa-card ${late(r)?'late':''}" data-oaopen="${r.id}"><span><small>${late(r)?'Overdue':'Due before you throw'}</small><b>Fill out your outing report</b><i>${esc(title(r))}</i></span><em aria-hidden="true">›</em></button>`;
+const newEval=r=>r.done&&!r.seen;
+function pitcherTop(){ if(!mineId()) return ''; const m=mine(), due=m.filter(r=>!r.sent).reverse(), nw=m.filter(newEval);
+  return due.map(cardHTML).join('')+nw.map(r=>`<button type="button" class="oa-card done" data-oaopen="${r.id}"><span><small>New from your coach</small><b>Your evaluation is in</b><i>${esc(title(r))}</i></span><em aria-hidden="true">›</em></button>`).join(''); }
+const pastHTML=()=>{ const m=mineId()?mine().filter(r=>r.sent):[]; return m.length?`<section class="panel stack oa-past" style="gap:8px"><h2 class="h2" style="font-size:22px">My outing reports</h2>${m.map(r=>{ const c=calc(r); return `<button type="button" class="oa-row" data-oaopen="${r.id}"><span><b>${esc(title(r))}</b><small>${r.done?'Reviewed':'Sent, waiting on coach'}</small></span><span class="oa-dots" aria-label="${c.top.filter(x=>x.c==='g').length} of ${c.top.length} goals met">${c.top.map(x=>`<i class="${x.c}"></i>`).join('')}</span></button>`; }).join('')}</section>`:''; };
+function inject(){ if(!open) sync(); document.querySelectorAll('.oa-slot').forEach(x=>x.remove()); const top=pitcherTop(), slot=h=>{ const d=document.createElement('div'); d.className='oa-slot'; d.innerHTML=h; return d; };
+  if(!mineId()) return; const h=document.getElementById('homeBody'), dw=document.getElementById('tab-daily-work');
+  if(h&&!document.getElementById('tab-home').hidden){ if(top) h.prepend(slot(top)); const p=pastHTML(); if(p) h.append(slot(p)); }
+  if(dw&&!dw.hidden&&top){ const s=slot(top); s.classList.add('wide'); dw.prepend(s); }
+  const dock=document.querySelector('#clubBody .cm-dock'); if(dock&&top) dock.prepend(slot(top)); }
+let q=0; const later=()=>{ cancelAnimationFrame(q); q=requestAnimationFrame(inject); };
+const _rh=renderHome; renderHome=function(){ _rh.apply(this,arguments); later(); };
+const _rr=render; render=function(){ _rr.apply(this,arguments); later(); };
+const _tab=showTab; showTab=function(){ _tab.apply(this,arguments); later(); };
+{ const cb=document.getElementById('clubBody'); if(cb&&window.MutationObserver) new MutationObserver(later).observe(cb,{childList:true}); }
+addEventListener('hashchange',()=>{ close(); later(); });
+function refresh(){ later(); if(cvTab==='aar'&&document.body.dataset.tab==='coach-view') drawC(); }
+
+// ---------- coach ----------
+const V={at:'list',f:'all',id:null,d:null,err:'',dirty:false};
+const TO=['Next bullpen','Daily work','Film','Meeting'];
+const nin=(k,v,l)=>`<label class="oa-n"><span>${l}</span><input type="text" inputmode="${k==='s|ip'?'decimal':'numeric'}" data-oan="${k}" value="${esc(v==null?'':String(v))}" autocomplete="off"></label>`;
+const arsOf=pid=>{ const a=((C.athletes[pid]||{}).arsenal||[]).map(x=>x.t); return a.length?a:['FB','SL','CH']; };
+const people=()=>staff().filter(({id,a})=>LOCAL||(/^u-/.test(id)&&!a.coachProg)).map(({id,a})=>[id,a.name]).sort((a,b)=>a[1].localeCompare(b[1]));
+function newDraft(){ const f=people()[0]; if(!f) return null; const pid=f[0]; return {id:null,pid,date:TODAY,type:'Game',opp:'',s:{p:Object.fromEntries(arsOf(pid).map(k=>[k,{}]))}}; }
+function sumHTML(){ const c=calc(V.d); return c.t.t?`<div class="oa-live"><h3>What he'll see</h3>${goalHTML(V.d)}</div>`:'<p class="hint">The percentages and colors show here as you type.</p>'; }
+function statsHTML(){ const d=V.d, s=d.s, left=PITCH_TYPES.map(p=>p[0]).filter(k=>!s.p[k]);
+  return `<section class="panel stack oa-sf"><div class="lrow"><h2 class="h2" style="font-size:22px">${d.id?'Edit stats':'Enter outing stats'}</h2><button type="button" class="btn ghost sm" data-oc="list">Back</button></div>
+  <p class="hint">Copy the counts off your charts. The app does the percentages.${d.id?'':' Saving opens the report for that pitcher.'}</p>${window.OA_SAMPLE&&!d.id?'<button type="button" class="btn ghost sm oa-samp" data-oc="sample">Preview only: fill in sample numbers</button>':''}
+  <div class="oa-3"><label class="oa-n w"><span>Pitcher</span><select data-oad="pid" ${d.id?'disabled':''}>${people().map(([id,n])=>`<option value="${id}" ${id===d.pid?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="oa-n"><span>Date</span><input type="date" data-oad="date" value="${d.date}" max="${TODAY}"></label><label class="oa-n"><span>Type</span><select data-oad="type">${['Game','Scrimmage','Live BP'].map(x=>`<option ${x===d.type?'selected':''}>${x}</option>`).join('')}</select></label><label class="oa-n w"><span>Opponent (optional)</span><input type="text" data-oad="opp" value="${esc(d.opp)}" maxlength="40"></label></div>
+  <h3>Result line</h3><div class="oa-ns">${LINE.map(([k,l])=>nin('s|'+k,s[k],l)).join('')}</div>
+  <h3>Counts</h3><div class="oa-ns c">${nin('s|pa',s.pa,'Batters (PA)')}${nin('s|fps',s.fps,'First-pitch strikes')}${nin('s|early',s.early,'Early')}${nin('s|ahead',s.ahead,'Ahead')}${nin('s|oo',s.oo,'1-1 pitches')}${nin('s|oow',s.oow,'1-1 wins')}</div>
+  <h3>By pitch</h3><div class="oa-pt"><div class="oa-pr h"><span>Pitch</span><span>Thrown</span><span>Strikes</span><span>Swings</span><span>S/M</span></div>${Object.entries(s.p).map(([k,x])=>`<div class="oa-pr"><b>${esc(PN(k))}</b>${[['t','thrown'],['s','strikes'],['w','swings'],['m','swing and misses']].map(([f,l])=>`<input type="text" inputmode="numeric" data-oan="p|${k}|${f}" value="${esc(x[f]==null?'':String(x[f]))}" aria-label="${esc(PN(k))} ${l}" autocomplete="off">`).join('')}</div>`).join('')}</div>
+  ${left.length?`<label class="oa-n w" style="max-width:260px"><span>Add a pitch</span><select data-oad="addp"><option value="">Pick one…</option>${left.map(k=>`<option value="${k}">${esc(PITCH_NAME[k])}</option>`).join('')}</select></label>`:''}
+  <p class="hint">Strikes include called strikes, swings, fouls and balls in play.</p><div id="oaSum">${sumHTML()}</div><p class="oa-err" id="oaCErr" aria-live="polite">${esc(V.err)}</p>
+  <div class="row"><button type="button" class="btn big" data-oc="savestats">${d.id?'Save changes':'Save and open his report'}</button>${d.id?'<button type="button" class="btn ghost sm oa-dl" data-oc="del">Delete this outing</button>':''}</div></section>`; }
+function bad(d){ const s=d.s, n=(v,l)=>{ const t=clean(v); if(t&&!/^\d+$/.test(t)) throw `${l} has to be a whole number.`; return +t||0; };
+  try{ if(!/^(\d+(\.[012])?)?$/.test(clean(s.ip))) throw 'IP should look like 4, 4.1 or 4.2.'; LINE.slice(1).forEach(([k,l])=>n(s[k],l));
+    if(!d.date||d.date>TODAY) throw 'Pick the date of the outing.';
+    const pa=n(s.pa,'Batters'), f=n(s.fps,'First-pitch strikes'), ea=n(s.early,'Early')+n(s.ahead,'Ahead'), oo=n(s.oo,'1-1 pitches'), ow=n(s.oow,'1-1 wins'); let tot=0;
+    for(const k in s.p){ const x=s.p[k], N=PN(k), t=n(x.t,N+' thrown'), st=n(x.s,N+' strikes'), w=n(x.w,N+' swings'), m=n(x.m,N+' S/M'); tot+=t; if(st>t) throw `${N}: more strikes than pitches thrown.`; if(w>st) throw `${N}: more swings than strikes. Every swing counts as a strike.`; if(m>w) throw `${N}: more swing and misses than swings.`; }
+    if(!tot) throw 'Put in at least one pitch.'; if(!pa) throw 'Put in how many batters he faced.'; if(pa>tot) throw 'More batters than pitches thrown.'; if(f>pa) throw 'More first-pitch strikes than batters.'; if(ea>pa) throw 'Early plus Ahead is more than the batters he faced.'; if(ow>oo) throw 'More 1-1 wins than 1-1 pitches.'; }catch(m){ if(typeof m==='string') return m; throw m; } return ''; }
+function listHTML(){ const all=sorted(), F=[['all','All'],['sub','Needs you'],['wait','Awaiting pitcher'],['done','Reviewed']], hit=r=>V.f==='all'||st(r)[0]===V.f||(V.f==='wait'&&st(r)[0]==='late'), L=all.filter(hit), H=all.filter(r=>hurt(r)&&!r.done);
+  return `<section class="panel stack"><div class="lrow oa-lh"><div><h2 class="h2" style="font-size:22px">Outing reports</h2><p class="hint">Games, scrimmages and live BP.</p></div><div class="row"><button type="button" class="btn" data-oc="new">Enter outing stats</button>${LOCAL?'':'<button type="button" class="btn ghost sm" data-oc="refresh">Refresh</button>'}</div></div>
+   ${H.map(r=>`<button type="button" class="oa-alert" data-ocopen="${r.id}"><b>Arm alert: ${esc(nameOf(r))}</b><span>${esc(hurtTxt(r))}</span></button>`).join('')}
+   <div class="oa-w">${F.map(([v,l])=>`<button type="button" class="oa-b" data-ocf="${v}" aria-pressed="${V.f===v}">${l}</button>`).join('')}</div>
+   ${L.map(r=>{ const [k,l]=st(r), c=calc(r); return `<button type="button" class="oa-row" data-ocopen="${r.id}"><span><b>${esc(nameOf(r))}</b><small>${esc(title(r))}</small></span><span class="oa-rt"><em class="oa-st ${k}">${l}</em><span class="oa-dots" aria-label="${c.top.filter(x=>x.c==='g').length} of ${c.top.length} goals met">${c.top.map(x=>`<i class="${x.c}"></i>`).join('')}</span></span></button>`; }).join('')||`<p class="hint">${all.length?'Nothing here.':'No outings yet. Enter the stats from your charts and that pitcher gets his report.'}</p>`}
+   ${LOCAL||people().length===staff().length?'':'<p class="hint">Only pitchers with an account can get a report.</p>'}<p class="hint">Dots, left to right: strike, whiff, first-pitch strike, early + ahead, 1-1 win, CSW.</p></section>${staffHTML()}`; }
+function staffHTML(){ const g={}; sorted().forEach(r=>(g[r.pid]=g[r.pid]||[]).push(r)); const rows=Object.values(g).map(L=>{ const T=L.flatMap(r=>calc(r).top).filter(x=>x.v!=null), arms=L.filter(r=>r.sent&&r.a.arm).map(r=>r.a.arm), w=L.filter(r=>r.sent).slice(0,3), rep=w.length===3?WHY.find(y=>w.every(r=>!r.a.imNo&&(r.a.why||[]).includes(y))):''; return {n:nameOf(L[0]),c:L.length,p:Math.round(T.filter(x=>x.c==='g').length/(T.length||1)*100),arm:arms.length?(arms.reduce((a,b)=>a+b,0)/arms.length).toFixed(1):'–',rep}; }).sort((a,b)=>b.p-a.p);
+  return rows.length?`<section class="panel stack"><h2 class="h2" style="font-size:22px">Staff at a glance</h2><table class="oa-t"><thead><tr><th>Pitcher</th><th>Outings</th><th>Goals met</th><th>Arm feel</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.n)}${r.rep?`<small>${esc(r.rep)} 3 outings in a row</small>`:''}</td><td>${r.c}</td><td>${r.p}%</td><td>${r.arm}</td></tr>`).join('')}</tbody></table></section>`:''; }
+// the evaluation being written: kept on this coach's device until he marks it reviewed
+const ev=r=>DR[r.id]||(r.done?r.e:(V.ne=V.ne&&V.ne.id===r.id?V.ne:{id:r.id,items:[{w:'',to:TO[0]}]}));
+const evSave=(r,e)=>{ DR[r.id]=e; jset(EKEY,DR); };
+function oneHTML(){ const r=by(V.id), e=ev(r), a=r.a||{}, rd=(k,n,no)=>no?'':`<div class="oa-f"><span>His ${n}</span><div class="oa-w"><button type="button" class="oa-b" data-oce="${k}" data-v="agree" aria-pressed="${e[k]==='agree'}">Agree</button><button type="button" class="oa-b" data-oce="${k}" data-v="adjust" aria-pressed="${e[k]==='adjust'}">Adjust</button></div></div>`;
+  return `<section class="panel stack"><div class="lrow"><div><h2 class="h2" style="font-size:24px">${esc(nameOf(r))}</h2><p class="hint">${esc(title(r))}</p></div><button type="button" class="btn ghost sm" data-oc="list">Back</button></div><div class="lrow"><em class="oa-st ${st(r)[0]}">${st(r)[1]}</em><button type="button" class="btn ghost sm" data-oc="editstats">Edit stats</button></div>
+   ${hurt(r)?`<div class="oa-alert"><b>Arm alert</b><span>${esc(hurtTxt(r))}</span></div>`:''}${lineHTML(r)}${goalHTML(r)}</section>
+   <section class="panel stack"><h2 class="h2" style="font-size:22px">His answers</h2>${r.sent?answersHTML(r):`<p class="hint">He hasn't sent his report yet. It's due ${dueK(r)===TODAY?'today':nice(dueK(r))}, before he throws. You can evaluate it once it's in.</p>`}</section>
+   ${!r.sent?'':r.done&&!DR[r.id]?`<section class="panel stack"><h2 class="h2" style="font-size:22px">Your evaluation</h2>${evalHTML(r)}<div class="lrow"><span class="hint">He can see this.${e.talked?' You talked in person.':''}</span><button type="button" class="btn ghost sm" data-oc="reopen">Change it</button></div></section>`
+   :`<section class="panel stack oa-form"><div><h2 class="h2" style="font-size:22px">Your evaluation</h2><p class="hint">${r.done?"He still sees your last version until you mark this one reviewed.":"He sees it once you mark it reviewed."}</p></div>${rd('su','Sustain',a.suNo)}${rd('im','Improve',a.imNo)}
+    <div class="oa-f"><span>Your read</span><textarea class="oa-ta" rows="3" data-ocn="note" aria-label="Your read" maxlength="600">${esc(e.note||'')}</textarea></div>
+    <div class="oa-f"><span>Action items (1 to 3)</span>${e.items.map((it,i)=>`<div class="oa-it"><input type="text" data-ocn="w|${i}" value="${esc(it.w)}" placeholder="What to work on" aria-label="Action item ${i+1}" maxlength="140"><select data-ocn="to|${i}" aria-label="Where item ${i+1} goes">${TO.map(t=>`<option ${t===it.to?'selected':''}>${t}</option>`).join('')}</select>${e.items.length>1?`<button type="button" class="oa-del" data-oc="delitem" data-i="${i}" aria-label="Remove item ${i+1}">✕</button>`:''}</div>`).join('')}${e.items.length<3?'<button type="button" class="linkbtn" data-oc="additem">+ Add another</button>':''}</div>
+    <div class="oa-f"><span>Talked in person (optional)</span><div class="oa-w"><button type="button" class="oa-b" data-oce="talked" data-v="1" aria-pressed="${e.talked===true}">Yes</button><button type="button" class="oa-b" data-oce="talked" data-v="0" aria-pressed="${e.talked===false}">Not yet</button></div></div>
+    <p class="oa-err" id="oaCErr" aria-live="polite">${esc(V.err)}</p><button type="button" class="btn big" data-oc="review">Mark reviewed</button></section>`}`; }
+function drawC(){ const b=document.getElementById('cvBody'); if(!b) return; if(V.at!=='stats') sync(); if(V.at==='list') pull().then(ch=>{ if(ch&&cvTab==='aar'&&V.at==='list'&&document.body.dataset.tab==='coach-view') drawC(); }); document.querySelectorAll('#cvNav button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='aar')); if(V.at==='one'&&!by(V.id)) V.at='list'; const y=scrollY; b.innerHTML=`<div class="oa stack" style="gap:16px">${V.at==='stats'?statsHTML():V.at==='one'?oneHTML():listHTML()}</div>`; scrollTo(0,y); }
+(function(){ const nav=document.getElementById('cvNav'); if(!nav||nav.querySelector('[data-v="aar"]')) return; const t=nav.querySelector('[data-v="today"]'); t.insertAdjacentHTML('afterend','<button type="button" data-v="aar">Outings</button>'); })();
+const _rc=renderCoach; renderCoach=function(){ if(cvTab==='aar'){ seedExamples(); drawC(); return; } _rc.apply(this,arguments); }; window.renderCoachView=renderCoach;
+const go=(at,id)=>{ V.at=at; V.id=id||null; V.err=''; drawC(); const b=document.getElementById('cvBody'); if(b) scrollTo(0,Math.max(0,b.getBoundingClientRect().top+scrollY-90)); };
+document.addEventListener('click',async e=>{ const t=e.target; if(!t.closest||!t.closest('#cvBody')||cvTab!=='aar') return; let b;
+  if((b=t.closest('[data-ocopen]'))) return go('one',b.dataset.ocopen); if((b=t.closest('[data-ocf]'))){ V.f=b.dataset.ocf; return drawC(); }
+  if((b=t.closest('[data-oce]'))){ const q=by(V.id), x=ev(q), k=b.dataset.oce; x[k]=k==='talked'?b.dataset.v==='1':b.dataset.v; V.err=''; evSave(q,x); return drawC(); }
+  if(!(b=t.closest('[data-oc]'))) return; const k=b.dataset.oc, r=by(V.id);
+  if(k==='list'){ V.f=V.f; go('list'); } else if(k==='new'){ const d=newDraft(); if(!d) return toast('No pitchers have accounts yet'); V.d=d; go('stats'); } else if(k==='editstats'){ V.d=clone({id:r.id,pid:r.pid,date:r.date,type:r.type,opp:r.opp,s:r.s}); go('stats'); }
+  else if(k==='sample'){ Object.assign(V.d,clone(window.OA_SAMPLE)); drawC(); }
+  else if(k==='savestats'){ V.err=bad(V.d); if(V.err){ document.getElementById('oaCErr').textContent=V.err; return; } const d=clone(V.d), o=d.id&&by(d.id); for(const p in d.s.p) if(!+d.s.p[p].t) delete d.s.p[p];
+    b.disabled=true; const n=o?{...o,date:d.date,type:d.type,opp:clean(d.opp),s:d.s}:{...d,opp:clean(d.opp),id:V.d.nid||(V.d.nid=uid()),at:new Date().toISOString(),a:{}}; if(LOCAL){ if(o) Object.assign(o,n); else R.push(n); }
+    if(!await saveCoach(n)){ b.disabled=false; V.err=OFF; const x=document.getElementById('oaCErr'); if(x) x.textContent=OFF; return; } sync(); toast(o?'Stats updated':`${cvName(nameOf(n))}'s report is open`); V.f='all'; if(o) go('one',n.id); else go('list'); }
+  else if(k==='del'){ const o=by(V.d.id); if(!b.dataset.arm){ b.dataset.arm='1'; b.textContent='Tap again to delete this outing and his report'; return; } b.disabled=true; if(!await saveCoach(o,true)){ b.disabled=false; return toast(OFF); } sync(); toast('Outing deleted'); go('list'); }
+  else if(k==='refresh'){ b.disabled=true; await pull(true); if(cvTab==='aar'&&V.at==='list') drawC(); toast('Up to date'); }
+  else if(k==='additem'){ const x=ev(r); x.items.push({w:'',to:TO[0]}); evSave(r,x); drawC(); } else if(k==='delitem'){ const x=ev(r); x.items.splice(+b.dataset.i,1); evSave(r,x); drawC(); }
+  else if(k==='reopen'){ evSave(r,clone(r.e)); drawC(); }
+  else if(k==='review'){ const x=ev(r), a=r.a; V.err=(!a.suNo&&!x.su)||(!a.imNo&&!x.im)?'Tap Agree or Adjust on his Sustain and Improve.':!clean(x.note)?'Write your read.':!x.items.some(i=>clean(i.w))?'Add at least one action item.':''; if(V.err){ document.getElementById('oaCErr').textContent=V.err; return; } const e2={su:a.suNo?null:x.su,im:a.imNo?null:x.im,note:clean(x.note),items:x.items.filter(i=>clean(i.w)),talked:x.talked}, was=[r.done,r.e,r.seen]; Object.assign(r,{done:new Date().toISOString(),e:e2,seen:false}); b.disabled=true;
+    if(!await saveCoach(r)){ [r.done,r.e,r.seen]=was; b.disabled=false; V.err=OFF; document.getElementById('oaCErr').textContent=OFF; return; } delete DR[r.id]; V.ne=null; jset(EKEY,DR); toast('Reviewed. He can see it now'); go('list'); } });
+function edit(e){ const t=e.target; if(!t.dataset||!t.closest('#cvBody')) return; const d=t.dataset;
+  if(d.oan){ const [a,k,f]=d.oan.split('|'); if(a==='s') V.d.s[k]=t.value; else V.d.s.p[k][f]=t.value; document.getElementById('oaSum').innerHTML=sumHTML(); const x=document.getElementById('oaCErr'); if(V.err){ V.err=''; x.textContent=''; } }
+  else if(d.oad){ if(d.oad==='addp'){ if(e.type==='change'&&t.value){ V.d.s.p[t.value]={}; drawC(); } } else if(d.oad==='pid'){ if(e.type==='change'){ V.d.pid=t.value; const old=V.d.s.p; V.d.s.p=Object.fromEntries([...new Set([...arsOf(t.value),...Object.keys(old).filter(k=>+old[k].t)])].map(k=>[k,old[k]||{}])); drawC(); } } else V.d[d.oad]=t.value; }
+  else if(d.ocn){ const q=by(V.id), x=ev(q), [k,i]=d.ocn.split('|'); if(k==='note') x.note=t.value; else x.items[+i][k]=t.value; evSave(q,x); } }
+document.addEventListener('input',edit); document.addEventListener('change',edit);
+// opening a new evaluation clears its card
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-oaopen]'); if(b){ const r=by(b.dataset.oaopen); if(r&&r.done&&!r.seen&&(LOCAL||selfP())){ r.seen=true; savePit(r); } } });
+
+// arm trouble on a report shows with the other alerts in Coach's View, even before he sends it
+{ const _al=alertsFor; alertsFor=function(a,m,end){ const out=_al.apply(this,arguments); try{ if(!LOCAL&&!a.pre&&(!end||ymd(end)===TODAY)) from('x',a.name,a).filter(r=>hurt(r)&&r.date>=ymd(addDays(todayD,-3))).forEach(r=>out.push({type:'aararm',sig:'aararm:'+r.id,sev:'hi',title:r.a.sore==='bad'?'Soreness not normal':`Arm feel ${r.a.arm}/10`,detail:`Outing report, ${title(r)} · ${hurtTxt(r)}`})); }catch(e){} return out; }; }
+setInterval(async()=>{ if(document.visibilityState!=='visible'||LOCAL||!me()||me().role!=='coach'||document.body.dataset.tab!=='coach-view'||cvTab!=='aar'||V.at!=='list') return; if(await pull(true)&&cvTab==='aar'&&V.at==='list') drawC(); },60000);
+if(typeof clearLocal==='function'){ const _cl=clearLocal; clearLocal=function(){ _cl.apply(this,arguments); close(); R=[]; DR={}; merged=''; V.at='list'; V.d=null; try{ localStorage.removeItem(EKEY); if(!retry) localStorage.removeItem(MKEY); }catch(e){} }; }
+const css=document.createElement('style'); css.textContent=`
+#oaPage{position:fixed;inset:0;z-index:70;overflow-y:auto;overscroll-behavior:contain;background:#070F1E;color:#EEF3FA;font:400 16px/1.45 var(--body);--ink:#EEF3FA;--muted:#A9B8D0;--line:#263A5E;--bg:#0A1730;--surface:#0F2145}
+#oaPage[hidden]{display:none} body.oa-on{overflow:hidden}
+.oa-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#0B2347;border-bottom:3px solid #B30838}
+.oa-top>div{min-width:0}.oa-top b{display:block;font:700 26px/1 var(--display);color:#fff}.oa-top span{display:block;font-size:14px;color:#C3D0E5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oa-x{flex:none;width:44px;height:44px;border:0;background:none;color:#fff;font:400 38px/1 var(--body);cursor:pointer}
+.oa-in{max-width:640px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.oa-c{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.oa-c h3,.oa h3{margin:0 0 4px;font:700 22px/1.1 var(--display);letter-spacing:.01em;text-transform:none;color:var(--ink)}
+.oa-c .hint{margin:0 0 10px;color:var(--muted);font-size:14.5px}
+.oa-line{margin:0}.oa-due{margin:8px 0 0;font-weight:600;color:#F4BC3B}.oa-due.late{color:#FF8A93}
+.oa-g{display:grid;grid-template-columns:minmax(0,1fr) 64px 82px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.oa-g small,.oa-p small{display:block;color:var(--muted);font:400 13px/1.3 var(--body)}
+.oa-v{display:block;text-align:center;border-radius:8px;padding:5px 4px;font:600 16px/1.25 var(--body);font-variant-numeric:tabular-nums;border:1px solid var(--line);color:var(--ink)}
+.oa-v.g{background:#1C7A45;border-color:#1C7A45;color:#fff}.oa-v.y{background:#F2C230;border-color:#F2C230;color:#2B2000}.oa-v.r{background:#C62838;border-color:#C62838;color:#fff}
+.oa-pit{margin:12px 0 10px}.oa-p{display:grid;grid-template-columns:minmax(0,1fr) 88px 88px;gap:8px;padding:8px 0;border-top:1px solid var(--line);align-items:start}.oa-p>span+span{text-align:center}.oa-p span>b:not(.oa-v){font-weight:600}.oa-ph{border:0;padding:0 0 4px;color:var(--muted);font-size:13.5px}
+.oa-w{display:flex;flex-wrap:wrap;gap:8px}.oa-ta+.oa-w,.oa-w+.oa-ta{margin-top:8px}
+.oa-b{min-width:44px;min-height:44px;padding:6px 13px;border-radius:10px;border:1px solid #6B7F9F;background:transparent;color:var(--ink);font:500 15.5px/1.2 var(--body);cursor:pointer}
+.oa-b[aria-pressed=true]{background:#EEF3FA;color:#0A1730;border-color:#EEF3FA;font-weight:700}
+#cvBody .oa-b[aria-pressed=true]{background:#002B5C;color:#fff;border-color:#002B5C}
+.oa-ten{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}.oa-ten .oa-b{min-width:0;padding:0;border-radius:7px;font-variant-numeric:tabular-nums}
+.oa-gp{padding:10px 0;border-top:1px solid var(--line)}.oa-gp>b{display:block;font:700 19px var(--display)}.oa-gp>span{display:block;margin:6px 0 4px;font-size:14px;color:var(--muted)}
+.oa-ta{display:block;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #6B7F9F;background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--body);resize:vertical}
+.oa-f{margin-top:10px}.oa-f>span{display:block;margin-bottom:5px;font-weight:600;font-size:15px}
+.oa-hurt{margin-top:12px;padding:12px;border-radius:10px;background:rgba(198,40,56,.2);border:1px solid #C62838}.oa-hurt p{margin:0 0 8px}
+.oa-err{margin:8px 0 0;font-weight:600;color:#FF9BA3}.oa-err:empty{display:none}#cvBody .oa-err{color:#B30838}
+.oa-send{width:100%;min-height:54px;background:#B30838!important;border-color:#B30838!important;color:#fff!important;font:700 21px var(--display)!important}.oa-saved{text-align:center;color:#A9B8D0;margin:0}
+.oa-ev{border-color:#4DBD7B}.oa-ev h4,.oa-qa h4{margin:12px 0 3px;font:700 17px var(--display);color:var(--ink)}.oa-ev p,.oa-qa p{margin:0 0 5px;overflow-wrap:anywhere}.oa-qa{border-top:1px solid var(--line)}.oa-qa:first-of-type{border:0}
+.oa-ai{margin:4px 0 0;padding-left:20px}.oa-ai li{margin:4px 0;overflow-wrap:anywhere}.oa-ai small{display:block;color:var(--muted)}
+.oa-t{width:100%;border-collapse:collapse;font-size:15px}.oa-t th{text-align:right;font:600 13px var(--body);color:var(--muted);padding:4px 0;background:none;border:0}.oa-t td{text-align:right;padding:7px 0;border:0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;background:none;color:var(--ink)}.oa-t :is(th,td):first-child{text-align:left}.oa-t em{font:700 12px var(--body);font-style:normal;padding:1px 7px;border-radius:6px;background:#1C7A45;color:#fff}.oa-t em.w{background:#C62838}.oa-t small{display:block;color:#B30838;font-weight:600}
+.oa-slot{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}.oa-slot.wide{grid-column:1/-1;margin:0}.cm-dock .oa-slot{margin:0;pointer-events:auto}
+.oa-card{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:#B30838;color:#fff;text-align:left;cursor:pointer}.oa-card.done{background:#1C7A45}.oa-card span{flex:1;min-width:0}.oa-card small,.oa-card i{display:block;font:500 14px var(--body);font-style:normal}.oa-card b{display:block;font:700 23px/1.1 var(--display)}.oa-card em{font:400 30px/1 var(--body)}
+.oa-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:left;cursor:pointer;font:400 15px var(--body)}.oa-row>span:first-child{min-width:0}.oa-row b{display:block;font-weight:700}.oa-row small{display:block;color:var(--muted);font-size:13.5px}.oa-rt{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.oa-dots{display:flex;gap:4px;flex:none}.oa-dots i{width:11px;height:11px;border-radius:50%;border:1px solid #8A94A6;box-sizing:border-box}.oa-dots .g{background:#1C9A54;border-color:#1C9A54}.oa-dots .y{background:#F2C230;border-color:#C99A0C}.oa-dots .r{background:#D22F40;border-color:#D22F40}
+.oa-st{font:700 12.5px var(--body);font-style:normal;padding:3px 8px;border-radius:7px;background:#5B6B85;color:#fff;white-space:nowrap}.oa-st.sub{background:#B30838}.oa-st.done{background:#1C7A45}.oa-st.late{background:#F2C230;color:#2B2000}
+.oa-alert{display:block;width:100%;box-sizing:border-box;text-align:left;padding:11px 13px;border-radius:10px;border:2px solid #C62838;background:#FCE4E7;color:#5C0A16;font:400 15px/1.4 var(--body)}button.oa-alert{cursor:pointer}.oa-alert b{display:block}.oa-alert span{display:block}
+.oa-lh{flex-wrap:wrap;gap:10px}.oa-3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.oa-n.w{grid-column:1/-1}.oa-n>span{display:block;margin-bottom:3px;font:600 13.5px var(--body);color:var(--muted)}
+.oa-n :is(input,select),.oa-pr input,.oa-it :is(input,select){width:100%;min-height:44px;box-sizing:border-box;padding:6px 10px;border-radius:9px;border:1px solid #8A94A6;background:var(--surface);color:var(--ink);font:500 16px var(--body)}
+.oa-ns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.oa-ns.c{grid-template-columns:repeat(2,minmax(0,1fr))}.oa-ns input{text-align:center}
+.oa-pr{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(4,minmax(0,1fr));gap:6px;align-items:center;margin-top:6px}.oa-pr b{font-size:14.5px;overflow-wrap:anywhere}.oa-pr input{text-align:center;padding:6px 2px}.oa-pr.h span{font:600 12.5px var(--body);color:var(--muted);text-align:center}.oa-pr.h span:first-child{text-align:left}
+.oa-live{border-top:2px solid var(--line);padding-top:12px}.oa-it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:10px}.oa-it input{grid-column:1/-1}.oa-del{width:44px;min-height:44px;border-radius:9px;border:1px solid #8A94A6;background:none;color:#B30838;font-size:16px;cursor:pointer}
+.oa-form2{display:flex;flex-direction:column;gap:12px}.oa-form2[inert]{opacity:.7}#cvBody .oa-dl{color:#B30838}.oa-samp{align-self:flex-start}#cvBody .oa :is(.linkbtn,.oa-samp){color:#002B5C}.oa .linkbtn{min-height:44px}
+:is(.oa-b,.oa-card,.oa-row,.oa-x,.oa-ta,.oa-alert):focus-visible{outline:3px solid #22C7F0;outline-offset:2px}
+@media (min-width:760px){.oa-ns.c{grid-template-columns:repeat(3,minmax(0,1fr))}.oa-3{grid-template-columns:repeat(4,minmax(0,1fr))}.oa-3 .oa-n.w{grid-column:span 2}.oa-it{grid-template-columns:minmax(0,1fr) 170px auto}.oa-it input{grid-column:auto}}
+`; document.head.appendChild(css);
+load();
+if(LOCAL) window.OA={show,close,go:(at,id)=>go(at,id),view:V,all:()=>R,set:x=>{ R=x; put(); },draft:()=>{ V.d=newDraft(); },refresh,inject:later};
+later();
 })();
 </script>
 </body>
