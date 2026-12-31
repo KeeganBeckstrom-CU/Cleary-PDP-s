@@ -3,6 +3,7 @@
 //   TEAM=wln Walled Lake Northern: 2:10 PM Michigan, weekdays only
 // Both teams live in the same Supabase database; push_subs.team says whose phone is whose.
 import webpush from 'web-push';
+import { morning } from './words.mjs';
 const SUPABASE_SERVICE_KEY = (process.env.SUPABASE_SERVICE_KEY || '').trim();
 const { VAPID_PRIVATE, FORCE = '' } = process.env;
 const TEAM = (process.env.TEAM || 'cu').trim() === 'wln' ? 'wln' : 'cu';
@@ -56,13 +57,19 @@ if (!FORCE) {
   if (c.status === 409) { console.log(`Already sent today (${today}). Nothing sent.`); process.exit(0); }
   if (!c.ok) console.log('push_log table not set up yet (run push/morning_cron.sql); sending anyway.');
 }
-const res = await fetch(`${SUPABASE_URL}/rest/v1/push_subs?select=endpoint,name,sub&team=eq.${TEAM}`, { headers: H });
+const res = await fetch(`${SUPABASE_URL}/rest/v1/push_subs?select=endpoint,user_id,name,sub&team=eq.${TEAM}`, { headers: H });
 if (!res.ok) { console.error('Could not read push_subs:', res.status, await res.text()); process.exit(1); }
 const subs = await res.json();
-let sent = 0, gone = 0, failed = 0;
+// Cleary: only pitchers with work left to log today. If this can't be looked up, everyone gets the plain reminder.
+const get = q => fetch(`${SUPABASE_URL}/rest/v1/${q}`, { headers: H }).then(r => r.ok ? r.json() : []).catch(() => []);
+const [people, board, logs, prefs] = TEAM === 'cu' ? await Promise.all([get('profiles?select=id,role'), get(`day_board?select=user_id,kind,intensity&team=eq.cu&day=eq.${today}`), get('player_data?select=user_id,logs'), get('alert_prefs?select=uid,off')]) : [[], [], [], []];
+const by = (l, k) => Object.fromEntries(l.map(x => [x[k], x])), P = by(people, 'id'), B = by(board, 'user_id'), L = by(logs, 'user_id'), O = by(prefs, 'uid');
+let sent = 0, gone = 0, failed = 0, skipped = 0;
 for (const s of subs) {
   const first = String(s.name || '').trim().split(/\s+/)[0];
-  const payload = JSON.stringify({ title: first ? `${T.hello}, ${first}` : `${T.hello}, ${T.who}`, body, url: `${T.page}#daily-work`, tag: T.tag });
+  const u = s.user_id, m = TEAM === 'cu' ? morning({ role: (P[u] || {}).role, plan: B[u], log: ((L[u] || {}).logs || {})[today], off: (O[u] || {}).off }) : null;
+  if (TEAM === 'cu' && !m) { skipped++; continue; }
+  const payload = JSON.stringify(m ? { ...m, url: `${T.page}#daily-work`, tag: T.tag } : { title: first ? `${T.hello}, ${first}` : `${T.hello}, ${T.who}`, body, url: `${T.page}#daily-work`, tag: T.tag });
   try {
     await webpush.sendNotification(s.sub, payload, { TTL: 3 * 3600, urgency: 'high', topic: T.tag });
     sent++;
@@ -73,4 +80,4 @@ for (const s of subs) {
     } else { failed++; console.error('Send failed', e.statusCode || '', e.body || e.message); }
   }
 }
-console.log(`Sent ${sent}, removed ${gone} expired, ${failed} failed, out of ${subs.length}.`);
+console.log(`Sent ${sent}, removed ${gone} expired, ${failed} failed, ${skipped} with nothing to log, out of ${subs.length}.`);

@@ -1,8 +1,8 @@
 // Cleary Pitching service worker.
 // Files with a fingerprint in the name never change, so they are saved once and served from the phone.
 // The page itself still comes from the network first, so everyone gets a new version right away.
-const BUILD = '184049e6ee';
-const CORE = ['clubhouse.b1dd5cadea.webp','clubhouse-phone.24d3bcc487.webp','fonts/barlow-condensed-latin-600-normal.woff2','fonts/barlow-condensed-latin-700-normal.woff2','fonts/barlow-latin-400-normal.woff2','fonts/barlow-latin-500-normal.woff2','fonts/barlow-latin-600-normal.woff2','fonts/barlow-latin-700-normal.woff2','supabase.1b1f9fe020.js','looks.5dbb39e583.css','screens.e60b998436.css','app.94a1ef650c.css','part-1.3d0ee63411.js','part-2.bd4fa2e6c2.js','part-3.a118ed000c.js','part-4.680f4ca3b9.js','part-5.939ec79922.js','part-6.c6c495299b.js','part-7.f9ee785afc.js','part-8.2fadd9cefb.js','part-9.be5c2b1727.js','part-10.2f4ac65e99.js','part-11.12d0dd324f.js','part-12.b531050169.js','part-13.70e83393e6.js','part-14.a393b3485b.js'];
+const BUILD = 'cb03cae036';
+const CORE = ['clubhouse.b1dd5cadea.webp','clubhouse-phone.24d3bcc487.webp','fonts/barlow-condensed-latin-600-normal.woff2','fonts/barlow-condensed-latin-700-normal.woff2','fonts/barlow-latin-400-normal.woff2','fonts/barlow-latin-500-normal.woff2','fonts/barlow-latin-600-normal.woff2','fonts/barlow-latin-700-normal.woff2','supabase.1b1f9fe020.js','looks.5dbb39e583.css','screens.a03cd670f3.css','app.94a1ef650c.css','part-1.3d0ee63411.js','part-2.bd4fa2e6c2.js','part-3.a118ed000c.js','part-4.a2171f63fc.js','part-5.939ec79922.js','part-6.c6c495299b.js','part-7.f9ee785afc.js','part-8.2fadd9cefb.js','part-9.be5c2b1727.js','part-10.2f4ac65e99.js','part-11.12d0dd324f.js','part-12.b531050169.js','part-13.70e83393e6.js','part-14.0f3a73681b.js','part-15.25a1e4e020.js'];
 const OLD = ['cu-shell'];   // caches of the app this one replaces
 const FILES = 'cu-files-v1', SHELL = 'cu-shell-v2', PAGE = new URL('./', self.registration.scope).href;
 const STAMPED = /\.[0-9a-f]{10}\.[a-z0-9]+$|\/img\/[0-9a-f]{10}\.[a-z]+$|\/fonts\/[^/]+\.woff2$/;
@@ -51,16 +51,27 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Cleary Pitching', {
-    body: d.body || "Today's throwing work is ready. Get it done and log it.",
-    icon: 'icon-192.png',
-    badge: 'icon-192.png',
-    tag: d.tag || 'cleary-morning',
-    renotify: true,
-    requireInteraction: true,
-    timestamp: Date.now(),
-    data: { url: d.url || 'index%20Cleary.html#daily-work' }
-  }));
+  e.waitUntil((async () => {
+    const tag = d.tag || 'cleary-morning', at = Date.now(), id = Math.random();
+    await self.registration.showNotification(d.title || 'Cleary Pitching', {
+      body: d.body || "Today's throwing work is ready. Get it done and log it.",
+      icon: 'icon-192.png',
+      badge: 'badge-96.png',
+      tag,
+      renotify: true,
+      requireInteraction: true,
+      timestamp: at,
+      data: { url: d.url || 'index%20Cleary.html#daily-work', tag, at, id }
+    });
+    // iPhones keep the old alert for a chat next to the new one, so once the new one is up, take the older ones down
+    try {
+      for (const n of await self.registration.getNotifications()) {
+        const o = n.data || {};
+        if ((n.tag || o.tag) === tag && o.id !== id && (o.at || 0) <= at) n.close();
+      }
+    } catch (_) {}
+    try { if (d.n != null && self.navigator.setAppBadge) await (d.n ? self.navigator.setAppBadge(d.n) : self.navigator.clearAppBadge()); } catch (_) {}
+  })());
 });
 
 self.addEventListener('notificationclick', e => {
