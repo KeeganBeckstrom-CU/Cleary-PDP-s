@@ -1,0 +1,26 @@
+/* Preview build only. Sign-in and reading work as on the live site; nothing is ever written to the team database. */
+(function(){
+  var demo=localStorage.getItem('demo')==='1';
+  var real=window.fetch.bind(window), json=function(b,s){ return new Response(b===null?null:JSON.stringify(b),{status:s,headers:{'Content-Type':'application/json'}}); };
+  window.fetch=function(input,init){
+    var url=String(input&&input.url||input), how=String(init&&init.method||input&&input.method||'GET').toUpperCase(), at=url.split('?')[0];
+    if(!/\.supabase\.co\//.test(url)||how==='GET'||how==='HEAD') return real(input,init);
+    if(/\/auth\/v1\/token$/.test(at)||/\/rest\/v1\/rpc\/list_accounts$/.test(at)) return real(input,init);
+    if(/\/auth\/v1\/logout$/.test(at)) return Promise.resolve(json(null,204));     // signs out here only, never on the live app
+    if(/\/auth\/v1\//.test(at)) return Promise.resolve(json({code:400,error_code:'preview',msg:'The preview only signs in. Use the live app for that.'},400));
+    var body=null; try{ body=JSON.parse(init&&init.body); }catch(e){}
+    var h=new Headers(init&&init.headers), one=/vnd\.pgrst\.object/.test(h.get('Accept')||'');   // answer as if it saved, so every screen can be tried
+    var rows=body===null?[]:[].concat(body); return Promise.resolve(json(one?rows[0]||{}:rows,200));
+  };
+  if(!demo) window.WLN_SUPABASE_URL=window.PREVIEW_DB;      // only now that saves are blocked
+  document.addEventListener('DOMContentLoaded',function(){
+    var go=function(v){ if(v) localStorage.setItem('demo','1'); else localStorage.removeItem('demo'); location.href=location.pathname; };
+    var css=document.createElement('style'); css.textContent='.pv-note{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 10px;padding:8px 14px calc(10px + env(safe-area-inset-bottom));font:500 13.5px/1.35 var(--body);color:#C3D2EA;text-align:center} .pv-note button{min-height:44px;padding:0 6px;border:0;background:none;color:#7AF0FF;font:600 14px var(--body);text-decoration:underline;cursor:pointer} body:is(.on-club,[data-tab="chat"])>.pv-note{display:none} #gTabs,#gForgot{display:none!important}';
+    document.head.appendChild(css);
+    var note=document.createElement('div'); note.className='pv-note';
+    note.innerHTML=demo?'<span>Sample view. No team data.</span><button type="button">Sign in for the real numbers</button>':'<span>Preview. Real numbers, but nothing you change here is saved.</span>';
+    if(demo) note.querySelector('button').onclick=function(){ go(false); }; document.body.appendChild(note);
+    window.PREVIEW_SIGNIN=demo?function(){ go(false); }:null;
+    var card=document.querySelector('#gate .gate-card'); if(card&&!demo){ var p=document.createElement('p'); p.className='pv-note'; p.style.padding='14px 0 0'; p.innerHTML='<span>Use your Cleary app email and password. Nothing you change here is saved.</span><button type="button">Look around without signing in</button>'; p.querySelector('button').onclick=function(){ go(true); }; card.appendChild(p); }
+  });
+})();

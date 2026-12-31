@@ -7207,13 +7207,15 @@ const CM_IC={
   lab:'<path d="M9.500 3h5M10.500 3v6L5 18.500a1.600 1.600 0 0 0 1.400 2.500h11.200a1.600 1.600 0 0 0 1.400-2.500L13.500 9V3M7.500 15h9"/>',
   opponents:'<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.6"/>',
   recap:'<path d="M5 3.500h14v17l-3.500-2-3.500 2-3.500-2-3.500 2z"/><path d="M9 8.500h6M9 12.500h6"/>',
+  '@menu':'<path d="M4.500 7h15M4.500 12h15M4.500 17h15"/>',
   '@help':'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.300a2.600 2.600 0 1 1 3.700 2.500c-.8.4-1.200.9-1.200 1.900M12 16.800h.01"/>',
   '@account':'<circle cx="12" cy="12" r="3.200"/><path d="M12 3v2.600M12 18.400V21M3 12h2.600M18.400 12H21M5.600 5.600l1.900 1.900M16.500 16.500l1.900 1.900M18.400 5.600l-1.900 1.900M7.500 16.500l-1.900 1.900"/>',
   '@look':'<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800H18a3 3 0 0 0 3-3.200C20.700 7 17 3 12 3z"/><path d="M7.800 12h.01M9.800 8h.01M14.500 7.500h.01"/>',
   '@ann':'<path d="M4 10v4h3l8 4.500v-13L7 10zM18.500 9.500c1 1.500 1 3.500 0 5M8 14.300l1.200 5h2.300l-1-4"/>'};
 const cmIcon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CM_IC[k]||CM_IC['daily-work']}</svg>`;
 // The menu order: the big button, the one beside it, then the tiles
-const CM_ORDER={p:['daily-work','personal-plan','home','chat','schedule','opponents','leaders','profile','lab'],c:['coach-view','chat','pens','schedule','opponents','leaders','home','recap','cheats']};
+// One big card for the day, two shortcuts on it, four tiles. Everything else is in the menu at the top right.
+const CM_ORDER={p:{main:'daily-work',quick:['personal-plan','home'],tiles:['chat','schedule','opponents','leaders'],more:[]},c:{main:'coach-view',quick:['pens','home'],tiles:['chat','schedule','opponents','leaders'],more:['recap','cheats']}};
 // Undo the walk-in fade, so the menu is there when you come back
 function clubReset(){ const c=document.getElementById('clubBody'); if(!c) return; c.classList.remove('cm-out'); const z=c.querySelector('.club-stage.zoom'); if(z) z.classList.remove('zoom'); }
 window.addEventListener('pageshow',clubReset); window.addEventListener('hashchange',clubReset);
@@ -7222,15 +7224,15 @@ function renderClubhouse(allowed){
   const coach=isCoachUser()&&!window.VIEW_AS;
   const unread=(()=>{ try{ return chatUnreadTotal(); }catch(e){ return 0; } })();
   const names={pens:'Bullpens',home:'Staff Board',recap:'Monday Recap'}; CLUB_STOPS.forEach(s=>{ const r=coach?s.c:s.p; if(r) names[r[1]]=r[0]; });
-  const [main,side,...rest]=CM_ORDER[coach?'c':'p'].filter(d=>names[d]&&allowed.includes(d));
-  if(rest.length%3&&rest.length%4) rest.push('@help');   // keeps the last row full
+  const O=CM_ORDER[coach?'c':'p'], has=d=>names[d]&&allowed.includes(d), main=O.main, quick=O.quick.filter(has), rest=O.tiles.filter(has);
+  window.CM_MORE=O.more.filter(has).map(d=>[d,names[d]]);
   const nm=(typeof S!=='undefined'&&S&&S.name)||(document.getElementById('heyName')||{}).textContent||(coach?'Coach':'Pitcher');
   const velo=!coach&&S&&S.velo?S.velo:'';
-  const role=coach?'Coaching staff':['Pitcher',S&&S.throws?(S.throws==='L'?'LHP':'RHP'):'',velo?`${velo} mph`:''].filter(Boolean).join(' · ');
+  const role=coach?'Coaching staff':['My Locker',S&&S.throws?(S.throws==='L'?'LHP':'RHP'):'',velo?`${velo} mph`:''].filter(Boolean).join(' · ');
   const p=coach?null:dayPlan(TODAY), day=`${DOW[todayD.getDay()]} ${todayD.getMonth()+1}/${todayD.getDate()}`;
   const logged=!coach&&!!(LOG.entries||{})[TODAY];
   const eye=coach?day:`${day}${p?' · '+label(p):''}`;
-  const sideSub=side==='chat'?(unread?`${unread} new`:'Player messages'):(logged?'Done today':'Not logged yet');
+  const qName=d=>d==='personal-plan'?(logged?'Logged today':'Log today'):d==='home'&&!coach?'My week':names[d];
   const newB=d=>d==='chat'&&unread?`<i class="cm-new">${unread}</i>`:'';
   const ib=(k,attr,lbl)=>`<button type="button" class="cm-ib" ${attr} aria-label="${lbl}" title="${lbl}">${cmIcon(k)}</button>`;
   el.innerHTML=`<div class="club" id="clubRoom"><div class="club-stage">${CLUB_SCENE}</div></div>
@@ -7239,14 +7241,14 @@ function renderClubhouse(allowed){
         <button type="button" class="club-card" data-clubgo="${coach?'home':'profile'}" aria-label="${coach?'Open the staff board':'Open your profile'}">
           <span class="club-ava">${esc(initials(nm))}</span>
           <span class="club-who"><b>${esc(nm)}</b><span>${esc(role)}</span></span></button>
-        <div class="cm-ibs">${coach&&!ANN_OFF?ib('@ann','data-annall','Announcements'):''}${ib('@look','data-cmlook','Change the look')}${ib('@help','data-clubgo="@help"','Help')}${ib('@account','data-clubgo="@account"','Settings')}</div>
+        <div class="cm-ibs">${ib('@menu','data-cmmenu','Menu')}</div>
         ${isCoachUser()?clubModeBar():''}
       </div>
       <div class="cm-dock">
         <div class="cm-ann"></div>
         <div class="cm-menu n${rest.length}">
-          <button type="button" class="cm-tile cm-main" data-clubgo="${main}"><span class="cm-ic">${cmIcon(main)}</span><span class="cm-tx"><small>${esc(eye)}</small><b>${esc(names[main])}</b><span class="cm-sub">${coach?'Every pitcher, at a glance':''}</span></span></button>
-          <button type="button" class="cm-tile cm-side ${logged?'done':''}" data-clubgo="${side}">${cmIcon(side)}<b>${esc(names[side])}</b><small>${sideSub}</small>${newB(side)}</button>
+          <div class="cm-hero"><button type="button" class="cm-tile cm-main" data-clubgo="${main}"><span class="cm-ic">${cmIcon(main)}</span><span class="cm-tx"><small>${esc(eye)}</small><b>${esc(names[main])}</b><span class="cm-sub">${coach?'Every pitcher, at a glance':''}</span></span></button>
+            <div class="cm-quick">${quick.map(d=>`<button type="button" class="cm-q ${d==='personal-plan'&&logged?'done':''}" data-clubgo="${d}">${cmIcon(d)}<span>${esc(qName(d))}</span></button>`).join('')}</div></div>
           <div class="cm-grid" style="--n:${rest.length}">${rest.map(d=>`<button type="button" class="cm-tile" data-clubgo="${d}">${cmIcon(d)}<b>${esc(d==='@help'?'Help':names[d])}</b>${newB(d)}</button>`).join('')}</div>
         </div>
       </div>
@@ -7255,6 +7257,12 @@ function renderClubhouse(allowed){
   if(window.ResizeObserver){ if(window._cmRO) window._cmRO.disconnect(); window._cmRO=new ResizeObserver(()=>{ document.body.style.setProperty('--dockh',(innerHeight-dock.getBoundingClientRect().top)+'px'); if(typeof tvPlace==='function') tvPlace(); }); window._cmRO.observe(dock); }
   requestAnimationFrame(()=>{ if(!matchMedia('(max-aspect-ratio: 1/1)').matches && room.scrollWidth>room.clientWidth) room.scrollLeft=room.scrollWidth*0.52-room.clientWidth/2; });
 }
+function openClubMenu(){
+  const row=(k,attr,n)=>`<button type="button" class="cm-row" ${attr}>${cmIcon(k)}<span>${esc(n)}</span></button>`;
+  showSheet(`<h3 class="cm-mh">Menu</h3><div class="cm-rows">${(window.CM_MORE||[]).map(([d,n])=>row(d,`data-clubgo="${d}"`,n)).join('')}${isCoachUser()&&!window.VIEW_AS&&!ANN_OFF?row('@ann','data-annall','Announcements'):''}${row('@look','data-cmlook','Change the look')}${row('@help','data-clubgo="@help"','Help')}${row('@account','data-clubgo="@account"','Settings and account')}${window.PREVIEW_SIGNIN?row('profile','data-pvsignin','Sign in for the real numbers'):''}</div>`,'Menu');
+}
+document.addEventListener('click',e=>{ if(e.target.closest('[data-cmmenu]')) return openClubMenu(); const r=e.target.closest('.cm-row'); if(r&&/^(cheats|@account)$/.test(r.dataset.clubgo||'')) closeSheet();   // the others open in this same sheet
+  if(e.target.closest('[data-pvsignin]')) window.PREVIEW_SIGNIN(); },true);
 document.addEventListener('click',e=>{ if(e.target.closest('[data-cmlook]')){ const b=document.querySelector('.lk-btn'); if(b) b.click(); } });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-clubgo]'); if(b) clubGo(b.dataset.clubgo); });
 
@@ -11932,7 +11940,7 @@ function mainHTML(){
   const out=p?(p.out||[]).map(manName).filter(Boolean):[], jobs=p?(p.jobs||[]).filter(x=>x.j&&x.w):[];
   const body=p?`<div class="ppm-secs">${secs.map(([k,name])=>`<section><h4>${name}</h4>${(p[k]||[]).filter(filled).map(r=>{ const me=ARMS.includes(k)&&pid&&r.pid===pid; return `<div class="ppm-r ${me?'me':''}"><b>${esc(ARMS.includes(k)?amount(p,k,r):r.t||'')}</b><span>${esc(r.e||'')}${me?' <em>You</em>':''}${r.m||r.n?`<small>${esc([r.m?r.m+' min':'',r.n].filter(Boolean).join(' · '))}</small>`:''}</span></div>`; }).join('')}</section>`).join('')||'<p class="ppm-no">Nothing filled in yet.</p>'}</div>
       ${out.length?`<p class="ppm-x"><b>Injured / Limited</b> ${out.map(esc).join(', ')}</p>`:''}${jobs.length?`<p class="ppm-x"><b>Jobs</b> ${jobs.map(x=>`${esc(x.j)}: ${esc(x.w)}`).join(' · ')}</p>`:''}${p.quote?`<p class="ppm-x"><b>Quote of the week</b> ${esc(p.quote)}</p>`:''}`
-    :`<p class="ppm-no">${co?'No practice plan made yet.':'No practice plan posted yet.'}${np?` Next practice: <b>${esc(rel(np.s.slice(0,10)))}, ${calWhen(np,np.s.slice(0,10))}</b> (${esc(np.t)}).`:''}</p>`;
+    :!np?'':`<p class="ppm-no">${np?`Next practice: <b>${esc(rel(np.s.slice(0,10)))}, ${calWhen(np,np.s.slice(0,10))}</b> (${esc(np.t)}).`:''}</p>`;
   const n=g?Math.round((parse(g.d)-todayD)/864e5):0;
   return `<div class="ppm-h"><div><small>Practice plan</small><b>${p?esc(rel(p.date))+(rel(p.date)===short(p.date)?'':` <span>${esc(short(p.date))}</span>`):'Up next'}</b>${state?`<em class="${isLive(p)?'on':''}">${esc(state)}</em>`:''}</div>
       ${co?`<button type="button" data-ppgo="coach">${p?'Edit':'Make a plan'}</button>`:L.length>1?`<button type="button" data-ppgo="live">+${L.length-1} more</button>`:p?'<button type="button" data-ppgo="live">Open</button>':''}</div>

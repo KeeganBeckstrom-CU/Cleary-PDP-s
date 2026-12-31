@@ -29,7 +29,7 @@ priv fn shrink(tool: str, work: str, name: str, text: str) -> str needs { std.sy
 }
 
 /// The edits made to the app's own code. Each must match exactly, or the build stops.
-priv fn improve(html: str, live: bool, build: str) -> str fails { pdp_build.page.PatchMiss } {
+priv fn improve(html: str, live: bool, build: str, preview: str) -> str fails { pdp_build.page.PatchMiss } {
     let h = html.clone()
     // Hidden screens are not redrawn. showTab() un-hides a screen before it calls render(), so they are current when opened.
     h = pdp_build.page.patch(h, "render", "function render(){ clearCache();", "const onScreen=id=>{ const t=document.getElementById(id); return !t||!t.hidden; };\nfunction render(){ clearCache();")?
@@ -42,10 +42,11 @@ priv fn improve(html: str, live: bool, build: str) -> str fails { pdp_build.page
     h = pdp_build.page.patch(h, "font link", "<link href=\"https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=Permanent+Marker&family=Caveat:wght@600;700&display=swap\" rel=\"stylesheet\">\n", "")?
     h = pdp_build.page.patch(h, "font preconnect", "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n", "")?
     if live { h = pdp_build.page.patch(h, "db preconnect", pdp_build.site.TITLE, "${pdp_build.site.TITLE}\n<link rel=\"preconnect\" href=\"$DB_URL\" crossorigin>")? }
-    // Without --live the database address is left out, so the copy runs on its own and cannot touch team data.
-    if !live { h = pdp_build.page.patch(h, "database", "window.WLN_SUPABASE_URL = '$DB_URL';", "window.WLN_SUPABASE_URL = '';")? }
+    // Without --live the page can sign in and read, and builder/preview.js answers every save itself, so the copy cannot change team data.
     // Every site on one github.io address shares browser storage. The preview keeps its own, apart from the live app's.
     if !live { h = pdp_build.page.patch(h, "own storage", "window.PDP_TEAM = 'cu';", "(function(){ var P=Storage.prototype,K='pdpnext:'; ['getItem','setItem','removeItem'].forEach(function(n){ var f=P[n]; P[n]=function(k,v){ return n==='setItem'?f.call(this,K+k,v):f.call(this,K+k); }; }); })();\nwindow.PDP_TEAM = 'cu';")? }
+    if !live { h = pdp_build.page.patch(h, "database", "window.WLN_SUPABASE_URL = '$DB_URL';", "window.WLN_SUPABASE_URL = ''; window.PREVIEW_DB = '$DB_URL'; // preview.js turns it on once saving is blocked")? }
+    if !live { h = pdp_build.page.patch(h, "preview guard", pdp_build.site.TITLE, "${pdp_build.site.TITLE}\n<script>$preview</script>")? }
     // Links in sign-up and password emails keep the address the database already allows; that page forwards here.
     if live {
         let old_page = "location.origin+location.pathname.replace(/[^/]*$$/,'${pdp_build.site.LINK}')"
@@ -62,7 +63,8 @@ priv fn improve(html: str, live: bool, build: str) -> str fails { pdp_build.page
 /// Builds `src` into `out`. Returns the lines to print.
 priv fn build(src: str, assets: str, out: str, tool: str, live: bool) -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed, pdp_build.page.PatchMiss } {
     let original = std.sys.Fs.read_text(std.path.join(src, PAGE))?
-    let html = improve(original, live, "__BUILD__")?
+    let preview = if live { "" } else { std.sys.Fs.read_text(std.path.join(assets, "../builder/preview.js"))? }
+    let html = improve(original, live, "__BUILD__", preview)?
     // The refreshed look rides on top of the original: its styles load last and its script runs last.
     let look_css = std.sys.Fs.read_text(std.path.join(assets, "../screens/screens.css"))?
     let look_js = std.sys.Fs.read_text(std.path.join(assets, "../screens/screens.js"))?
@@ -180,7 +182,7 @@ priv fn build(src: str, assets: str, out: str, tool: str, live: bool) -> str nee
         put(out, name, std.sys.Fs.read(std.path.join(src, name))?)?
     } }
     std.sys.Fs.remove_tree(work)?
-    let kind = if live { "LIVE: uses the team database" } else { "preview: no database" }
+    let kind = if live { "LIVE: uses the team database" } else { "preview: signs in and reads, never saves" }
     "built $id ($kind)\npage ${doc.len()} bytes, ${pending.len()} scripts, ${images.len()} images lifted out of the page\n"
 }
 
