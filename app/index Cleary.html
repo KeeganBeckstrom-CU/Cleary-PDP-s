@@ -12761,6 +12761,7 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 .px-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .px-file:focus-within{outline:3px solid #8FC1FF;outline-offset:2px}
 .gm-ms{margin-top:8px;padding:0 14px;border-radius:16px;background:rgba(8,24,56,.88)} .gm-ms summary{min-height:60px;padding:8px 0} .gm-ms summary>span{flex:1;min-width:0} .gm-ms summary b,.gm-ms summary small{display:block} .gm-ms summary small{margin-top:2px;font-size:14px;font-weight:500;color:#B9C9E3} .gm-ms .px-note{padding:0 0 14px 22px;margin:0}
+.cp-up{margin:12px 0;padding:12px 14px;border-radius:16px;background:rgba(8,24,56,.9);border:1px solid rgba(122,176,255,.25)} .cp-up small{color:#B9C9E3;font-size:14px} .cp-up b{display:block;font:700 26px/1.1 var(--display);color:#fff} .cp-up p{margin:6px 0 0;font-size:15px;color:#DCE7FA} .cp-up .n{color:#FFD7A0}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13276,8 +13277,10 @@ function faceHTML(){ const f=raft, p=f.hit[f.i]; if(f.done){ const st=f.n?Math.r
   <div class="gm-msg ${f.msg?(f.good?'ok':'no'):''}" role="status">${esc(f.msg||'Pick a pitch, then tap where you want it. You will not always hit your spot.')}</div>${f.wait?`<button type="button" class="px-send" data-gm="fnext">${f.r>0?'See how you did':f.o>=3?'Next inning':'Next hitter'}</button>`:''}`; }
 
 // ---------- Flash Cards: their hitters, with the coaches' own notes on the back ----------
-async function study(){ if(!await needOpp()) return; const T=nextOpp(); let ed={}; if(!X.DEMO) try{ ed=(await scoutRow())[T.team]||{}; }catch(e){} else ed={a:{n:T.hit[0].name,spot:3,note:'Stood on top of the plate last fall.'},b:{n:T.hit[2].name,spot:1}};
-  const E=Object.fromEntries(Object.values(ed).map(x=>[x.n,x])), L=T.hit.map(p=>({p,e:E[p.name]||{}})), set=L.filter(x=>+x.e.spot>=1&&+x.e.spot<=9).sort((a,b)=>a.e.spot-b.e.spot); const Q=(set.length>=5?set:[...set,...L.filter(x=>!set.includes(x))].slice(0,9)); fc={T,Q,n:Q.length,got:0,again:0,up:false}; R=raft=null; draw(); scrollTo(0,0); }
+// their nine: the spots coaches set in Opponents first, then their most-used hitters. Anyone marked gone is left out.
+async function nine(){ await loadOpp(); const T=nextOpp(); let ed={}; if(!X.DEMO) try{ ed=(await scoutRow())[T.team]||{}; }catch(e){} else ed={a:{n:T.hit[0].name,spot:3,note:'Stood on top of the plate last fall.'},b:{n:T.hit[2].name,spot:1}};
+  const nk=s=>String(s||'').toLowerCase().replace(/[^a-z]/g,''), E=Object.fromEntries(Object.values(ed).filter(x=>x&&x.n).map(x=>[nk(x.n),x])), L=T.hit.map(p=>({p,e:E[nk(p.name)]||{}})).filter(x=>!x.e.gone&&!x.e.skip), set=L.filter(x=>+x.e.spot>=1&&+x.e.spot<=9).sort((a,b)=>a.e.spot-b.e.spot); return {T,Q:[...set,...L.filter(x=>!set.includes(x))].slice(0,Math.max(9,set.length)),set:set.length}; }
+async function study(){ if(!await needOpp()) return; const {T,Q:A,set}=await nine(), Q=set>=5?A.slice(0,set):A; fc={T,Q,n:Q.length,got:0,again:0,up:false}; R=raft=null; draw(); scrollTo(0,0); }
 function factsOf({p,e}){ const s=p.s, lg=OPP.lg, o=[]; o.push(['At the plate',`${p.h.avg.toFixed(3).replace(/^0/,'')} average, ${p.h.hr} home run${p.h.hr===1?'':'s'}, ${p.h.sb||0} stolen base${p.h.sb===1?'':'s'}`]); if(s){ const d=[['fp',`Swings at ${Math.round(s.fp)}% of first pitches. Most hitters: ${Math.round(lg.fp)}%`,s.fp-lg.fp],['miss',`Misses on ${Math.round(s.miss)}% of his swings. Most hitters: ${Math.round(lg.miss)}%`,(s.miss-lg.miss)*1.3],['klook',`${Math.round(s.klook)}% of his strikeouts are looking. Most hitters: ${Math.round(lg.klook)}%`,(s.klook-lg.klook)*.6]].filter(x=>!isNaN(x[2])).sort((a,b)=>Math.abs(b[2])-Math.abs(a[2]))[0]; if(d) o.push(['What stands out',d[1]]); const n=(s.gs||[]).reduce((a,b)=>a+b,0); if(n>=20){ const m=s.gs.indexOf(Math.max(...s.gs)); o.push(['Ground balls',`${Math.round(s.gs[m]/n*100)}% go ${['to the left side','up the middle','to the right side'][m]}`]); } } if(e.note) o.push(['Coaches\' note',e.note]); return o; }
 function studyHTML(){ const f=fc; if(!f.Q.length) return `<div class="gm-over"><p>Flash Cards · ${esc(f.T.team)}</p><b>${f.n}<small> of ${f.n}</small></b><h1>You know their lineup</h1><p>${f.again?`${f.again} took a second look.`:'All of them on the first try.'}</p></div><button type="button" class="px-send" data-gm="start" data-id="opp">Now take the quiz</button><button type="button" class="px-mini gm-wide" data-gm="quit">All games</button>`;
   const x=f.Q[0], p=x.p, e=x.e; return `<div class="gm-hud"><button type="button" class="px-mini" data-gm="quit">Leave</button><div class="gm-dots" aria-label="${f.got} of ${f.n} known">${[...Array(f.n)].map((_,i)=>`<i class="${i<f.got?'d':i===f.got?'n':''}"></i>`).join('')}</div><b>${f.got}</b></div>
@@ -13307,7 +13310,7 @@ addEventListener('hashchange',()=>{ if(!/^#games/.test(location.hash)){ R=raft=f
 X.page('games',{name:'Games',draw,icon:'<path d="M7 8h10a5 5 0 0 1 4.500 7l-.8 2a2.600 2.600 0 0 1-4.500.5L15 16H9l-1.200 1.500A2.600 2.600 0 0 1 3.300 17l-.8-2A5 5 0 0 1 7 8z"/><path d="M8 10.500v3M6.500 12h3M15.500 11h.01M17.500 13h.01"/>'});
 function play(id,Q){ raft=fc=null; flown=-1; R={id,lv:0,Q:Q.map(shapeQ),i:0,sc:0,st:0,ok:0,ans:null,miss:[],t:performance.now()}; location.hash='games:mine'; draw(); scrollTo(0,0); }
 function open(id,team){ if(team) oppT=team; R=raft=fc=null; location.hash='games:mine'; draw(); scrollTo(0,0); if(id==='study') study(); else start(id); }
-window.PXG={missed,boardNow:()=>BOARD&&BOARD.k===wkOf(TODAY)?BOARD.rows:(board(),[]),play,open,TERMS,CALLS,CALC,oppQ,loadOpp,tagQ,pitchOf,armOf};
+window.PXG={nine,tip,missed,boardNow:()=>BOARD&&BOARD.k===wkOf(TODAY)?BOARD.rows:(board(),[]),play,open,TERMS,CALLS,CALC,oppQ,loadOpp,tagQ,pitchOf,armOf};
 })();
 </script>
 <script>
@@ -13476,7 +13479,7 @@ const G={ fps:{n:'Win Pitch One',s:'Ten new hitters, one pitch each. How many st
   one1:{n:'Win 1-1',s:'Ten hitters, every one starts at 1-1. Throw a strike and you win him.',max:10,u:'of 10',how:'The count is 1-1. A strike makes it 1-2, a ball makes it 2-1.',b:[['1','Strike','s'],['0','Ball','b']],len:10},
   glove:{n:'Hit the Glove',s:'15 pitches. 2 points when the glove does not move, 1 when it is close.',max:30,u:'of 30',how:'The catcher sets up, then calls it.',b:[['2','Hit it','s'],['1','Close','c'],['0','Missed','b']],len:15},
   zone:{n:'Fill the Zone',s:'Put one in all nine boxes. Fewest pitches wins.',u:'pitches',how:'Tap the box it went through, seen from behind the plate.'},
-  punch:{n:'Three Innings',s:'Nine hitters, strikes and balls only. A strikeout is a point, a walk takes one away.',max:9,u:'points',how:'Three strikes or four balls, then the next hitter is up.',b:[['1','Strike','s'],['0','Ball','b']],len:9} };
+  punch:{n:'Three Innings',s:'Their lineup, strikes and balls only. A strikeout is a point, a walk takes one away.',max:9,u:'points',how:'Three strikes or four balls, then the next hitter is up.',b:[['1','Strike','s'],['0','Ball','b']],len:9} };
 const DB=X.store('compete_',()=>[{id:TODAY,game:'glove',res:{},n:{},upd:'1'}],(a,b)=>{ const res={...(a.res||{})}; Object.entries(b.res||{}).forEach(([k,s])=>{ res[k]=better(k.split('|')[1],s,res[k]); }); return {...a,...b,res,n:{...(a.n||{}),...(b.n||{})}}; }), better=(g,a,b)=>b==null?a:a==null?b:g===LOW?Math.min(a,b):Math.max(a,b);
 const people=()=>staff().filter(({a})=>!a.coachProg).map(({id,a})=>[id,a.name]);
 const wkOf=k=>ymd(weekStart(parse(k)));
@@ -13490,7 +13493,9 @@ async function share(add,game){ await DB.pull(true).catch(()=>{}); const r=clone
   staff().forEach(({id,a})=>{ const t=((a.logs||{})[TODAY]||{}).tc; if(t) Object.entries(t).forEach(([g,s])=>G[g]&&put(id,a.name,g,s)); }); if(add) put(...add); if(game!==undefined) r.game=game||null; if(JSON.stringify(r)!==was) return DB.put(r); return true; }
 const noThrow=()=>{ const p=dayPlan(TODAY); return !p||/^(off|nothrow)$/.test(p.kind); };
 let R=null, view='';
-function start(g,pid){ R={g,pid:pid||null,h:[],t:Date.now()}; draw(); scrollTo(0,0); }
+let N9=null;      // the next opponent's nine, for Three Innings. Without a signal the game still works, just without names.
+function start(g,pid){ R={g,pid:pid||null,h:[],t:Date.now()}; draw(); scrollTo(0,0); if(g==='punch'&&!N9) PXG.nine().then(x=>{ N9=x.Q.length?x:null; if(R&&R.g==='punch') draw(); }).catch(()=>{}); }
+const upHTML=i=>{ const x=N9&&N9.Q[i]; return x?`<div class="cp-up"><small>${esc(N9.T.team)}, up now</small><b>${x.p.num?'#'+esc(x.p.num)+' ':''}${esc(x.p.name)}</b><p>${esc(PXG.tip(x.p))}</p>${x.e.note?`<p class="n">${esc(x.e.note)}</p>`:''}</div>`:''; };
 // everything about a round comes from the list of taps, so Undo just drops the last one
 function state(){ const g=R.g, h=R.h; if(g==='zone'){ const f=new Set(h.filter(x=>x!=='x')); return {n:h.length,s:h.length,done:f.size===9||h.length>=60,f,st:h.filter(x=>x!=='x').length}; }
   if(g==='punch'){ let k=0,b=0,s=0,w=0,i=0; h.forEach(x=>{ if(x==='1'){ if(++s===3){ k++; i++; s=b=0; } } else if(++b===4){ w++; i++; s=b=0; } }); return {n:h.length,s:Math.max(0,k-w),k,w,i,b,x:s,done:i>=9,st:h.filter(x=>x==='1').length}; }
@@ -13498,7 +13503,7 @@ function state(){ const g=R.g, h=R.h; if(g==='zone'){ const f=new Set(h.filter(x
 function playHTML(){ const g=R.g, o=G[g], s=state(), who=R.pid?(C.athletes[R.pid]||{}).name:'';
   if(s.done) return overHTML(s);
   const mid=g==='zone'?`<div class="cp-zone">${[...Array(9)].map((_,i)=>`<button type="button" data-cp="tap" data-v="${i}" class="${s.f.has(String(i))?'on':''}" aria-label="${['Up','Middle','Down'][Math.floor(i/3)]}, ${['left','center','right'][i%3]}${s.f.has(String(i))?', filled':''}">${s.f.has(String(i))?'✓':''}</button>`).join('')}</div><button type="button" class="cp-out" data-cp="tap" data-v="x">Not a strike</button>`
-   :`${g==='punch'?`<div class="cp-ct"><b>${s.b}-${s.x}</b><span>Hitter ${s.i+1} of 9</span></div>`:`<div class="cp-dots ${o.len>10?'l':''}">${[...Array(o.len)].map((_,i)=>`<i class="${R.h[i]===undefined?(i===R.h.length?'n':''):+R.h[i]>1||(+R.h[i]&&g!=='glove')?'s':+R.h[i]?'c':'b'}"></i>`).join('')}</div>`}<div class="cp-btns n${o.b.length}">${o.b.map(([v,l,c])=>`<button type="button" class="${c}" data-cp="tap" data-v="${v}">${l}</button>`).join('')}</div>`;
+   :`${g==='punch'?`<div class="cp-ct"><b>${s.b}-${s.x}</b><span>Hitter ${s.i+1} of 9</span></div>${upHTML(s.i)}`:`<div class="cp-dots ${o.len>10?'l':''}">${[...Array(o.len)].map((_,i)=>`<i class="${R.h[i]===undefined?(i===R.h.length?'n':''):+R.h[i]>1||(+R.h[i]&&g!=='glove')?'s':+R.h[i]?'c':'b'}"></i>`).join('')}</div>`}<div class="cp-btns n${o.b.length}">${o.b.map(([v,l,c])=>`<button type="button" class="${c}" data-cp="tap" data-v="${v}">${l}</button>`).join('')}</div>`;
   return `<div class="gm-hud"><button type="button" class="px-mini" data-cp="quit">Leave</button><div class="cp-t"><b>${o.n}</b><small>${esc(who||'Tap for him while he throws')}</small></div><b class="cp-s">${g==='zone'?s.n:s.s}</b></div><p class="px-note cp-how">${o.how}</p>${mid}<div class="px-more"><button type="button" data-cp="undo" ${R.h.length?'':'disabled'}>Undo</button></div>`; }
 function overHTML(s){ const g=R.g, o=G[g], pc=s.n?Math.round(s.st/s.n*100):0; if(!R.kept){ R.kept=true; keep(g,s); }
   return `<div class="gm-over"><p>${o.n}${R.pid?' · '+esc((C.athletes[R.pid]||{}).name||''):''}</p><b>${s.s}<small> ${o.u}</small></b><h1>${R.best?'Best this week':g==='zone'?'Zone filled':pc>=61?'That is our kind of round':'Run it back'}</h1><p>${s.st} strikes in ${s.n} pitches, ${pc}%${g==='punch'?`. ${s.k} strikeouts, ${s.w} walks`:''}</p></div>
