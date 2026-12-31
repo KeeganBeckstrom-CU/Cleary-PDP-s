@@ -1,0 +1,19 @@
+name: Phone alerts
+# Started by the database the moment there is an alert to send (push/chat.sql). No schedule.
+on: { workflow_dispatch: {} }
+concurrency: { group: phone-alerts, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    defaults: { run: { working-directory: push } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: node notify.mjs
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
