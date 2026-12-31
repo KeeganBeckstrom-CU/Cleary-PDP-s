@@ -12780,6 +12780,7 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 @media (max-width:360px){ .px-types button,.ra-k button{padding:4px 5px;gap:4px;font-size:13px} .px-types i{width:20px;height:20px} .px-types.ra-k i{width:16px;height:16px} }
 .or-s{display:grid;grid-template-columns:1.3fr .8fr 1fr;gap:8px;align-items:end} .or-c{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 8px} .or-c button{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:rgba(122,190,255,.14);color:#fff;font:600 15px/1.2 var(--body)} .or-l section+section{margin-top:12px} .or-l h3{margin:0 0 4px;font:700 22px/1 var(--display);color:#FFD98A} .or-l section>div{display:flex;align-items:center;gap:6px;min-height:48px;border-top:1px solid rgba(122,190,255,.16)} .or-l i{flex:none;width:22px;font:700 16px/1 var(--display);color:#7ABEFF} .or-l span{flex:1;min-width:0} .or-l button{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:rgba(122,190,255,.1);color:#fff;font-size:18px} .or-l button:disabled{opacity:.3} .or-me .px-lr span{min-width:52px}
 .or-me{margin:0 0 10px;padding:2px 12px;border-radius:14px;background:rgba(166,11,56,.38)} .or-me summary{padding:8px 0} .or-me summary b{display:block;font:700 21px/1.15 var(--display)} .or-me summary small{display:block;margin-top:2px;font-weight:400;font-size:14px;color:#E4ECFA}
+.rv-mg p{margin:4px 0} .rv-mg p b{font:700 22px/1.1 var(--display)} .rv-mb{display:flex;align-items:baseline;gap:12px;margin:10px 0 2px} .rv-mb b{font:700 44px/1 var(--display);color:#FFD98A} .rv-mb b.ok{color:#7CE3A8} .rv-mb span{color:#C9D7EE} .rv-gl{padding:8px 0;border-top:1px solid rgba(160,190,240,.16)} .rv-gl p{margin:2px 0 0;color:#C9D7EE}
 .sr-pk p{margin:0 0 8px} .sr-pk p:last-child{margin-bottom:0}
 .px-who em small{font-size:14px;font-weight:600;color:#B9C9E3} .px-w.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))} .px-lim{margin:6px 0 0;padding:8px 14px;border-radius:12px;background:rgba(255,217,138,.14);color:#FFE3A6;font-size:14.5px;line-height:1.35} .px-lim.hot{background:#A60B38;color:#fff}
 .mt-2{display:grid;grid-template-columns:1fr .95fr;gap:2.5em;align-items:center} .mt-r{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:.32em 0;border-bottom:1px solid rgba(122,190,255,.22);font-size:1.25em} .mt-r small{margin-left:.7em;color:#B9C9E3;font-size:.72em} .mt-r b{font:700 1.6em/1 var(--display)} .mt-f{display:block;width:100%;max-height:44vh} .mt-f path{stroke:#020A1C;stroke-width:1.5} .mt-f text{fill:#fff;font:700 11px/1 var(--display);text-anchor:middle} .mt-f text:nth-of-type(n+4){font-size:8.500px} .mt-k{margin:.4em 0 0;color:#B9C9E3;font-size:.85em;text-align:center} .mt-o+.mt-k{text-align:left} .mt-n{margin:.7em 0 0;padding:.5em .8em;border-radius:.5em;background:rgba(166,11,56,.55);font-size:1.2em;line-height:1.3} .mt-o{list-style:none;margin:0 0 1em;padding:0;display:grid;gap:.5em;font-size:1.8em;font-weight:600}
@@ -12831,7 +12832,12 @@ const sub=()=>location.hash.slice(1).split(':').slice(1), go=(...a)=>{ location.
 // The sample view uses made-up pitchers, never real names next to made-up numbers.
 if(DEMO&&typeof C!=='undefined'){ const N=['Owen Hale','Nate Reed','Eli Carter','Drew Novak','Cole Whitman','Ty Bennett','Max Ortega','Luke Farrow','Sam Kessler','Ben Hollis','Jack Doyle','Will Pruett','Reid Lawson','Cam Fuller','Zach Merritt','Ian Boyd','Gabe Stroud','Noah Pike','Evan Tate','Kyle Rusk','Adam Voss','Joel Harker','Miles Teague','Brady Lunn','Caleb Dorn','Ryan Ashby'];
   const f=()=>Object.values(C.athletes).forEach((a,i)=>{ a.name=N[i%N.length]+(i>=N.length?' '+(Math.floor(i/N.length)+1):''); }); f(); const s0=seedExamples; seedExamples=function(){ const r=s0.apply(this,arguments); f(); return r; }; }
-return {DEMO,$,jget,jset,side,uid,first,nice,ic,signed,store:mk,page,body,on,sub,go,P,top,intro,sub2,paper,print};
+// One person's own things (goal, plan, warm-up, game scores, cards). A pitcher's live in his saved settings, everybody else's on this phone.
+// A coach using "View as" sees what the pitcher really has and cannot change it.
+let told=0; const look=()=>!DEMO&&window.VIEW_AS||null;
+const mineOf=(k,ls,d)=>{ const v=look(); if(v){ const x=((C.athletes||{})[v]||{})[k]; return x==null?d:clone(x); } if(!isCoachUser()&&!DEMO&&S) return S[k]==null?d:S[k]; return jget(ls,d); };
+const mineSet=(k,ls,x,quiet)=>{ if(look()){ if(!quiet&&Date.now()-told>4000){ told=Date.now(); toast('You are looking at his app. Only he can change this.'); } return false; } if(!isCoachUser()&&!DEMO&&S){ if(x==null) delete S[k]; else S[k]=x; save(); } else jset(ls,x); return true; };
+return {mineOf,mineSet,look,DEMO,$,jget,jset,side,uid,first,nice,ic,signed,store:mk,page,body,on,sub,go,P,top,intro,sub2,paper,print};
 })();
 </script>
 <script>
@@ -13160,8 +13166,8 @@ X.page('practice',{name:'At Practice',draw,icon:'<circle cx="12" cy="13.500" r="
 // Scores: a pitcher's go in his own saved settings (S.pxg), so they follow him. A coach's phone adds everyone up into the team_data row 'games_board', which is what pitchers read.
 (function(){
 const X=PX, rnd=(a,b)=>a+Math.random()*(b-a), pickOf=a=>a[Math.floor(Math.random()*a.length)], mix=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-const mine=()=>{ if(!isCoachUser()&&!X.DEMO&&S) return S.pxg=S.pxg||{}; return X.jget('clyPXg',{}); };
-const keep=g=>{ if(!isCoachUser()&&!X.DEMO&&S){ S.pxg=g; save(); } else X.jset('clyPXg',g); };
+const mine=()=>X.mineOf('pxg','clyPXg',{});
+const keep=g=>X.mineSet('pxg','clyPXg',g,true);
 const wkOf=k=>ymd(weekStart(parse(k)));
 function record(id,score,extra){ const g=mine(), o=g[id]||{b:0,n:0}, best=score>o.b; g[id]={...o,b:Math.max(o.b,score),n:o.n+1}; const w=wkOf(TODAY); g.w=g.w&&g.w.k===w?g.w:{k:w,s:0}; g.w.s+=Math.round(score/100); if(extra) Object.assign(g,extra); keep(g); if(isCoachUser()) publish(); return best&&o.n>0; }
 
@@ -13384,13 +13390,13 @@ async function pic(f){ if(IMG[f]) return IMG[f]; return IMG[f]=(async()=>{ const
 const seen=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; seen.unobserve(e.target); pic(e.target.dataset.pic).then(u=>{ e.target.src=u; e.target.classList.add('in'); }).catch(()=>{}); }),{rootMargin:'300px'});
 const wake=r=>r.querySelectorAll('img[data-pic]:not([src])').forEach(i=>seen.observe(i));
 // ---------- who owns what ----------
-const mineX=()=>!isCoachUser()&&!X.DEMO&&S, box=()=>{ const b=(mineX()?S.pxc:X.jget('clyPXc',null))||{}; b.own=b.own||{}; b.got=b.got||{}; b.used=b.used||0; return b; };
-const keep=b=>{ if(mineX()){ S.pxc=b; save(); } else X.jset('clyPXc',b); };
+const mineX=()=>!isCoachUser()&&!X.DEMO&&S, box=()=>{ const b=X.mineOf('pxc','clyPXc',{}); b.own=b.own||{}; b.got=b.got||{}; b.used=b.used||0; return b; };
+const keep=b=>X.mineSet('pxc','clyPXc',b,true);
 const free=()=>X.side();      // coaches open as many as they like
 // one pack for every day he logged in the last week, one for each Today's Ten, three to start
 function earn(){ const b=box(); let n=0; const add=k=>{ if(!b.got[k]){ b.got[k]=1; n++; } }; ['w1','w2','w3'].forEach(add);
   if(!X.side()){ const E=(typeof LOG!=='undefined'&&LOG&&LOG.entries)||{}; for(let i=0;i<7;i++){ const k=ymd(addDays(parse(TODAY),-i)), e=E[k]; if(e&&(e.t||e.d||(e.tp&&e.tp.length))) add('l'+k); } }
-  const g=mineX()?S.pxg:X.jget('clyPXg',null); if(g&&g.day&&g.day.k===TODAY) add('t'+TODAY);
+  const g=X.mineOf('pxg','clyPXg',null); if(g&&g.day&&g.day.k===TODAY) add('t'+TODAY);
   const old=ymd(addDays(parse(TODAY),-20)); Object.keys(b.got).forEach(k=>{ if(/^[lt]\d/.test(k)&&k.slice(1)<old){ delete b.got[k]; b.base=(b.base||0)+1; } });
   if(n) keep(b); return b; }
 const left=b=>free()?1:Math.max(0,Object.keys(b.got).length+(b.base||0)-b.used);
@@ -13418,7 +13424,7 @@ function pull(){ const by=r=>SET.cards.filter(c=>RANK[c.s]===r), roll=min=>{ con
   return out.sort((a,b)=>RANK[a.s]-RANK[b.s]); }
 function open(){ const b=earn(); if(!SET||left(b)<1) return; const cards=pull(), fresh=cards.map(c=>!b.own[c.id]); cards.forEach(c=>b.own[c.id]=(b.own[c.id]||0)+1); b.used++; keep(b); P={cards,fresh,i:0,up:false}; draw(); scrollTo(0,0); }
 // ---------- pages ----------
-function packHTML(b){ const n=left(b), own=Object.keys(b.own).filter(id=>SET.cards.some(c=>c.id===id)), best=SET.cards.filter(c=>b.own[c.id]).sort((a,z)=>RANK[z.s]-RANK[a.s]).slice(0,3), g=mineX()?S.pxg:X.jget('clyPXg',null), ten=!!(g&&g.day&&g.day.k===TODAY), lg=!!b.got['l'+TODAY];
+function packHTML(b){ const n=left(b), own=Object.keys(b.own).filter(id=>SET.cards.some(c=>c.id===id)), best=SET.cards.filter(c=>b.own[c.id]).sort((a,z)=>RANK[z.s]-RANK[a.s]).slice(0,3), g=X.mineOf('pxg','clyPXg',null), ten=!!(g&&g.day&&g.day.k===TODAY), lg=!!b.got['l'+TODAY];
   return `<button class="cc-pack" data-cc="open" ${n?'':'disabled'}><span class="cc-foil"><i>2027</i><b>Cleary<br>Chrome</b><i>5 cards</i></span><span class="cc-pt"><b>${n?'Open a pack':'No packs left'}</b><small>${free()?'Coaches can open as many as they want':n?`${n} pack${n>1?'s':''} waiting`:'Earn one below'}</small></span></button>
   ${X.side()?'':`<h2 class="px-t">Earn a pack</h2><div class="cc-earn"><a class="px-row" href="#personal-plan"><span><b>Log your day</b><small>One pack for every day you log</small></span><em class="${lg?'ok':''}">${lg?'Done today':'Not yet'}</em></a><a class="px-row" href="#games"><span><b>Play Today's Ten</b><small>Ten questions, one pack</small></span><em class="${ten?'ok':''}">${ten?'Done today':'Not yet'}</em></a>${nDup(b)?`<button type="button" class="px-row" data-cc="trade" ${nDup(b)<DUP?'disabled':''}><span><b>Trade in doubles</b><small>${nDup(b)<DUP?`${DUP} doubles get you a pack`:`Turn in ${DUP}, get a pack. You keep one of each.`}</small></span><em class="${nDup(b)<DUP?'':'ok'}">${nDup(b)<DUP?nDup(b)+' of '+DUP:nDup(b)+' doubles'}</em></button>`:''}</div>`}
   <a class="px-row cc-bl" href="#cards:binder"><span><b>My binder</b><small>${own.length} of ${SET.cards.length} cards</small><span class="cc-bar"><i style="width:${own.length/SET.cards.length*100}%"></i></span></span><em>›</em></a>
@@ -13506,8 +13512,14 @@ let pic=null;
 async function showPic(o,pid){ const b=await picture(o,pid); if(!b) return toast('The picture did not work. Try again.'); if(pic) URL.revokeObjectURL(pic.u); const file=new File([b],`cleary-${o.c.date}.png`,{type:'image/png'}); pic={u:URL.createObjectURL(b),file}; const can=navigator.canShare&&navigator.canShare({files:[file]}); showSheet(`<div class="px px-sh rv-pic"><h2>Your outing</h2><img src="${pic.u}" alt="Your line from this outing">${can?'<button type="button" class="px-send" data-rv="share">Share it</button>':''}<a class="${can?'px-mini gm-wide':'px-send'}" href="${pic.u}" download="${file.name}">Save the picture</a></div>`,'Your outing'); }
 // ---------- pages ----------
 const chips=a=>`<div class="rv-seq" aria-label="${a.p.map(p=>TN[p.t]+' '+word[p.r]).join(', ')}">${a.p.map(p=>`<span class="${isS(p)?'s':'b'}" style="--pc:${P_COLOR[p.t]||'#8FA6C8'}"><b>${SH[p.t]}</b><small>${word[p.r]}</small></span>`).join('')}</div>`;
+// ---------- the one goal he picked for himself: in his own settings (S.pxgl), coaches read it ----------
+const goalOf=pid=>{ const v=pid===meId()&&!X.side()?X.mineOf('pxgl','clyPXgl',''):((C.athletes||{})[pid]||{}).pxgl||(X.DEMO&&X.side()?['fps','strike','','oneone','','whiff','early'][staff().findIndex(x=>x.id===pid)]||'':''); return NAME[v]?v:''; };
+function pctOf(L,pid,k){ const gm=L.filter(o=>o.c.type==='Game'), sum={}; (gm.length?gm:L).forEach(({g})=>Object.entries(g.pit[pid]).forEach(([n,v])=>{ if(typeof v==='number') sum[n]=(sum[n]||0)+v; })); return goals({date:TODAY},sum).find(x=>x.k===k); }
+function goalBox(pid,L){ const c=X.side(), k=goalOf(pid); if(c&&!k) return ''; const v=k&&L.length?pctOf(L,pid,k):null, staffG=k&&window.OAX?(OAX.goals(TODAY).g[k]||[])[0]:null; return `<section class="px-card rv-mg"><h2>${c?'What he picked to work on':'My goal'}</h2>${c?`<p><b>${NAME[k]}</b></p>`:`<label class="px-in"><span>The one thing I want to get better at</span><select data-rvg><option value="">Pick one</option>${Object.keys(NAME).map(n=>`<option value="${n}" ${n===k?'selected':''}>${NAME[n]}</option>`).join('')}</select></label>`}${k?`<div class="rv-mb"><b class="${v&&v.d>=0?'ok':''}">${v?v.p.toFixed(0)+'%':'–'}</b><span>${v?`so far. Staff goal ${v.g}%`:`Nothing charted yet.${staffG?` Staff goal ${staffG}%`:''}`}</span></div>${c?'':`<p class="px-note">${NEXT[k][1]}</p>`}`:'<p class="px-note">Your charts keep score for you. Your coaches can see what you picked.</p>'}</section>`; }
+function goalsList(){ const R=staff().filter(({a})=>!a.coachProg).map(({id,a})=>({n:a.name,k:goalOf(id)})).filter(x=>x.k); return R.length?`<details class="px-fold sr-d"><summary><span><b>What everyone is working on</b><small>${R.length} pitcher${R.length===1?' has':'s have'} picked a goal</small></span></summary>${Object.keys(NAME).map(k=>[k,R.filter(x=>x.k===k)]).filter(x=>x[1].length).map(([k,l])=>`<div class="rv-gl"><b>${NAME[k]}</b><p>${l.map(x=>esc(x.n)).join(', ')}</p></div>`).join('')}</details>`:''; }
+document.addEventListener('change',e=>{ if((e.target.dataset||{}).rvg===undefined) return; X.mineSet('pxgl','clyPXgl',e.target.value||null); wk=null; draw(); });
 function listHTML(pid,L){ const coach=X.side(); const pick=coach?(()=>{ const ids=[...new Set(PXC.DB.all().filter(c=>c.done).flatMap(c=>PXC.replay(c).pens))]; return ids.length?`<label class="px-in"><span>Pitcher</span><select data-rvp>${ids.map(i=>`<option value="${esc(i)}" ${i===pid?'selected':''}>${esc((C.athletes[i]||{}).name||'Pitcher')}</option>`).join('')}</select></label>`:''; })():'';
-  return X.intro(coach?'What each pitcher sees after you finish a chart.':'What happened each time you pitched, hitter by hitter.')+pick+seasonBox(Object.assign(L.slice(),{pid}))+(L.some(o=>abs(o.g,pid).length)?`<a class="px-row rv-sl" href="#outings:scout"><span><b>How they'd scout ${coach?'him':'you'}</b><small>What ${coach?'he throws':'you throw'} in each count</small></span><em>›</em></a>`:'')+(L.length?(L.length>1?'<h2 class="px-t">Each outing</h2>':'')+L.map(({c,g})=>{ const q=g.pit[pid]; return `<a class="px-row" href="#outings:${c.id}"><span><b>${esc(c.opp||c.type)}</b><small>${X.nice(c.date)} · ${plural(q.pa,'hitter')} · ${plural(q.n,'pitch').replace('pitchs','pitches')} · ${q.k} K</small></span><em>›</em></a>`; }).join(''):`<div class="px-card"><h2>Nothing charted yet</h2><p class="px-note">${coach?'Finish a game chart and it shows up here.':'After a coach charts a game or scrimmage you pitched in, it shows up here.'}</p></div>`); }
+  return X.intro(coach?'What each pitcher sees after you finish a chart.':'What happened each time you pitched, hitter by hitter.')+(coach?goalsList():'')+pick+goalBox(pid,L)+seasonBox(Object.assign(L.slice(),{pid}))+(L.some(o=>abs(o.g,pid).length)?`<a class="px-row rv-sl" href="#outings:scout"><span><b>How they'd scout ${coach?'him':'you'}</b><small>What ${coach?'he throws':'you throw'} in each count</small></span><em>›</em></a>`:'')+(L.length?(L.length>1?'<h2 class="px-t">Each outing</h2>':'')+L.map(({c,g})=>{ const q=g.pit[pid]; return `<a class="px-row" href="#outings:${c.id}"><span><b>${esc(c.opp||c.type)}</b><small>${X.nice(c.date)} · ${plural(q.pa,'hitter')} · ${plural(q.n,'pitch').replace('pitchs','pitches')} · ${q.k} K</small></span><em>›</em></a>`; }).join(''):`<div class="px-card"><h2>Nothing charted yet</h2><p class="px-note">${coach?'Finish a game chart and it shows up here.':'After a coach charts a game or scrimmage you pitched in, it shows up here.'}</p></div>`); }
 function oneHTML(o,pid){ const {c,g}=o, q=g.pit[pid], s=story(c,g,pid), L=abs(g,pid), inn=[...new Set(L.map(a=>a.inn))]; const ip=PXC.repS(q).ip;
   return `<div class="px-h"><h1>${esc(c.opp||c.type)}</h1><p>${X.nice(c.date)}${X.side()?' · '+esc((C.athletes[pid]||{}).name||''):''}</p></div><div class="px-nums rv-n">${[['Innings',ip],['Hits',q.h],['Runs',q.r],['Walks',q.bb],['Strikeouts',q.k],['Pitches',q.n]].map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
   ${s.out.length?`<section class="px-card rv-s">${s.out.map(([h,t])=>`<div><b>${h}</b><p>${esc(t)}</p></div>`).join('')}</section>`:''}
@@ -13521,7 +13533,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 document.addEventListener('change',e=>{ if(e.target.dataset.rvp!==undefined){ pick=e.target.value; draw(); } });
 X.page('outings',{name:()=>X.side()?'Outing Review':'My Outings',draw,get hide(){ return X.side(); },icon:'<path d="M4 5h11v14H4z"/><path d="M7 9h5M7 12.500h5M7 16h3"/><circle cx="18.500" cy="9" r="2.500"/><path d="M18.500 13v6"/>'});
 // the one thing to work on from his newest outing in the last three weeks, for the mound at practice
-let wk=null; function workOn(){ const all=PXC.DB.all().filter(c=>c.done), key=all.map(c=>c.id+(c.upd||'')).join()+TODAY; if(wk&&wk.key===key) return wk.v; const id=meId(), o=mine(id)[0]; let v=null; if(o&&o.c.date>=ymd(addDays(todayD,-21))&&o.c.date<=TODAY) try{ v=story(o.c,o.g,id).next; }catch(e){} wk={key,v:v&&{t:v[0],d:v[1],n:v[2],w:o.c.opp||o.c.type}}; return wk.v; }
+let wk=null; function workOn(){ const all=PXC.DB.all().filter(c=>c.done), key=all.map(c=>c.id+(c.upd||'')).join()+TODAY; if(wk&&wk.key===key) return wk.v; const id=meId(), o=mine(id)[0]; let v=null; if(o&&o.c.date>=ymd(addDays(todayD,-21))&&o.c.date<=TODAY) try{ v=story(o.c,o.g,id).next; }catch(e){} wk={key,v:v&&{t:v[0],d:v[1],n:v[2],w:o.c.opp||o.c.type}}; if(!wk.v){ const k=goalOf(id); if(k) wk.v={t:NEXT[k][0],d:NEXT[k][1],n:NAME[k].toLowerCase(),w:'My goal'}; } return wk.v; }
 window.PXR={workOn,scout,mine,quiz,story,meId};
 })();
 </script>
@@ -13621,8 +13633,8 @@ const PT=['Fastball','Sinker','Cutter','Slider','Curveball','Changeup'], ASK=[['
 const PL=X.store('place_',()=>[{id:'pikeville',n:'Sample note: tall mound, short right field, wind usually blows in from left.',upd:'1'}]), spot=g=>g.at==='home'?'Cleary':g.opp, pk=n=>String(n).toLowerCase().replace(/[^a-z]/g,'');
 let PRK=null, plT=0, O=null, NT={}, err='', saidT=0;
 const games=()=>SCHED.filter(g=>(g.e||g.d)>=TODAY&&g.at!=='tourn').slice(0,6), cur=()=>{ const L=games(), k=X.sub()[0]; return L.find(g=>g.d===k)||L[0]; };
-const own=()=>!isCoachUser()&&!X.DEMO&&S, plans=()=>own()?(S.pxs=S.pxs||{}):X.jget('clyPXs',{});
-function keep(id,f,v){ const p=plans(), x={...(p[id]||{}),[f]:v}; if(!v) delete x[f]; p[id]=x; Object.keys(p).filter(k=>k<ymd(addDays(todayD,-60))).forEach(k=>delete p[k]); if(own()) save(); else X.jset('clyPXs',p); }
+const plans=()=>X.mineOf('pxs','clyPXs',{});
+function keep(id,f,v){ const p=plans(), x={...(p[id]||{}),[f]:v}; if(!v) delete x[f]; p[id]=x; Object.keys(p).filter(k=>k<ymd(addDays(todayD,-60))).forEach(k=>delete p[k]); return X.mineSet('pxs','clyPXs',p); }
 const avg=n=>n.toFixed(3).replace(/^0/,'');
 function facts(T,lg){ const H=T.hit, s=H.filter(p=>p.s), top=(L,f)=>L.filter(p=>f(p)!=null&&!isNaN(f(p))).sort((a,b)=>f(b)-f(a))[0], o=[], used=new Set(), add=(L,f,t,v)=>{ const p=top(L.filter(p=>!used.has(p.name)),f); if(p&&f(p)>-900){ used.add(p.name); o.push({t,p,v:v(p)}); } };
   add(s,p=>p.s.fp,'Swings at the first pitch most',p=>`${Math.round(p.s.fp)}% of first pitches. Most hitters: ${Math.round(lg.fp)}%`);
@@ -13665,7 +13677,7 @@ function draw(){ if(!X.on('series')) return; X.sub2(false); drawIt(); const agai
 const say=t=>{ const e=document.getElementById('srS'); if(e) e.textContent=t; };
 document.addEventListener('input',e=>{ const t=e.target; if(!t.matches) return; if(t.matches('[data-srm]')){ clearTimeout(saidT); const g=cur(), v=t.value; DB.keepLocal({id:g.d,msg:v,upd:new Date().toISOString()}); say('Saving'); saidT=setTimeout(async()=>say(await DB.put({id:g.d,msg:v})?'Saved. Pitchers can see it.':'Saved on this phone. It sends when you have a signal.'),700); }
   else if(t.matches('[data-srk]')){ clearTimeout(plT); const x={id:t.dataset.srk,n:t.value.trim()}, s=v=>{ const e=document.getElementById('srK'); if(e) e.textContent=v; }; PL.keepLocal({...x,upd:new Date().toISOString()}); s('Saving'); plT=setTimeout(async()=>s(await PL.put(x)?'Saved. Pitchers can see it.':'Saved on this phone. It sends when you have a signal.'),700); }
-  else if(t.matches('[data-srp]')){ const g=cur(); keep(g.d,t.dataset.srp,t.value.trim()); const p=plans()[g.d]||{}; const n=document.getElementById('srN'); if(n) n.textContent=`${ASK.filter(([k])=>p[k]).length} of ${ASK.length}`; say('Saved. Your coaches can see it.'); } });
+  else if(t.matches('[data-srp]')){ const g=cur(); if(keep(g.d,t.dataset.srp,t.value.trim())===false) return say('Only he can change his plan.'); const p=plans()[g.d]||{}; const n=document.getElementById('srN'); if(n) n.textContent=`${ASK.filter(([k])=>p[k]).length} of ${ASK.length}`; say('Saved. Your coaches can see it.'); } });
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-srg],[data-srx]'); if(!t) return; if(t.dataset.srg){ X.go('series',t.dataset.srg); drawIt(); scrollTo(0,0); } else if(t.dataset.srx==='meet') PXM.start(cur(),O,NT); else if(t.dataset.srx==='print') X.print(dugout(cur())); else if(t.dataset.srx) PXG.open(t.dataset.srx,cur().opp); });
 X.page('series',{name:'This Series',hide:true,draw,icon:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'});
 window.PXS={DB,msg:d=>(DB.get(d)||{}).msg||'',dugout,facts,team,cur};
@@ -13927,7 +13939,7 @@ window.PXM={build,start(g,O,NT){ const S=build(g,O,NT); if(!S) return toast('No 
 (function(){
 const X=PX, DEF=['Let the last one go','Pick my pitch','Breathe and commit'], AT=[20,13,7], ASK=['Right when I get it back','Getting the sign','Coming set'];
 let t0=0, raf=0, on=false, step=false, H=[], beep=X.jget('clyPXbeep',true), said=0, ac=null, msg='', edit=false, last=-1;
-const own=()=>!isCoachUser()&&!X.DEMO&&S, R=()=>{ const r=own()?S.pxr:X.jget('clyPXr',null); return DEF.map((d,i)=>(r&&r[i])||d); };
+const R=()=>{ const r=X.mineOf('pxr','clyPXr',null); return DEF.map((d,i)=>(r&&r[i])||d); };
 const at=s=>s>AT[1]?0:s>AT[2]?1:2, left=()=>20-(performance.now()-t0)/1000;
 function tone(f,d){ if(!beep) return; try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); const o=ac.createOscillator(), g=ac.createGain(), n=ac.currentTime; o.frequency.value=f; g.gain.setValueAtTime(.25,n); g.gain.exponentialRampToValueAtTime(.001,n+d); o.connect(g).connect(ac.destination); o.start(); o.stop(n+d); }catch(e){} }
 function html(){ const r=R(), n=H.length, late=H.filter(x=>x<0).length, avg=n?H.reduce((a,b)=>a+Math.max(0,b),0)/n:0, v=H[n-1];
@@ -13947,7 +13959,7 @@ function tap(){ if(!t0){ t0=performance.now(); drawIt(); tick(); return; } const
 document.addEventListener('pointerdown',e=>{ if(e.button===0&&e.target.closest&&e.target.closest('#twB')){ e.preventDefault(); tap(); } });
 const A={ on:b=>{ on=!!b.dataset.v; step=false; drawIt(); tick(); }, step:()=>{ step=true; t0=performance.now(); drawIt(); tick(); }, next:()=>{ step=false; t0=0; drawIt(); toast('New hitter. Step-off is back.'); }, clear:()=>{ H=[]; step=false; drawIt(); }, edit:()=>{ edit=!edit; drawIt(); tick(); } };
 document.addEventListener('click',e=>{ if(!e.target.closest) return; if(e.target.closest('#twB')){ if(e.detail===0) tap(); return; } const b=e.target.closest('[data-tw]'); if(b) A[b.dataset.tw](b); });
-document.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.twr!==undefined){ const r=R().slice(); r[+t.dataset.twr]=t.value.trim(); if(own()){ S.pxr=r; save(); } else X.jset('clyPXr',r); } });
+document.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.twr!==undefined){ const r=R().slice(); r[+t.dataset.twr]=t.value.trim(); X.mineSet('pxr','clyPXr',r); } });
 document.addEventListener('change',e=>{ if(e.target.dataset&&e.target.dataset.twb!==undefined){ beep=e.target.checked; X.jset('clyPXbeep',beep); } });
 function draw(){ if(!X.on('twenty')) return; X.sub2(false); drawIt(); tick(); }
 X.page('twenty',{name:'20 Seconds',hide:true,draw,icon:'<circle cx="12" cy="13" r="8"/><path d="M12 13l3-3M9.5 2.500h5"/>'});
@@ -13986,7 +13998,7 @@ if(X.on('leaders')) renderLeaders();
 (function(){
 const X=PX, DEF=[['Arm care and stretch',60],['Catch play',45],['Long toss',35],['Bullpen',20],['Water, breathe, first hitter',5]];
 let edit=false, iv=0, lastAt=null;
-const own=()=>!isCoachUser()&&!X.DEMO&&S, raw=()=>(own()?S.pxw:X.jget('clyPXw',null))||{}, keep=o=>{ if(own()){ S.pxw=o; save(); } else X.jset('clyPXw',o); };
+const raw=()=>X.mineOf('pxw','clyPXw',{}), keep=o=>X.mineSet('pxw','clyPXw',o);
 const steps=()=>{ const s=raw().s; return (Array.isArray(s)&&s.length?s:DEF).map(x=>[String((x||[])[0]||''),Math.max(0,Math.min(240,+(x||[])[1]||0))]); };
 const game=()=>SCHED.find(g=>(g.e||g.d)>=TODAY), dayOf=g=>g&&g.d>TODAY?g.d:TODAY;
 const h24=t=>{ const m=/^(\d+):(\d+)\s*(AM|PM)$/i.exec(t||''); return m?`${String(+m[1]%12+(/pm/i.test(m[3])?12:0)).padStart(2,'0')}:${m[2]}`:''; };
