@@ -12762,6 +12762,8 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 .px-file:focus-within{outline:3px solid #8FC1FF;outline-offset:2px}
 .gm-ms{margin-top:8px;padding:0 14px;border-radius:16px;background:rgba(8,24,56,.88)} .gm-ms summary{min-height:60px;padding:8px 0} .gm-ms summary>span{flex:1;min-width:0} .gm-ms summary b,.gm-ms summary small{display:block} .gm-ms summary small{margin-top:2px;font-size:14px;font-weight:500;color:#B9C9E3} .gm-ms .px-note{padding:0 0 14px 22px;margin:0}
 .cp-up{margin:12px 0;padding:12px 14px;border-radius:16px;background:rgba(8,24,56,.9);border:1px solid rgba(122,176,255,.25)} .cp-up small{color:#B9C9E3;font-size:14px} .cp-up b{display:block;font:700 26px/1.1 var(--display);color:#fff} .cp-up p{margin:6px 0 0;font-size:15px;color:#DCE7FA} .cp-up .n{color:#FFD7A0}
+.ld-b .me{background:rgba(196,13,66,.22);margin:0 -14px;padding-left:14px;padding-right:14px} .ld-b b.ok{color:#7BE3A1} .ld-f{margin:14px 0 2px!important;font-weight:600} .ld-s{margin:0 0 12px;width:100%}
+#leadBody>.px{width:100%;max-width:none;padding:0;margin:0;min-height:0} .ld-s button{white-space:nowrap}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -12819,7 +12821,11 @@ const HIT={'1B':1,'2B':1,'3B':1,'HR':1};
 // result, words, outs it usually makes
 const RES=[['1B','Single',0],['2B','Double',0],['3B','Triple',0],['HR','Home run',0],['GO','Ground out',1],['FO','Fly out',1],['LO','Line out',1],['PO','Pop out',1],['DP','Double play',2],['FC','Fielder\'s choice',1],['E','Error',0],['SF','Sac fly',1],['SH','Sac bunt',1]];
 const RN=Object.fromEntries(RES.map(r=>[r[0],r[1]])), RO=Object.fromEntries(RES.map(r=>[r[0],r[2]]));
-const pitchers=()=>{ const L=window.OAX?OAX.people():[]; return L; };
+// everyone on the staff, with or without an account yet ('pre-' + his roster id until he signs up)
+const pitchers=()=>{ const L=window.OAX?OAX.people():[]; return X.DEMO?L:[...L,...staff().filter(({id,a})=>/^pre-/.test(id)&&id!=='pre-test'&&!a.coachProg&&a.name).map(({id,a})=>[id,a.name])].sort((a,b)=>a[1].localeCompare(b[1])); };
+// games charted before he had an account become his once he signs up
+const ownId=id=>{ if(!/^pre-/.test(id||'')) return id; const r=id.slice(4), k=Object.keys(C.athletes||{}).find(k=>/^u-/.test(k)&&pidOf(C.athletes[k])===r); if(k) return k; try{ if(!isCoachUser()&&pidOf(S)===r&&ME) return 'u-'+ME.id; }catch(e){} return id; };
+function owned(c){ const has=x=>/^pre-/.test(x||''); if(c.lines) return Object.keys(c.lines).some(has)?{...c,lines:Object.fromEntries(Object.entries(c.lines).map(([k,v])=>[ownId(k),v]))}:c; if(!has(c.pid)&&!(c.ev||[]).some(e=>has(e.pid)||has(e.chg))) return c; return {...c,pid:ownId(c.pid),ev:c.ev.map(e=>has(e.pid)||has(e.chg)?{...e,...(e.pid?{pid:ownId(e.pid)}:{}),...(e.chg?{chg:ownId(e.chg)}:{})}:e)}; }
 const nameOf=pid=>(C.athletes[pid]||{}).name||(pitchers().find(p=>p[0]===pid)||[])[1]||'Pitcher';
 const hand=pid=>((C.athletes[pid]||{}).throws||'R').toUpperCase()[0];
 const ipTxt=o=>`${Math.floor(o/3)}${o%3?'.'+o%3:''}`, pct=(a,b)=>b?a/b*100:null, p1=v=>v==null?'–':v.toFixed(1)+'%';
@@ -12828,7 +12834,7 @@ const add=(a,b)=>{ for(const k in b) if(k==='p') for(const t in b.p) a.p[t]=add(
 
 // A game that only has stat lines (pasted from a spreadsheet): no pitches, so anything that needs them stays blank. nx = pitches with no ball or strike, mx = misses with no swings, nf and ne = hitters with no first-pitch or Early/Ahead count (the column was not in the file), so they stay out of the percentages.
 function lineGame(c){ const g={inn:1,outs:0,spot:0,b:0,s:0,cells:[],pit:{},line:[],h:0,e:0,r:0,lu:[],times:[],pens:Object.keys(c.lines),only:true}; for(const p in c.lines){ const x=c.lines[p], q=g.pit[p]=blank(); for(const k of ['outs','r','er','pa','h','xbh','hr','k','hbp','bb','ibb','fps','early','ahead']) q[k]=x[k]||0; q.n=q.nx=x.n||0; q.mx=x.m||0; const no=x.no||[]; if(no.includes('fps')) q.nf=q.pa; if(no.includes('early')||no.includes('ahead')) q.ne=q.pa; q.ab=Math.max(0,q.pa-q.bb-q.hbp); g.r+=q.r; g.h+=q.h; } g.tot=Object.values(g.pit).reduce((a,b)=>add(a,b),blank()); return g; }
-function replay(c){ if(c.lines) return lineGame(c); const g={inn:1,outs:0,spot:0,b:0,s:0,pid:c.pid,lead:true,cells:[],pit:{},line:[],h:0,e:0,r:0,lu:c.lu.map(x=>[{...x}]),times:Array(9).fill(0),seen:{},pens:[]}; let ab=null;
+function replay(c){ c=owned(c); if(c.lines) return lineGame(c); const g={inn:1,outs:0,spot:0,b:0,s:0,pid:c.pid,lead:true,cells:[],pit:{},line:[],h:0,e:0,r:0,lu:c.lu.map(x=>[{...x}]),times:Array(9).fill(0),seen:{},pens:[]}; let ab=null;
   const P=()=>g.pit[g.pid]||(g.pit[g.pid]=blank()), at=()=>g.lu[g.spot][g.lu[g.spot].length-1];
   const start=()=>ab||(ab={spot:g.spot,who:at(),n:g.times[g.spot]+1,pid:g.pid,inn:g.inn,lead:g.lead,p:[],outs0:g.outs});
   const runs=(n,er,pid)=>{ if(!n) return; const q=g.pit[pid||g.pid]||(g.pit[pid||g.pid]=blank()); q.r+=n; q.er+=er; g.line[g.inn-1]=(g.line[g.inn-1]||0)+n; g.r+=n; };
@@ -12913,13 +12919,13 @@ function writeUp(c){ const g=replay(c), t=g.tot, us=(c.us||[]).filter(v=>v!==''&
   if(st&&t.pa) L.push(`Staff: ${Math.round(t.s/st*100)}% strikes, ${t.fps} of ${t.pa} first-pitch strikes, ${t.bb+t.hbp} free bases`); return L.join('\n'); }
 const LN=q=>[['IP',ipTxt(q.outs)],['H',q.h],['R',q.r],['ER',q.er],['BB',q.bb],['K',q.k],['HBP',q.hbp],['XBH',q.xbh],['HR',q.hr],['IBB',q.ibb],['PA',q.pa],['#P',q.n]];
 const LC=q=>[['First-pitch strikes',q.fps,q.pa],['Early',q.early,q.pa],['Ahead',q.ahead,q.pa],['Early + Ahead',q.early+q.ahead,q.pa],['Swing and miss',q.m,q.w],['vs right-handed',q.R.m,q.R.w],['vs left-handed',q.L.m,q.L.w]];
-function pitHTML(c,g,pid){ const q=g.pit[pid], sent=(c.sent||{})[pid], same=sent&&sent.v===JSON.stringify(repS(q)), acct=pitchers().some(p=>p[0]===pid);
+function pitHTML(c,g,pid){ const q=g.pit[pid], sent=(c.sent||{})[pid], same=sent&&sent.v===JSON.stringify(repS(q)), acct=X.DEMO||/^u-/.test(pid);
   return `<section class="px-card"><h2>${esc(nameOf(pid))}</h2><div class="px-nums">${LN(q).map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
   ${window.OAX&&q.n?OAX.goalHTML({date:c.date,s:repS(q)}):''}
   <details class="px-fold"><summary>All the counts</summary>${LC(q).map(([k,a,b])=>`<div class="px-lr"><span>${k}</span><small>${a} of ${b}${/miss|hand/i.test(k)?' swings':' batters'}</small><b>${p1(pct(a,b))}</b></div>`).join('')}</details>
   ${!acct?'<p class="px-note">He needs an account before he can get a report.</p>':q.n?`<button type="button" class="px-send" data-ch="send" data-pid="${pid}" ${same?'disabled':''}>${same?'In his outing report':sent?'Update his outing report':'Send to his outing report'}</button>`:''}</section>`; }
 
-const LK={XBH:'xbh',HR:'hr',HBP:'hbp',IBB:'ibb','#P':'n'}, gone=(c,p,k)=>!!k&&(c.lines[p].no||[]).includes(k);
+const LK={XBH:'xbh',HR:'hr',HBP:'hbp',IBB:'ibb','#P':'n'}, gone=(c,p,k)=>!!k&&(((owned(c).lines||{})[p]||{}).no||[]).includes(k);
 function linesHTML(c){ const g=replay(c), G=window.OAX?OAX.goals(c.date).g:{}; return top(esc(c.opp||c.type),`${X.nice(c.date)} · ${esc(c.type)} · stat lines only`,'chart','Charts')+saved()+g.pens.map(p=>{ const q=g.pit[p]; return `<section class="px-card"><h2>${esc(nameOf(p))}</h2><div class="px-nums">${LN(q).map(([k,v])=>`<div><b>${gone(c,p,LK[k])?'–':v}</b><span>${k}</span></div>`).join('')}</div><div class="px-goals">${[['First-pitch %',q.fps,'fps',q.nf],['Early + Ahead',q.early+q.ahead,'early',q.ne]].map(([k,a,id,no])=>{ const v=pct(a,q.pa-(no||0)), x=G[id]||[]; return `<div class="${window.OAX&&v!=null?OAX.grade(v,+x[0],+x[1]):''}"><b>${p1(v)}</b><span>${k}</span><small>Goal ${x[0]}%</small></div>`; }).join('')}<div><b>${gone(c,p,'m')?'–':q.mx}</b><span>Swing and miss</span></div></div></section>`; }).join('')+`<p class="px-note">Strike % and whiff % need the pitches, so they stay blank for this one.</p><button type="button" class="px-del" data-ch="del">Delete these stat lines</button>`; }
 // ---------- stat lines from a spreadsheet: the columns on the bottom of our paper chart ----------
 const COL={ip:/^(ip|innings)$/i,r:/^r(uns)?$/i,er:/^er$/i,pa:/^(pa|bf|batters)$/i,h:/^h(its)?$/i,xbh:/^xbh$/i,hr:/^hr$/i,k:/^(k|so)s?$/i,hbp:/^(hbp|hb)$/i,bb:/^(bb|walks)$/i,ibb:/^ibb$/i,fps:/^(fps|1st.*|first.*)$/i,early:/^early$/i,ahead:/^ahead$/i,n:/^(#\s?p|np|pitches|pc|p)$/i,m:/^(s\/m|sm|swing.*miss|whiffs?)$/i,name:/^(pitcher|name|player)s?$/i}, PAPER=['name','ip','r','er','pa','h','xbh','hr','k','hbp','bb','ibb','fps','early','ahead','','n','m'];
@@ -12980,7 +12986,7 @@ function infoSheet(c){ const nw=!c; if(nw){ const g=SCHED.find(x=>x.d<=TODAY&&(x
 const fixSheet=i=>{ const c=cur(), e=c.ev[i]; D={i}; showSheet(`<div class="px px-sh"><h2>What was that pitch?</h2><p class="px-sub">${mark[e.r]}. To change what happened, use Undo.</p><div class="px-w three">${T.map(t=>`<button type="button" class="px-b" data-ch="setfix" data-v="${t}" aria-pressed="${e.t===t}">${TN[t]}</button>`).join('')}</div></div>`,'Fix a pitch'); };
 
 // ---------- taps ----------
-let saveT=null; const save=c=>{ clearTimeout(saveT); const go=()=>DB.put(c); c.upd=new Date().toISOString(); X.jset('clyPX_chart_now',c.id); saveT=setTimeout(go,X.DEMO?0:1200); return c; };
+let saveT=null; const save=c=>{ clearTimeout(saveT); const go=()=>DB.put(c); replay(c).pens.forEach(p=>{ const n=nameOf(p); if(n!=='Pitcher') (c.nm=c.nm||{})[p]=n; }); c.upd=new Date().toISOString(); X.jset('clyPX_chart_now',c.id); saveT=setTimeout(go,X.DEMO?0:1200); return c; };
 // keep it on the phone at once, and send a second later so quick taps go up together
 const push=(c,e)=>{ const was=replay(c); c.ev.push(e); const now=replay(c); DB.keepLocal(c); save(c); draw(); if(navigator.vibrate) try{ navigator.vibrate(12); }catch(x){}
   if(now.inn!==was.inn) say(`Inning ${was.inn} over. ${now.pit[was.pid].n} pitches.`); else if(now.cells.length>was.cells.length){ const a=now.cells[now.cells.length-1]; say(({BB:'Walk',IBB:'Intentional walk',HBP:'Hit by pitch',K:'Strikeout',KL:'Strikeout looking','K+':'Strikeout, he reached'})[a.res]||RN[a.res]); } };
@@ -13024,7 +13030,7 @@ document.addEventListener('change',e=>{ if(e.target.id==='plF'&&e.target.files[0
 document.addEventListener('keydown',e=>{ if(!X.on('chart')||e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!document.getElementById('sheet').hidden) return; const L=X.$('#chartBody .px-live'); if(!L) return; const k=e.key.toLowerCase(), b=/^[1-6]$/.test(k)?L.querySelectorAll('.px-types button')[k-1]:'bcfs'.includes(k)&&k.length===1?L.querySelector(`[data-ch=p][data-v=${k}]`):k==='h'||k==='x'?L.querySelector('[data-ch=play]'):k==='backspace'?L.querySelector('[data-ch=undo]:not([disabled])'):null; if(b){ e.preventDefault(); b.click(); } });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&saveT&&cur()){ clearTimeout(saveT); DB.put(cur()); } });
 X.page('chart',{name:'Game Chart',pitcher:false,draw,icon:'<path d="M5 3.500h14v17H5z"/><path d="M5 9h14M5 14.700h14M12 3.500v17"/>'});
-window.PXC={writeUp,total:()=>{ const q=blank(); let n=0; all().filter(c=>c.done&&c.type==='Game').forEach(c=>{ const g=replay(c); n++; g.pens.forEach(p=>add(q,g.pit[p])); }); return {q,n}; },book,bookTxt,TN,replay,DB,repS,season:seasonHTML,field};
+window.PXC={name:(p,c)=>{ const n=nameOf(p); return n!=='Pitcher'?n:String((c&&c.nm&&c.nm[p])||n); },writeUp,total:()=>{ const q=blank(); let n=0; all().filter(c=>c.done&&c.type==='Game').forEach(c=>{ const g=replay(c); n++; g.pens.forEach(p=>add(q,g.pit[p])); }); return {q,n}; },book,bookTxt,TN,replay,DB,repS,season:seasonHTML,field};
 })();
 </script>
 <script>
@@ -13782,6 +13788,33 @@ document.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset
 document.addEventListener('change',e=>{ if(e.target.dataset&&e.target.dataset.twb!==undefined){ beep=e.target.checked; X.jset('clyPXbeep',beep); } });
 function draw(){ if(!X.on('twenty')) return; X.sub2(false); drawIt(); tick(); }
 X.page('twenty',{name:'20 Seconds',hide:true,draw,icon:'<circle cx="12" cy="13" r="8"/><path d="M12 13l3-3M9.5 2.500h5"/>'});
+})();
+</script>
+<script>
+// ===== 2027 season on the app's Leaderboards: every finished game chart and stat line added up =====
+// Last fall's board (from the Pitching Lab) stays one tap away. Nothing shows until the first game is finished.
+(function(){
+const X=PX, MIN=15, pct=(a,b)=>b>0?a/b*100:null, per=(a,o,n)=>o?a*n/o:null, one=v=>v.toFixed(1)+'%', two=v=>v.toFixed(2), av=v=>v.toFixed(3).replace(/^0/,''), ip=o=>`${Math.floor(o/3)}${o%3?'.'+o%3:''}`;
+// [key, name, value, how it reads, lower is better, a total (nobody needs a minimum)]
+const ST=[['era','ERA',q=>per(q.er,q.outs,27),two,1],['whip','WHIP',q=>per(q.h+q.bb,q.outs,3),two,1],['baa','Average against',q=>q.ab?q.h/q.ab:null,av,1],['k','Strikeouts',q=>q.k,String,0,1],['kp','Strikeout %',q=>pct(q.k,q.pa),one],['bbp','Walk %',q=>pct(q.bb,q.pa),one,1],['fps','First-pitch strikes',q=>pct(q.fps,q.pa-(q.nf||0)),one],['strike','Strike %',q=>pct(q.s,q.n-(q.nx||0)),one],['early','Early + Ahead',q=>pct(q.early+q.ahead,q.pa-(q.ne||0)),one],['oneone','1-1 pitches won',q=>pct(q.oow,q.oo),one],['whiff','Swing and miss %',q=>pct(q.m,q.w),one],['csw','Called strikes plus misses',q=>pct(q.s-q.w+q.m,q.n-(q.nx||0)),one],['ip','Innings',q=>q.outs,ip,0,1]];
+let on=null, by='era';
+const games=()=>PXC.DB.all().filter(c=>c.done&&(c.type==='Game'||X.DEMO));      // the sample view has no games yet, so it counts its live outings
+function lines(){ const T={}; games().forEach(c=>{ const g=PXC.replay(c); g.pens.forEach(p=>{ const q=g.pit[p]; if(!q||(!q.n&&!q.pa)) return; const o=T[p]=T[p]||{p,n:PXC.name(p,c),q:{},g:0}; o.g++; for(const k in q) if(typeof q[k]==='number') o.q[k]=(o.q[k]||0)+q[k]; }); }); return Object.values(T); }
+const meId=()=>window.VIEW_AS||(X.DEMO?null:typeof ME!=='undefined'&&ME?'u-'+ME.id:null);
+function html(){ const s=ST.find(x=>x[0]===by), f=s[2], G=window.OAX?OAX.goals(TODAY).g[by]:null, L=lines().map(o=>({...o,v:f(o.q)})), dir=s[4]?1:-1, ok=L.filter(o=>o.v!=null&&(s[5]||o.q.pa>=MIN)).sort((a,b)=>dir*(a.v-b.v)||b.q.outs-a.q.outs), few=L.filter(o=>!ok.includes(o)).sort((a,b)=>b.q.outs-a.q.outs), n=games().length, me=meId();
+  let r=0,prev; const row=(o,i,lo)=>{ if(!lo&&o.v!==prev){ r=i+1; prev=o.v; } return `<div class="px-lr ${o.p===me?'me':''}"><span><i>${lo?'':r}</i>${esc(o.n)}</span><small>${ip(o.q.outs)} IP</small><b class="${!lo&&G?(o.v>=+G[0]?'ok':''):''}">${o.v==null?'–':s[3](o.v)}</b></div>`; };
+  return `<div class="px"><label class="px-in"><span>Rank by</span><select data-ld>${ST.map(x=>`<option value="${x[0]}" ${x[0]===by?'selected':''}>${x[1]}</option>`).join('')}</select></label>
+  <div class="px-card gm-b ld-b">${ok.map((o,i)=>row(o,i)).join('')||'<p class="px-note">Nobody has faced enough hitters yet.</p>'}${few.length?`<p class="px-note ld-f">${few.some(o=>o.v!=null)?`Fewer than ${MIN} hitters`:'No pitch counts'}</p>${few.map(o=>row(o,0,1)).join('')}`:''}</div>
+  <p class="px-note">${n} game${n===1?'':'s'}, ${s[4]?'lowest':'highest'} first.${G?` Our goal is ${G[0]}%. Green means he is there.`:''}</p></div>`; }
+const seg=()=>`<div class="px"><div class="px-seg ld-s" role="group" aria-label="Which season">${[[1,'2027 season'],[0,"Fall '26"]].map(([v,n])=>`<button type="button" data-lds="${v}" aria-pressed="${!!on===!!v}">${n}</button>`).join('')}</div></div>`;
+let asked=0;
+const old=renderLeaders; renderLeaders=function(){ const el=document.getElementById('leadBody'); if(!el) return old.apply(this,arguments);
+  if(!X.DEMO&&Date.now()-asked>20000){ asked=Date.now(); PXC.DB.pull().then(ch=>{ if(ch&&X.on('leaders')) renderLeaders(); }).catch(()=>{}); }
+  if(!games().length) return old.apply(this,arguments); if(on===null) on=true;
+  if(on) el.innerHTML=seg()+html(); else { old.apply(this,arguments); el.insertAdjacentHTML('afterbegin',seg()); } };
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-lds]'); if(b){ on=b.dataset.lds==='1'; renderLeaders(); } });
+document.addEventListener('change',e=>{ if(e.target.dataset.ld!==undefined){ by=e.target.value; renderLeaders(); const s=document.querySelector('[data-ld]'); if(s) s.focus(); } });
+if(X.on('leaders')) renderLeaders();
 })();
 </script>
 <script>
