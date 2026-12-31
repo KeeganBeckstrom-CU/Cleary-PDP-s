@@ -3702,18 +3702,34 @@ function nextGameCard(){
     <div class="ng">${teamLogo(g,true)}<div class="ngt"><b>${esc(gameVs(g))}</b><span>${sDays(g)} · ${sRange(g)}${g.t?' · '+g.t:''}</span><small>${g.at==='home'?'Home':g.at==='away'?'Away':'Postseason'}${g.e&&g.e!==g.d&&g.at!=='tourn'?' series':''}</small></div>
     <div class="ngc ${on?'on':''}"><b>${on?'Now':n}</b><span>${on?'game day':n===1?'day':'days'}</span></div></div>${canScout(g)?`<button type="button" class="scbtn wide" data-scout="${esc(g.opp)}">Scouting report: ${esc(g.opp)}</button>`:''}</section>`;
 }
-// ===== Opponent scouting: the Pitching Lab's 2027 Opponents page, sized for the app =====
-// Data and drawing live with the Lab (data/opp_2027.json, scout_2027.json, opp_bio_2027.json for coaches; js/scoutcard.js) and open with this app's sign-in,
-// so a new Lab build shows up here on its own. Read only: rosters, bats and notes are edited in the Lab.
-let scoutOpp=null, SCOUT=null, SCOUT_P=null, scoutSide='h', scoutAll=false;
+// ===== Opponent scouting: the Pitching Lab's 2027 Opponents sheet, built for a phone =====
+// Data and drawing live with the Lab (data/opp_2027.json, scout_2027.json, opp_bio_2027.json for coaches; js/scoutcard.js, js/oppsheet.js) and open with this app's sign-in.
+// Coaches' lineups, notes and roster fixes are the Lab's own (team_data, row opp_edits), so what is typed in one place shows in the other. Players only read.
+let scoutOpp=null, SCOUT=null, SCOUT_P=null, scoutSide=null, scoutAll=false, scoutYr=null, scoutSort=null, scoutAt=0; const scoutOpen=new Set();
 const canScout=g=>g.at!=='tourn'&&!g.jv;
+const scoutDb=()=>{ try{ return window.LabVaultClient?LabVaultClient():null; }catch(e){ return null; } };
+async function scoutRow(){ const c=scoutDb(); if(!c) return null; const r=await c.from('team_data').select('data').eq('id','opp_edits').maybeSingle(); if(r.error) throw r.error; return (r.data&&r.data.data)||{}; }
 function scoutLoad(){ if(SCOUT_P) return SCOUT_P; const v=String(Math.floor(Date.now()/6e5));
-  if(!document.getElementById('scoutCss')) document.head.appendChild(Object.assign(document.createElement('link'),{id:'scoutCss',rel:'stylesheet',href:LAB_URL+'css/scout.css?v='+v}));
-  const js=window.ScoutCard?Promise.resolve():new Promise((ok,no)=>document.head.appendChild(Object.assign(document.createElement('script'),{src:LAB_URL+'js/scoutcard.js?v='+v,onload:ok,onerror:no})));
+  ['scout','oppsheet'].forEach(n=>{ if(!document.getElementById(n+'Css')) document.head.prepend(Object.assign(document.createElement('link'),{id:n+'Css',rel:'stylesheet',href:LAB_URL+'css/'+n+'.css?v='+v})); });
+  const js=(k,n)=>window[k]?Promise.resolve():new Promise((ok,no)=>document.head.appendChild(Object.assign(document.createElement('script'),{src:LAB_URL+'js/'+n+'.js?v='+v,onload:ok,onerror:no})));
   const get=(n,must)=>fetch(LAB_DATA+n+'.json',{cache:'no-cache'}).then(r=>{ if(r.ok) return r.json(); if(must) throw new Error(r.status); return null; }).catch(e=>{ if(must) throw e; return null; });
-  const edits=async()=>{ try{ const c=window.LabVaultClient&&LabVaultClient(); if(!c) return {}; const r=await c.from('team_data').select('data').eq('id','opp_edits').maybeSingle(); return (!r.error&&r.data&&r.data.data)||{}; }catch(e){ return {}; } };   // what coaches fixed by hand in the Lab
-  SCOUT_P=Promise.all([js,labVaultReady().then(()=>Promise.all([get('opp_2027',1),get('scout_2027'),get('opp_bio_2027'),edits()]))]).then(([,[opp,play,bio,ed]])=>SCOUT={opp,play,bio,ed});
+  SCOUT_P=Promise.all([js('ScoutCard','scoutcard'),js('OppSheet','oppsheet'),labVaultReady().then(()=>Promise.all([get('opp_2027',1),get('scout_2027'),get('opp_bio_2027'),get('juco_2027'),scoutRow().catch(()=>null)]))]).then(([,,[opp,play,bio,juco,ed]])=>{ scoutAt=ed?Date.now():0; SCOUT={opp,play,bio,juco,ed:ed||{}}; scoutWait().forEach(w=>scoutPut(SCOUT.ed,w)); scoutFlush(); return SCOUT; });
   SCOUT_P.catch(()=>{ SCOUT_P=null; }); return SCOUT_P; }
+// Saving: only the fields that changed go onto the newest copy, so two coaches on one opponent do not wipe out each other. What could not be sent waits on this phone and goes later.
+const SCOUT_F=['gone','b','t','num','path','type','note','spot','skip','add','pos'];
+function scoutPut(all,[team,name,patch]){ const t=all[team]={...all[team]}, k=scKey(name), v={n:name,...t[k]}; Object.keys(patch).forEach(f=>{ if(patch[f]) v[f]=patch[f]; else delete v[f]; }); if(SCOUT_F.some(f=>v[f])) t[k]=v; else delete t[k]; }
+const scoutWait=()=>{ try{ return JSON.parse(localStorage.getItem('clyOppWait')||'[]'); }catch(e){ return []; } }, scoutHold=l=>{ try{ localStorage.setItem('clyOppWait',JSON.stringify(l)); }catch(e){} };
+let scoutMsg='', scoutBusy=null, scoutTimer=0;
+const scoutSay=m=>{ scoutMsg=m; document.querySelectorAll('.sr-msg').forEach(x=>{ x.textContent=m; }); };
+function scoutFlush(){ if(scoutBusy) return scoutBusy; if(!isCoachUser()||!scoutWait().length) return Promise.resolve();
+  scoutBusy=(async()=>{ try{ while(scoutWait().length){ const l=scoutWait(), c=scoutDb(); if(!c) return scoutSay('Not saved: you are not signed in.'); scoutSay('Saving…');
+      const now=await scoutRow(); l.forEach(w=>scoutPut(now,w)); const r=await c.from('team_data').upsert({id:'opp_edits',data:now,updated_at:new Date().toISOString()}); if(r.error) throw r.error; scoutHold(scoutWait().slice(l.length)); }
+      scoutSay(window.PREVIEW_DB?'Preview only: this was not saved.':'Saved for every coach.'); }catch(e){ scoutSay('Not saved yet. It will try again when you have signal.'); } })().finally(()=>{ scoutBusy=null; });
+  return scoutBusy; }
+function scoutSave(list,wait){ list=list.map(([n,p])=>[scoutOpp,n,p]); list.forEach(w=>scoutPut(SCOUT.ed,w)); let l=scoutWait();
+  list.forEach(w=>{ const z=l[l.length-1]; if(!scoutBusy&&z&&z[0]===w[0]&&z[1]===w[1]) Object.assign(z[2],w[2]); else l.push(w); }); scoutHold(l); clearTimeout(scoutTimer); scoutSay('Saving…'); scoutTimer=setTimeout(scoutFlush,wait||0); }
+addEventListener('online',()=>{ if(SCOUT) scoutFlush(); }); document.addEventListener('visibilitychange',()=>{ if(SCOUT&&document.hidden) scoutFlush(); });
+async function scoutFresh(){ if(!SCOUT||Date.now()-scoutAt<20000||scoutWait().length||scoutBusy) return; scoutAt=Date.now(); try{ const n=await scoutRow(); if(!n||scoutWait().length||JSON.stringify(n)===JSON.stringify(SCOUT.ed)) return; SCOUT.ed=n; drawScout(); }catch(e){} }   // another coach may have changed it
 const scF3=v=>v==null?'–':v.toFixed(3).replace(/^0/,''), scPc=v=>v==null?'–':Math.round(v)+'%';
 const scKey=n=>String(n).normalize('NFKD').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g,'').replace(/[^a-z ]/g,'').trim(), scFold=n=>scKey(n).replace(/ /g,'');   // the Lab's own keys for coach edits and play-by-play names
 function scoutBio(x,b){   // coaches only: the Lab never sends this file to players
@@ -3725,35 +3741,74 @@ function scoutBio(x,b){   // coaches only: the Lab never sends this file to play
     ${b.pos?`<p class="sr-note"><b>Played in 2026:</b> ${b.pos.pos.map(q=>`${esc({PH:'pinch hit',PR:'pinch ran',P:'pitched'}[q[0]]||q[0])} ${q[1]}`).join(', ')} (games)</p>`:''}
     ${(b.car||[]).length?`<h4 class="sr-h">College career</h4>${tbl(['School','Year','G','AB','H','2B','3B','HR','RBI','BB','SO','SB','AVG','OBP','SLG'],b.car.map(c=>row(c,[esc(c.sch),c.y])).join('')+(b.tot?row(b.tot,['Career',b.tot.n+' yrs'],1):''))}`:''}
     <h4 class="sr-h">Against Cleary in 2026</h4>${V.length?tbl(['Pitcher','PA','AB','H','HR','BB','SO'],V.map(v=>`<tr><td>${esc(v.p)}${v.back?'':' <small>(gone)</small>'}</td>${K.map(k=>`<td>${v[k]||0}</td>`).join('')}</tr>`).join('')+(V.length>1?`<tr class="sr-tot"><td>Total</td>${K.map(k=>`<td>${sum(k)}</td>`).join('')}</tr>`:'')):'<p class="osc-note">He did not bat against us.</p>'}`; }
-function scoutReport(d,name){ const T0=d.opp.teams.find(t=>t.team===name); if(!T0) return '<p class="hint">The Pitching Lab has nothing on this team yet.</p>';
-  const coach=isCoachUser(), ed=d.ed[name]||{}, e=x=>ed[scKey(x.name)]||{}, play=d.play&&d.play.teams[name], ix={}; if(play) Object.keys(play.hit).forEach(n=>{ ix[scFold(n)]=play.hit[n]; });
-  const on=x=>!e(x).gone, men=T0.players.filter(on).map(x=>({...x,b:e(x).b||x.b,t:e(x).t||x.t,num:e(x).num||x.num||''})), fresh=T0.new.filter(on);
-  const spr=x=>x.st==='transfer'?null:ix[scFold(x.name)]||null, H=x=>x.hc||x.h7||x.h, P=x=>x.pc||x.p7||x.p;
-  const sub=(x,side)=>[side==='h'?(x.b?'Bats '+x.b:''):(x.t?'Throws '+x.t:''),x.pos,x.yr].filter(Boolean).map(esc).join(' · ')+(x.st==='transfer'?` · from ${esc(x.from)}`:x.st==='back'?' · back':'');
-  const st=l=>`<dl class="sr-st">${l.map(([k,v,t])=>`<div><dt>${k}</dt><dd>${v}${t?`<small>${t}</small>`:''}</dd></div>`).join('')}</dl>`;
-  const cut=(a,w)=>a&&a[1]?[scF3(a[0]/a[1]),`${a[1]} ${w}`]:['–',''];
-  const head=(x,side,line,tag)=>`<summary>${x.num?`<i class="sr-no">${esc(x.num)}</i>`:'<i class="sr-no"></i>'}<span class="sr-who"><b>${esc(x.name)}</b><small>${sub(x,side)}</small>${tag?`<em>${tag}</em>`:''}</span><span class="sr-line">${line}</span></summary>`;
-  const hitter=x=>{ const h=H(x)||{}, q=spr(x), r=q?ScoutCard.reads(q,d.play.lg)[0]:'', l=cut(h.l,'AB'), rr=cut(h.r,'AB'), n=e(x), bio=d.bio&&d.bio.teams[name]&&d.bio.teams[name][x.name];
-    const typed=coach?[['Bat path',n.path],['Type',n.type],['Notes',n.note]].filter(z=>z[1]).map(z=>`<p class="sr-note"><b>${z[0]}:</b> ${esc(z[1])}</p>`).join(''):'';
-    const under=q?ScoutCard.hitter(x.name,q,d.play.lg,h.pa):'';
-    return `<details class="sr-man">${head(x,'h',h.pa?`<b>${scF3(h.avg)}</b><small>${h.hr} HR · ${h.pa} PA</small>`:'',[coach&&[n.path,n.type].filter(Boolean).map(esc).join(', '),r?r.replace(/<b>(.*?)\.?<\/b>.*/,'$1'):''].filter(Boolean).join(' · '))}<div class="sr-in">${typed}${h.pa?st([['OBP',scF3(h.obp)],['SLG',scF3(h.slg)],['ISO',scF3(h.slg==null?null:h.slg-h.avg)],['wOBA',scF3(h.woba)],['2B',h.d2??'–'],['HR',h.hr??'–'],['RBI',h.rbi??'–'],['Steals',h.sb==null?'–':`${h.sb} of ${h.sb+(h.cs||0)}`],['BB',h.bbn??'–',scPc(h.bb)],['SO',h.so??'–',scPc(h.k)],['vs LHP',...l],['vs RHP',...rr]]):'<p class="osc-note">No 2026 numbers for him.</p>'}${under}${coach&&bio?scoutBio(x,bio):''}</div></details>`; };
-  const pitcher=x=>{ const p=P(x), l=cut(p.l,'AB'), r=cut(p.r,'AB'); return `<details class="sr-man">${head(x,'p',`<b>${p.era==null?'–':p.era.toFixed(2)}</b><small>ERA · ${p.ip} IP</small>`,'')}<div class="sr-in">${st([['Games',p.g],['Starts',p.gs],['Saves',p.sv],['Strikeouts',scPc(p.k)],['Walks',scPc(p.bb)],['Home runs',p.hr],['vs LHH',...l],['vs RHH',...r]])}</div></details>`; };
-  const few=(l,min,g,f)=>{ const big=l.filter(x=>g(x)>=min), rest=l.length-big.length, show=scoutAll||!big.length?l:big; return show.map(f).join('')+(rest&&big.length?`<button type="button" class="sr-more" data-srall>${scoutAll?'Show regulars only':`Show ${rest} more with a small sample`}</button>`:''); };
-  const pa=x=>(H(x)&&H(x).pa)||0, spot=x=>+e(x).spot||99, known=new Set([...T0.players,...T0.new].map(x=>scKey(x.name)));
-  const typedIn=Object.keys(ed).filter(k=>ed[k].add&&!ed[k].gone&&!known.has(k)).map(k=>({name:ed[k].n,pos:ed[k].pos||'',b:ed[k].b,num:ed[k].num||''}));
-  const hit=[...men.filter(x=>pa(x)>0),...fresh.filter(x=>spot(x)<99).map(x=>({...x,num:e(x).num||x.num||''})),...typedIn].sort((a,b)=>spot(a)-spot(b)||pa(b)-pa(a)), arm=men.filter(x=>P(x)&&P(x).ipn>0).sort((a,b)=>P(b).ipn-P(a).ipn);
+const SC_TH=n=>['1st','2nd','3rd'][n-1]||n+'th';
+function scoutTeam(d,name){   // the team as it stands: the Lab's data with the coaches' changes on top
+  const T=d.opp.teams.find(t=>t.team===name); if(!T) return null;
+  const ed=d.ed[name]||{}, e=x=>ed[scKey(x.name)]||{}, play=d.play&&d.play.teams[name], ix={}; if(play) Object.keys(play.hit).forEach(n=>{ ix[scFold(n)]=play.hit[n]; });
+  const yr=T.g7>=1?(scoutYr||'both'):'26', pick=(x,k)=>yr==='26'?x[k]:yr==='27'?x[k+'7']:x[k+'c']||x[k+'7']||x[k];
+  const fix=x=>({...x,b:e(x).b||x.b,t:e(x).t||x.t,num:e(x).num||x.num||''}), on=x=>!e(x).gone, bat=x=>/(^|\/)\s*(IF|INF|MIF|OF|C|1B|2B|3B|SS|LF|CF|RF|UT|UTL|UTIL|DH)\b/i.test(x.pos||'')||(x.ann&&!x.pos);
+  const men=T.players.filter(on).map(fix), fresh=T.new.filter(on).map(fix), known=new Set([...T.players,...T.new].map(x=>scKey(x.name)));
+  const typed=Object.keys(ed).filter(k=>ed[k].add&&!ed[k].gone&&!known.has(k)).map(k=>({name:ed[k].n,pos:ed[k].pos||'',b:ed[k].b,num:ed[k].num||'',typed:1}));
+  const row=x=>({x,o:pick(x,'h')||{},s:(x.st!=='transfer'&&ix[scFold(x.name)])||{},e:e(x),num:x.num,bio:d.bio&&d.bio.teams[name]&&d.bio.teams[name][x.name]}), spot=r=>+r.e.spot||99, pa=r=>r.o.pa||0;
+  const hit=[...men.filter(x=>pick(x,'h')&&pick(x,'h').pa>0||e(x).spot||(bat(x)&&!pick(x,'p'))),...fresh.filter(x=>bat(x)||e(x).spot),...typed].map(row).sort((a,b)=>spot(a)-spot(b)||pa(b)-pa(a));
+  return {T,ed,play,yr,hit,men,fresh,arm:men.filter(x=>pick(x,'p')&&pick(x,'p').ipn>0).map(x=>({x,p:pick(x,'p')})).sort((a,b)=>b.p.ipn-a.p.ipn),out:[...T.players,...T.new].filter(x=>!on(x))}; }
+function scoutReport(d,name){ const Z=scoutTeam(d,name); if(!Z) return '<p class="hint">The Pitching Lab has nothing on this team yet.</p>';
+  const {T,play,hit,arm,men,fresh,out}=Z, coach=isCoachUser(), lg=d.play&&d.play.lg, side=scoutSide||(coach?'l':'h'), n1=v=>v==null?'–':v, d2=v=>v==null?'–':v.toFixed(2);
+  const st=(l,c)=>`<dl class="sr-st ${c||''}">${l.map(([k,v,t])=>`<div><dt>${k}</dt><dd>${v}${t?`<small>${t}</small>`:''}</dd></div>`).join('')}</dl>`, cut=(a,w)=>a&&a[1]?[scF3(a[0]/a[1]),`${a[1]} ${w}`]:['–',''];
+  const man=(key,no,x,sub,line,tag,body)=>`<details class="sr-man" data-srman="${esc(key)}" ${scoutOpen.has(key)?'open':''}><summary><i class="sr-no">${no}</i><span class="sr-who"><b>${esc(x.name)}</b><small>${sub}</small>${tag?`<em>${tag}</em>`:''}</span><span class="sr-line">${line}</span></summary><div class="sr-in">${body}</div></details>`;
+  const from=x=>x.st==='transfer'?` · from ${esc(x.from)}`:x.st==='back'?' · back':x.st==='new'||fresh.some(f=>f.name===x.name)?' · new':'';
+  // what a coach types about one hitter
+  const typed=r=>{ const n=esc(r.x.name), f=(k,l,ph,a)=>`<label><span>${l}</span><input type="text" data-srf="${k}" data-n="${n}" value="${esc(r.e[k]||'')}" placeholder="${ph}" autocomplete="off" ${a||''}></label>`;
+    return `<div class="sr-form"><label><span>Lineup spot</span><select data-srspot data-n="${n}"><option value="">Not in it</option>${[1,2,3,4,5,6,7,8,9].map(q=>`<option ${+r.e.spot===q?'selected':''}>${q}</option>`).join('')}</select></label>${f('path','Bat path','Pick or type','list="srPaths"')}${f('type','Hitter type','')}
+      <label class="wide"><span>Notes</span><textarea rows="3" data-srf="note" data-n="${n}" placeholder="How we want to pitch him">${esc(r.e.note||'')}</textarea></label><p class="sr-msg wide" role="status">${esc(scoutMsg)}</p></div>`; };
+  const fixes=r=>{ const n=esc(r.x.name); return `<details class="sr-fix"><summary>Fix his number, side or roster spot</summary><div class="sr-form"><label><span>Number</span><input type="text" inputmode="numeric" maxlength="3" data-srf="num" data-n="${n}" value="${esc(r.num||'')}"></label><div class="sr-hand"><span>Bats</span><div role="group" aria-label="Bats">${['R','L','S'].map(q=>`<button type="button" data-srhand="${q}" data-n="${n}" aria-pressed="${r.x.b===q}">${q}</button>`).join('')}</div></div><button type="button" class="sr-more wide" data-srgone="${n}">Remove him, he's gone</button></div></details>`; };
+  const hitter=(r,no)=>{ const {x,o:h,s:q}=r, read=q.bip!=null&&lg?ScoutCard.reads(q,lg)[0]:'', l=cut(h.l,'AB'), v=cut(h.r,'AB'), ops=h.obp==null||h.slg==null?null:h.obp+h.slg;
+    const sub=[no&&x.num?'#'+esc(x.num):'',x.b?'Bats '+x.b:'',esc(x.pos||''),esc(x.yr||'')].filter(Boolean).join(' · ')+from(x);
+    const tag=[!no&&r.e.spot?`Bats ${SC_TH(+r.e.spot)}`:'',coach&&[r.e.path,r.e.type].filter(Boolean).map(esc).join(', '),read?read.replace(/<b>(.*?)\.?<\/b>.*/,'$1'):''].filter(Boolean).join(' · ')+(coach&&r.e.note?`<q>${esc(r.e.note)}</q>`:'');
+    const nums=h.pa?st([['AVG',scF3(h.avg)],['OBP',scF3(h.obp)],['SLG',scF3(h.slg)],['OPS',scF3(ops)],['wOBA',scF3(h.woba)],['ISO',scF3(h.slg==null?null:h.slg-h.avg)],['vs LHP',...l],['vs RHP',...v]])
+      +st([['G',n1(h.g)],['PA',n1(h.pa)],['AB',n1(h.ab)],['R',n1(h.r_)],['H',n1(h.hits)],['2B',n1(h.d2)],['3B',n1(h.d3)],['HR',n1(h.hr)],['RBI',n1(h.rbi)],['BB',n1(h.bbn),scPc(h.bb)],['SO',n1(h.so),scPc(h.k)],['HBP',n1(h.hbp)],['SB',n1(h.sb)],['CS',n1(h.cs)],['SH',n1(h.sh)],['SF',n1(h.sf)],['1st pitch swing',scPc(q.fp)],['Miss per swing',scPc(q.miss)],...(h.pct==null?[]:[['NAIA percentile',h.pct]])],'few'):'<p class="osc-note">No numbers for him yet.</p>';
+    return man((no?'l:':'h:')+x.name,no||esc(x.num||''),x,sub,h.pa?`<b>${scF3(h.avg)}</b><small>${h.hr} HR · ${h.pa} PA</small>`:'',tag,(coach?typed(r):'')+nums+(q.bip!=null&&lg?ScoutCard.hitter(x.name,q,lg,h.pa):'')+(coach&&r.bio?scoutBio(x,r.bio):'')+(coach?fixes(r):'')); };
+  const pitcher=({x,p})=>man('p:'+x.name,esc(x.num||''),x,[x.t?'Throws '+x.t:'',esc(x.pos||''),esc(x.yr||'')].filter(Boolean).join(' · ')+from(x),`<b>${d2(p.era)}</b><small>ERA · ${p.ip} IP</small>`,'',st([['ERA',d2(p.era)],['FIP',d2(p.fip)],['SO',scPc(p.k)],['BB',scPc(p.bb)],['HBP',scPc(p.hbp)],['HR',n1(p.hr)],['vs LHH',...cut(p.l,'AB')],['vs RHH',...cut(p.r,'AB')]])+st([['G',n1(p.g)],['GS',n1(p.gs)],['SV',n1(p.sv)],['IP',p.ip],['Batters',n1(p.bf)],['WP',n1(p.wp)],...(p.pct==null?[]:[['NAIA percentile',p.pct]])],'few'));
+  const few=(l,big,f)=>{ const b=l.filter(big), rest=l.length-b.length; return (scoutAll||!b.length?l:b).map(f).join('')+(rest&&b.length?`<button type="button" class="sr-more" data-srall>${scoutAll?'Show regulars only':`Show ${rest} more`}</button>`:''); };
+  const reg=r=>r.o.pa>=(Z.yr==='27'?8:30)||r.e.spot||r.x.typed;
+  const lineup=()=>{ const by={}; hit.forEach(r=>{ const k=+r.e.spot; if(k&&!by[k]) by[k]=r; }); const free=hit.filter(r=>!r.e.spot), set=Object.keys(by).length;
+    return `${set?'':`<p class="osc-note">No lineup yet. Pick a hitter for each spot, or start from the nine who batted most.</p>${hit.filter(r=>r.o.pa).length>=9?'<button type="button" class="sr-more" data-srfill>Fill in their top nine</button>':''}`}${[1,2,3,4,5,6,7,8,9].map(k=>by[k]?hitter(by[k],k):`<div class="sr-slot"><i class="sr-no">${k}</i><select data-srslot="${k}" aria-label="Who bats ${SC_TH(k)}"><option value="">Pick a hitter</option>${free.map(r=>`<option value="${esc(r.x.name)}">${esc([r.num,r.x.name].filter(Boolean).join(' '))}${r.o.pa?`, ${scF3(r.o.avg)}`:''}</option>`).join('')}</select></div>`).join('')}
+      <div class="sr-act"><button type="button" class="sr-more" data-srprint>Print the sheet</button></div>`; };
+  const add=coach?`<form class="sr-add"><label><span>Add a hitter</span><input type="text" name="n" placeholder="Name" autocomplete="off" required></label><label><span>Position</span><input type="text" name="p" maxlength="7" autocomplete="off"></label><button type="submit" class="sr-more">Add</button></form>`:'';
+  const gone=coach&&out.length?`<h3>Removed by a coach</h3><ul class="sr-out">${out.map(x=>`<li>${esc(x.name)} <button type="button" data-srput="${esc(x.name)}">Put back</button></li>`).join('')}</ul>`:'';
   const use=()=>{ if(!play||!Object.keys(play.arms).length) return ''; const by={}, s={}; men.forEach(x=>{ by[scFold(x.name)]=x.st; }); Object.keys(play.arms).forEach(n=>{ const v=by[scFold(n)]; if(v) s[n]=v; }); return `<h3>How they use pitchers</h3>${ScoutCard.usage(play,s)}`; };
-  const news=fresh.length?`<details class="sr-new"><summary>${T0.status==='none'?'Players announced so far':'New names on the roster'} (${fresh.length})</summary><ul>${fresh.map(x=>`<li><b>${esc(x.name)}</b> ${esc([x.pos,x.yr,x.from].filter(Boolean).join(', '))}</li>`).join('')}</ul></details>`:'';
-  const L=T0.line, why=T0.status==='estimate'?'Their 2027 roster is not posted yet. These are the 2026 players who could be back.':T0.status==='posted'?'From their posted 2027 roster.':T0.status==='playing'?'From their 2027 games, plus 2026 players who could be back.':'';
-  const run=hit.filter(x=>H(x)&&H(x).sb>=10).sort((a,b)=>H(b).sb-H(a).sb).slice(0,3), none='<p class="osc-note">No numbers for these players yet.</p>', side=arm.length||use()?scoutSide:'h';
-  return `<div class="osc-app sr">${why?`<p class="osc-note">${why}</p>`:''}${T0.note?`<p class="osc-note">${esc(T0.note)}</p>`:''}
-    ${L?'<p class="osc-note">Their 2026 team numbers</p>'+st([['Average',scF3(L.h.avg)],['On base',scF3(L.h.obp)],['Slugging',scF3(L.h.slg)],['Staff ERA',L.p.era==null?'–':L.p.era.toFixed(2)]]):''}
-    ${run.length?`<p class="sr-note"><b>Runners:</b> ${run.map(x=>`${esc(x.name)} (${H(x).sb} of ${H(x).sb+(H(x).cs||0)})`).join(', ')}</p>`:''}
-    ${arm.length?`<div class="sr-seg" role="group" aria-label="Hitters or pitchers">${[['h','Hitters'],['p','Pitchers']].map(([k,l])=>`<button type="button" data-srside="${k}" aria-pressed="${side===k}">${l}</button>`).join('')}</div>`:''}
-    ${side==='h'?(hit.length?few(hit,30,x=>spot(x)<99||typedIn.includes(x)?999:pa(x),hitter):none):(arm.length?few(arm,8,x=>P(x).ipn,pitcher):none)+use()}
-    ${news}<p class="osc-note sr-src">${play?`Play-by-play from ${play.games} games. `:''}Updated ${sFmt(d.opp.read)}.</p></div>`; }
-function drawScout(){ const b=document.getElementById('scoutBox'); if(b&&SCOUT&&scoutOpp) b.innerHTML=scoutReport(SCOUT,scoutOpp); }
-document.addEventListener('click',e=>{ const s=e.target.closest('[data-srside]'), a=e.target.closest('[data-srall]'); if(!s&&!a) return; if(s){ scoutSide=s.dataset.srside; scoutAll=false; } else scoutAll=!scoutAll; drawScout(); const f=document.querySelector(s?`[data-srside="${scoutSide}"]`:'[data-srall]'); if(f) f.focus({preventScroll:true}); });
+  const jc=x=>{ const j=d.juco&&d.juco.teams[name]&&d.juco.teams[name][x.name]; if(!j) return ''; const o=[]; if(j.h) o.push(`${[j.h.avg,j.h.obp,j.h.slg].map(scF3).join('/')} in ${j.h.pa} PA, ${j.h.hr} HR`); if(j.p) o.push(`${d2(j.p.era)} ERA in ${j.p.ip} IP`); return `<small>${esc(j.sch)}: ${o.join('; ')}</small>`; };
+  const news=fresh.length?`<details class="sr-new"><summary>${T.status==='none'?'Players announced so far':'New names on the roster'} (${fresh.length})</summary><ul>${fresh.map(x=>`<li><b>${esc(x.name)}</b> ${esc([x.pos,x.yr,x.from].filter(Boolean).join(', '))}${jc(x)}</li>`).join('')}</ul></details>`:'';
+  const L=T.line, est=T.status==='estimate', why=est?'Their 2027 roster is not posted yet. These are the 2026 players who could be back.':T.status==='posted'?'From their posted 2027 roster.':T.status==='playing'?'From their 2027 games, plus 2026 players who could be back.':'';
+  const run=hit.filter(r=>r.o.sb>=10).sort((a,b)=>b.o.sb-a.o.sb).slice(0,3), tabs=[...(coach?[['l','Lineup']]:[]),['h','Hitters'],...(arm.length?[['p','Pitchers']]:[]),...(hit.some(r=>r.o.pa)?[['t','Stats']]:[])], cur=tabs.some(t=>t[0]===side)?side:tabs[0][0], none='<p class="osc-note">No players listed yet.</p>';
+  const about=`<details class="sr-new"><summary>About this team</summary>${why?`<p class="osc-note">${why}</p>`:''}${T.note?`<p class="osc-note">${esc(T.note)}</p>`:''}${L?st([['2026 AVG',scF3(L.h.avg)],['OBP',scF3(L.h.obp)],['SLG',scF3(L.h.slg)],['Staff ERA',d2(L.p.era)]])+`<p class="sr-note"><b>Coming back:</b> ${est?'up to ':''}${T.pa_back}% of their plate appearances and ${est?'up to ':''}${T.ip_back}% of the batters their staff faced.</p>`:''}${run.length?`<p class="sr-note"><b>Runners:</b> ${run.map(r=>`${esc(r.x.name)} (${r.o.sb} of ${r.o.sb+(r.o.cs||0)})`).join(', ')}</p>`:''}${T.gone.length?`<p class="sr-note"><b>${est?'Should be gone:':'Not on the 2027 roster:'}</b> ${T.gone.map(x=>esc(x.name)).join(', ')}</p>`:''}</details>`;
+  return `<div class="osc-app sr"><datalist id="srPaths">${['Flat','Flat-ish','Diagonal','Diagonal Uphill','Uphill','Flat-ish Big Swing'].map(v=>`<option value="${v}">`).join('')}</datalist>
+    ${tabs.length>1?`<div class="sr-seg" role="group" aria-label="Report">${tabs.map(([k,l])=>`<button type="button" data-srside="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`:''}
+    ${T.g7>=1?`<div class="sr-seg yr" role="group" aria-label="Season">${[['26','2026'],['27','2027'],['both','Both']].map(([k,l])=>`<button type="button" data-sryr="${k}" aria-pressed="${Z.yr===k}">${l}</button>`).join('')}</div>`:''}
+    ${cur==='l'?lineup():cur==='h'?(hit.length?few(hit,reg,r=>hitter(r)):none)+add+gone:cur==='p'?few(arm,a=>a.p.ipn>=(Z.yr==='27'?3:8),pitcher)+use():`<p class="osc-note">Tap a column to sort. Swipe sideways for more.</p>${OppSheet.table(hit.filter(r=>r.o.pa),{sort:scoutSort})}${coach?'<div class="sr-act"><button type="button" class="sr-more" data-srprint>Print this table</button></div>':''}`}
+    ${about}${news}<p class="osc-note sr-src">${play?`Play-by-play from ${play.games} games. `:''}Updated ${sFmt(d.opp.read)}.</p></div>`; }
+function drawScout(){ const b=document.getElementById('scoutBox'); if(!b||!SCOUT||!scoutOpp) return; if(b.contains(document.activeElement)&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)) return;   // never under someone's typing
+  const w=b.querySelector('.osr-tw'), x=w?w.scrollLeft:0; b.innerHTML=scoutReport(SCOUT,scoutOpp); const n=b.querySelector('.osr-tw'); if(n) n.scrollLeft=x; }
+document.addEventListener('toggle',e=>{ const k=e.target.dataset&&e.target.dataset.srman; if(k) scoutOpen[e.target.open?'add':'delete'](k); },true);
+(function(){ const box=e=>SCOUT&&scoutOpp&&e.target.closest&&e.target.closest('#scoutBox');
+  const at=()=>scoutTeam(SCOUT,scoutOpp), spots=(name,k)=>{ const was=(((SCOUT.ed[scoutOpp]||{})[scKey(name)])||{}).spot||null, other=at().hit.filter(r=>k&&+r.e.spot===+k&&r.x.name!==name); return [[name,{spot:k||null}],...other.map((r,i)=>[r.x.name,{spot:i?null:was}])]; };   // taking a filled spot trades places
+  const again=()=>{ if(document.activeElement) document.activeElement.blur(); drawScout(); };
+  document.addEventListener('input',e=>{ if(!box(e)||!e.target.dataset.srf) return; const f=e.target.dataset.srf; scoutSave([[e.target.dataset.n,{[f]:e.target.value.trim()||null}]],900); });
+  document.addEventListener('change',e=>{ if(!box(e)) return; const t=e.target;
+    if(t.matches('[data-srslot]')&&t.value){ scoutSave(spots(t.value,t.dataset.srslot)); again(); }
+    else if(t.matches('[data-srspot]')){ const n=t.dataset.n; scoutSave(spots(n,t.value)); if(scoutSide!=='h'&&!t.value) scoutOpen.delete('l:'+n); again(); } });
+  document.addEventListener('submit',e=>{ if(!box(e)||!e.target.matches('.sr-add')) return; e.preventDefault(); const n=e.target.n.value.trim(), pos=e.target.p.value.trim().toUpperCase(); if(!scKey(n)) return; const Z=at(); if(Z.hit.some(r=>scKey(r.x.name)===scKey(n))) return toast('He is already on the list'); const back=Z.out.some(x=>scKey(x.name)===scKey(n)); scoutSave([[n,back?{gone:null}:{add:1,pos:pos||null,gone:null}]]); again(); toast(n+' added'); });
+  document.addEventListener('click',e=>{ if(!box(e)) return; const q=s=>e.target.closest(s); let b;
+    if(b=q('[data-srside]')){ scoutSide=b.dataset.srside; scoutAll=false; drawScout(); const f=document.querySelector(`[data-srside="${scoutSide}"]`); if(f) f.focus({preventScroll:true}); }
+    else if(b=q('[data-sryr]')){ scoutYr=b.dataset.sryr; drawScout(); }
+    else if(q('[data-srall]')){ scoutAll=!scoutAll; drawScout(); }
+    else if(b=q('[data-srhand]')){ scoutSave([[b.dataset.n,{b:b.dataset.srhand}]]); drawScout(); }
+    else if(b=q('[data-srgone]')){ const n=b.dataset.srgone, x=((SCOUT.ed[scoutOpp]||{})[scKey(n)])||{}; scoutSave([[n,x.add?{add:null,spot:null,pos:null}:{gone:1,spot:null}]]); drawScout(); toast(n+' removed'); }
+    else if(b=q('[data-srput]')){ scoutSave([[b.dataset.srput,{gone:null}]]); drawScout(); }
+    else if(q('[data-srfill]')){ scoutSave(at().hit.filter(r=>r.o.pa).sort((a,c)=>c.o.pa-a.o.pa).slice(0,9).map((r,i)=>[r.x.name,{spot:String(i+1)}])); drawScout(); }
+    else if(b=q('.osr-bb th[data-tk]')){ const k=b.dataset.tk, c=scoutSort||['pa',-1]; scoutSort=c[0]===k?[k,-c[1]]:[k,['name','pos','num','yr'].includes(k)?1:-1]; drawScout(); }
+    else if(q('[data-srprint]')){ const Z=at(), t=(scoutSide||'l')==='t', rows=Z.hit.filter(r=>t?r.o.pa:(r.o.pa>=30||r.e.spot)&&!r.e.skip).map(r=>({...r,e:{path:'',type:'',note:'',spot:'',...r.e}})); if(rows.length) OppSheet.print(rows,Z.T.team+' hitters',Z.T.dates+', '+(Z.T.where==='home'?'home':'away'),t?scoutSort||['pa',-1]:null); } });
+})();
 // Opponents: every 2027 team once, soonest first, with the Lab's report on each. Tapping a game anywhere opens it here.
 const OPP_YEAR=2027;
 function oppList(){ const m=new Map(); SCHED.forEach(g=>{ if(g.at==='tourn'||g.jv||!g.d.startsWith(String(OPP_YEAR))) return; if(!m.has(g.opp)) m.set(g.opp,{opp:g.opp,g,games:[]}); m.get(g.opp).games.push(g); });
@@ -3762,13 +3817,15 @@ const oppIn=g=>{ const n=Math.round((parse(g.d)-todayD)/864e5); return n<=0?'Now
 const oppWhere=g=>g.at==='home'?'Home':g.at==='away'?'Away':'Neutral';
 function oppColors(o){ const c=TEAM_HEX[o.opp]; return c?`--c1:${c[0]};--c2:${c[1]}`:''; }
 function renderOpponents(){ const el=document.getElementById('oppBody'); if(!el) return; const all=oppList(), o=all.find(x=>x.opp===scoutOpp);
-  if(!o){ scoutOpp=null; const up=all.filter(x=>x.next), past=all.filter(x=>!x.next), first=up[0];
+  if(!o){ scoutOpp=null; el.dataset.opp=''; const up=all.filter(x=>x.next), past=all.filter(x=>!x.next), first=up[0];
     const card=(x,big)=>`<button type="button" class="opp ${big?'opp-next':''} ${x.scout?'':'opp-none'}" data-scout="${esc(x.opp)}" style="${oppColors(x)}">${teamLogo(x.g,big)}<span class="opp-t">${big?'<small>Next opponent</small>':''}<b>${esc(x.opp)}</b><span>${x.games.map(g=>`${sRange(g)} ${oppWhere(g).toLowerCase()}`).join(' · ')}</span></span><span class="opp-r">${x.next?`<b>${oppIn(x.g)}</b>`:''}<span>${x.scout?'Scouting report':'No report'}</span></span></button>`;
     el.innerHTML=`${first?card(first,true):''}<div class="opp-list">${up.slice(1).map(x=>card(x)).join('')}</div>${past.length?`<h2 class="opp-h">Already played</h2><div class="opp-list">${past.map(x=>card(x)).join('')}</div>`:''}<p class="hint opp-foot">Reports come from the Pitching Lab: their hitters, their pitchers and where they hit it.</p>`; return; }
+  if(SCOUT&&el.dataset.opp===o.opp&&document.getElementById('scoutBox')) return drawScout();   // a refresh in the background keeps his place
+  el.dataset.opp=o.opp;
   el.innerHTML=`<button type="button" class="opp-all" data-scout="">All opponents</button><div class="opp opp-next opp-head" style="${oppColors(o)}">${teamLogo(o.g,true)}<span class="opp-t"><small>${OPP_YEAR} scouting report</small><b>${esc(o.opp)}</b><span>${o.games.map(g=>`${sDays(g)} ${sRange(g)}, ${oppWhere(g).toLowerCase()}`).join(' · ')}</span></span><span class="opp-r">${o.next?`<b>${oppIn(o.g)}</b>`:''}</span></div><div id="scoutBox"><p class="hint">${o.scout?'Loading the scouting report…':'There is no scouting report for this team.'}</p></div>`;
   if(!o.scout) return;
-  scoutLoad().then(()=>{ if(scoutOpp===o.opp) drawScout(); }).catch(()=>{ const b=document.getElementById('scoutBox'); if(b&&scoutOpp===o.opp) b.innerHTML='<p class="hint">The scouting report did not load. Check your connection, then go back and open it again.</p>'; }); }
-document.addEventListener('click',e=>{ const b=e.target.closest('[data-scout]'); if(!b) return; e.preventDefault(); scoutOpp=b.dataset.scout||null; scoutSide='h'; scoutAll=false; if(location.hash!=='#opponents') location.hash='#opponents'; else renderOpponents(); window.scrollTo(0,0); });
+  scoutLoad().then(()=>{ if(scoutOpp!==o.opp) return; drawScout(); scoutFresh(); }).catch(()=>{ const b=document.getElementById('scoutBox'); if(b&&scoutOpp===o.opp) b.innerHTML='<p class="hint">The scouting report did not load. Check your connection, then go back and open it again.</p>'; }); }
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-scout]'); if(!b) return; e.preventDefault(); scoutOpp=b.dataset.scout||null; scoutSide=null; scoutAll=false; scoutOpen.clear(); if(location.hash!=='#opponents') location.hash='#opponents'; else renderOpponents(); window.scrollTo(0,0); });
 document.addEventListener('click',e=>{ if(e.target.closest('[data-clubgo="opponents"],a[href="#opponents"]')) scoutOpp=null; },true);
 function renderSchedule(){
   const el=document.getElementById('schedBody'); if(!el) return;
