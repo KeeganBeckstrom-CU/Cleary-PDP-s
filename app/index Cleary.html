@@ -12723,6 +12723,7 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 .px-past{margin:8px 2px 0;color:#C9D7EE;font-size:15.5px} .px-past b{color:#fff} .sr-o2{display:grid!important;grid-template-columns:1fr auto;gap:0 10px} .sr-o2 i{font-style:normal;color:#7AF0FF} .sr-o2 small{grid-area:2/1/3/3;text-align:left!important} .sr-o2 b{white-space:nowrap} .sr-bk{margin-bottom:12px}
 /* look it up, and the field questions */
 .lu-d>p{margin:0 0 8px;color:#DCE7F8;font-size:16.5px;line-height:1.45} .lu-d .lu-e{color:#B9C9E3} .lu-d .lu-g{color:#7CE3A8;font-weight:600} .gm-lu{margin-top:14px} a.px-mini.gm-wide{display:grid;place-items:center;text-decoration:none} .px-field.wg{display:block;width:min(100%,230px);height:auto;aspect-ratio:100/93;margin:0 auto 6px} .gm-opts.two{grid-template-columns:1fr 1fr} .gm-opts.two button{padding:8px 12px;font-size:16px;line-height:1.2} .gm-opts.two button:last-child{grid-column:1/-1}
+.pr-rc{padding:14px;border-radius:14px;background:rgba(122,190,255,.1);line-height:1.6;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere} .pr-rb{margin-top:20px}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -12736,10 +12737,11 @@ const signed=()=>typeof sb!=='undefined'&&!!sb&&typeof ME!=='undefined'&&!!ME;
 const nice=k=>{ const d=parse(k); return `${DOW[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}`; };
 const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 // ---------- one set of shared rows: id = pre + key, newest "upd" wins ----------
-function store(pre,seed){ const K='clyPX_'+pre+(DEMO?'demo':''), W=K+'_wait'; let R=jget(K,null), last=0, busy=null, err=false;
+// merge(theirs,ours): for rows more than one phone writes. What is in the database now is read first, so a phone that was offline cannot wipe out the others.
+function store(pre,seed,merge){ const K='clyPX_'+pre+(DEMO?'demo':''), W=K+'_wait'; let R=jget(K,null), last=0, busy=null, err=false;
   const seedIt=()=>{ if(R) return R; R={}; if(DEMO&&seed) seed().forEach(x=>R[x.id]=x); jset(K,R); return R; };
   const keep=()=>jset(K,R), wait=()=>jget(W,[]);
-  async function push(){ seedIt(); if(DEMO||!signed()) return; for(const id of wait()){ const x=R[id]; if(x){ const r=await sb.from('team_data').upsert({id:pre+id,data:x,updated_at:new Date().toISOString()},{onConflict:'id'}).select('id'); if(r.error||!r.data||!r.data.length) throw r.error||new Error('not saved'); if(R[id]!==x) continue; } jset(W,wait().filter(i=>i!==id)); } }
+  async function push(){ seedIt(); if(DEMO||!signed()) return; for(const id of wait()){ let x=R[id]; if(x){ if(merge){ const n=await sb.from('team_data').select('data').eq('id',pre+id).maybeSingle(); if(n.error) throw n.error; if(R[id]!==x) continue; if(n.data&&n.data.data){ x=R[id]={...merge(n.data.data,x),upd:new Date().toISOString()}; keep(); } } const r=await sb.from('team_data').upsert({id:pre+id,data:x,updated_at:new Date().toISOString()},{onConflict:'id'}).select('id'); if(r.error||!r.data||!r.data.length) throw r.error||new Error('not saved'); if(R[id]!==x) continue; } jset(W,wait().filter(i=>i!==id)); } }
   async function pull(force){ seedIt(); if(DEMO||!signed()||busy) return busy; if(!force&&Date.now()-last<20000) return; last=Date.now();
     busy=(async()=>{ const was=JSON.stringify(R); try{ if(isCoachUser()) await push(); const r=await sb.from('team_data').select('id,data').like('id',pre+'%').order('id',{ascending:false}).limit(300); if(r.error) throw r.error;
       (r.data||[]).forEach(({data:x})=>{ if(x&&x.id&&(!R[x.id]||(x.upd||'')>(R[x.id].upd||''))) R[x.id]=x; }); err=false; keep(); }catch(e){ err=true; } return JSON.stringify(R)!==was; })();
@@ -12747,7 +12749,7 @@ function store(pre,seed){ const K='clyPX_'+pre+(DEMO?'demo':''), W=K+'_wait'; le
   async function put(x){ seedIt(); x.upd=new Date().toISOString(); R[x.id]=x; const ok=keep(); if(DEMO) return ok; jset(W,[...new Set([...wait(),x.id])]); try{ await push(); err=false; return true; }catch(e){ err=true; return false; } }
   addEventListener('online',()=>push().catch(()=>{}));
   return {all:()=>Object.values(seedIt()).filter(x=>!x.del), get:id=>seedIt()[id]&&!R[id].del?R[id]:null, put, keepLocal(x){ seedIt(); R[x.id]=x; keep(); if(!DEMO) jset(W,[...new Set([...wait(),x.id])]); }, drop:id=>put({id,del:true}), pull, waiting:()=>!DEMO&&wait().length>0, failed:()=>err, clear(){ R={}; try{ localStorage.removeItem(K); localStorage.removeItem(W); }catch(e){} }}; }
-const stores=[]; const mk=(p,s)=>{ const x=store(p,s); stores.push(x); return x; };
+const stores=[]; const mk=(p,s,m)=>{ const x=store(p,s,m); stores.push(x); return x; };
 if(typeof clearLocal==='function'){ const f=clearLocal; clearLocal=function(){ f.apply(this,arguments); stores.forEach(s=>s.clear()); }; }
 // ---------- pages ----------
 const P={}; function page(id,o){ P[id]=o; if(!document.getElementById('tab-'+id)){ const m=document.createElement('main'); m.id='tab-'+id; m.hidden=true; m.innerHTML=`<div class="content px" id="${id}Body"></div>`; document.getElementById('tab-chat').after(m); } CM_IC[id]=o.icon; }
@@ -13014,14 +13016,19 @@ async function fetchNew(){ if(X.DEMO||!X.signed()) return false; try{ let q=sb.f
 function coachHTML(){ const R=rows(), pain=R.filter(r=>r.e&&r.e.pn==='y'), go=R.filter(r=>r.st==='on'&&!pain.includes(r)), done=R.filter(r=>r.st==='done'&&!pain.includes(r)), no=R.filter(r=>r.st==='no'&&!r.off), off=R.filter(r=>r.st==='no'&&r.off);
   const g=r=>goal(r.p), row=r=>{ const G=g(r), over=G&&G.t[1]&&r.n>G.t[1]; return `<button type="button" class="px-row" data-pr="who" data-id="${esc(r.id)}"><span><b>${esc(r.a.name)}</b><small>${esc(r.p?label(r.p):'No plan')}${r.e?` · ${r.n} throws${num(r.e.p)?`, ${num(r.e.p)} on the mound`:''}`:''}</small></span><em class="${r.e&&r.e.pn==='y'?'live':over?'warn':''}">${r.e&&r.e.pn==='y'?'Pain':over?'Over plan':r.e&&r.e.a?`Arm ${r.e.a}`:r.st==='on'?'Throwing':''}</em></button>`; }, sec=(h,L)=>L.length?`<h2 class="px-t">${h} <small>${L.length}</small></h2>${L.map(row).join('')}`:'';
   return X.intro('Everyone\'s throwing as they tap it in. This page updates by itself.')+`<div class="px-two pr-ln"><a class="px-row" href="#compete"><span><b>Compete</b><small>${PXD.today().game?PXD.G[PXD.today().game].n:'Pick a game'}</small></span></a><a class="px-row" href="#rested"><span><b>Who Can Pitch</b><small>Rest and pitch counts</small></span></a><a class="px-row pr-w" href="#clock"><span><b>Time to the Plate</b><small>Stopwatch with a runner on</small></span><em>›</em></a></div><div class="px-nums four pr-top">${[[R.filter(r=>r.st==='on').length,'Throwing'],[R.filter(r=>r.st==='done').length,'Finished'],[no.length,'Not yet'],[R.reduce((a,r)=>a+(+r.n||0),0),'Total throws']].map(([v,k])=>`<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>${offl?'<p class="px-note warn">Not updating right now. Check your connection.</p>':''}
-  ${sec('Check on these first',pain)}${sec('Throwing now',go)}${sec('Finished',done)}${no.length?`<h2 class="px-t">Not started <small>${no.length}</small></h2><div class="pr-nm">${no.map(r=>`<span>${esc(r.a.name)}</span>`).join('')}</div>`:''}${off.length?`<details class="px-fold"><summary>No throwing today (${off.length})</summary>${off.map(row).join('')}</details>`:''}`; }
+  ${sec('Check on these first',pain)}${sec('Throwing now',go)}${sec('Finished',done)}${no.length?`<h2 class="px-t">Not started <small>${no.length}</small></h2><div class="pr-nm">${no.map(r=>`<span>${esc(r.a.name)}</span>`).join('')}</div>`:''}${off.length?`<details class="px-fold"><summary>No throwing today (${off.length})</summary>${off.map(row).join('')}</details>`:''}${R.some(r=>r.n)?'<button type="button" class="px-send pr-rb" data-pr="recap">Practice recap</button>':''}`; }
+// the day in a few lines he can paste into the staff chat. Nobody's pain goes in the text, only on his own screen above it.
+function recapText(){ const R=rows(), T=R.filter(r=>r.n), M=T.map(r=>({n:r.a.name,m:num(r.e.p)})).filter(x=>x.m).sort((a,b)=>b.m-a.m), no=R.filter(r=>r.st==='no'&&!r.off), g=PXD.today().game, B=g?Object.entries(PXD.today().res||{}).filter(([k])=>k.endsWith('|'+g)).map(([k,s])=>[(PXD.today().n||{})[k.split('|')[0]]||'Pitcher',s]).sort((a,b)=>g==='zone'?a[1]-b[1]:b[1]-a[1]).slice(0,3):[], K=PXK.day(TODAY).slice(0,3), L=[`Practice, ${X.nice(TODAY)}`,`${T.length} pitchers threw, ${T.reduce((a,r)=>a+(+r.n||0),0)} throws`];
+  if(M.length) L.push(`Off the mound: ${M.map(x=>`${x.n} ${x.m}`).join(', ')}`); if(B.length) L.push(`${PXD.G[g].n}: ${B.map(([n,s],i)=>`${i+1}. ${n} ${s}`).join(', ')}`); if(K.length) L.push(`Quickest to the plate: ${K.map(x=>`${x.n} ${x.v.toFixed(2)}`).join(', ')}`); if(no.length) L.push(`Still need to log: ${no.map(r=>r.a.name).join(', ')}`); return L.join('\n'); }
+function recapSheet(){ const pain=rows().filter(r=>r.e&&r.e.pn==='y'); showSheet(`<div class="px px-sh"><h2>Practice recap</h2>${pain.length?`<p class="px-note warn">Check in with ${pain.map(r=>esc(r.a.name)).join(', ')}. This line is not in the text below.</p>`:''}<p class="pr-rc" id="prRc">${esc(recapText()).replace(/\n/g,'<br>')}</p><button type="button" class="px-send" data-pr="copyrec">Copy it</button><p class="px-note" id="prRs">Then paste it into the staff chat or a text.</p></div>`,'Practice recap'); }
 function whoSheet(id){ const r=rows().find(x=>x.id===id); if(!r) return; showSheet(`<div class="px px-sh"><h2>${esc(r.a.name)}</h2><p class="px-sub">${esc(r.p?label(r.p):'No plan today')}${goal(r.p)?`, ${rng(goal(r.p).t)} throws`:''}</p>${r.e&&r.e.pn==='y'?`<p class="px-note warn"><b>Pain${(r.e.pa||[]).length?': '+esc(r.e.pa.join(', ')):''}.</b> Talk to him before he throws again.</p>`:''}${r.t?doneHTML(r.t,r.e):r.e?`<p>${r.n} throws logged${r.e.a?`, arm feel ${r.e.a}/10`:''}.</p>`:'<p>Nothing logged yet today.</p>'}</div>`,r.a.name); }
 
 // made-up practice for the preview
 let sampled=false; function sample(){ if(!X.DEMO||sampled) return; sampled=true; staff().slice(0,14).forEach(({a},i)=>{ a.logs=a.logs||{}; if(a.logs[TODAY]||i%5===4) return; const m=i%3===0, b=[{k:'catch',n:18+i*2,d:90}]; if(i%2) b.push({k:'long',n:14+i,d:[150,180,120][i%3]}); if(m) b.push({k:'pen',p:{FB:[12+i,8+Math.floor(i*.6)],SL:[6,3+i%3],CH:[4,2]}}); const t={st:now(),b,...(i%4?{fin:now()}:{})}; a.logs[TODAY]={i:m?'high':'mod',t:tot(t),d:far(t),tp:t,...(m?{e:'pen',p:mound(t)}:{}),...(t.fin?{a:[8,9,7,6,9][i%5],r:70}:{}),...(i===3?{pn:'y',pa:['elbow'],a:5}:{})}; }); }
 
 let whose=null; function draw(){ const el=X.body('practice'); if(!el) return; if(whose!==(window.VIEW_AS||'')){ whose=window.VIEW_AS||''; hist=[]; } X.sub2(false); const c=X.side(); if(c) sample(); el.innerHTML=c?coachHTML():pitcherHTML(); clearTimeout(poll); if(c){ const tick=async()=>{ if(!X.on('practice')||!X.side()) return; if(!document.hidden&&(await fetchNew(),true)&&X.on('practice')&&document.getElementById('sheet').hidden){ const y=scrollY; el.innerHTML=coachHTML(); scrollTo(0,y); } poll=setTimeout(tick,15000); }; poll=setTimeout(tick,seen?15000:50); } else awake(); }
-const A={ kind:b=>{ on=b.dataset.v; draw(); }, pt:b=>{ pt=b.dataset.v; draw(); },
+const A={ recap:()=>recapSheet(), copyrec:async()=>{ const s=document.getElementById('prRs'); try{ await navigator.clipboard.writeText(recapText()); s.textContent='Copied.'; }catch(e){ s.textContent='Your phone blocked the copy. Press and hold the text above to copy it.'; } },
+  kind:b=>{ on=b.dataset.v; draw(); }, pt:b=>{ pt=b.dataset.v; draw(); },
   add:b=>{ snap(); buzz(); put(t=>{ const z=block(t,on); z.n=Math.min(400,(z.n||0)+ +b.dataset.v); }); }, dist:b=>{ snap(); put(t=>{ block(t,on).d=+b.dataset.v; }); },
   pitch:b=>{ snap(); buzz(); put(t=>{ const z=block(t,on), x=z.p[pt]||(z.p[pt]=[0,0]); x[0]++; x[1]+= +b.dataset.v; }); },
   undo:()=>{ const p=hist.pop(); if(p===undefined) return; const x=JSON.parse(p); if(x) LOG.entries[TODAY]=x; else delete LOG.entries[TODAY]; saveLog(); draw(); }, finish:()=>{ const e=ent()||{}; D={a:e.a,r:e.r,pn:e.pn,pa:e.pa||[]}; finSheet(); },
@@ -13159,7 +13166,7 @@ async function start(id,lv){ let Q; if(id==='tag') Q=tagQ(lv||1); else if(id==='
   R={id,lv,Q:Q.map(shapeQ),i:0,sc:0,st:0,ok:0,ans:null,miss:[],t:performance.now()}; draw(); }
 async function needOpp(){ try{ oppErr=''; await loadOpp(); return true; }catch(e){ oppErr='The opponent numbers did not load. Check your connection and try again.'; draw(); return false; } }
 // Today's Ten: the same ten for everybody, picked by the date
-function dayQ(){ let z=[...TODAY].reduce((a,c)=>(a*31+c.charCodeAt(0))%2147483647,7); const r=()=>(z=(z*16807)%2147483647)/2147483647, m=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }; return m([...m(termQ()).slice(0,5),...m(callQ()).slice(0,5)]); }
+function dayQ(){ let z=[...TODAY].reduce((a,c)=>(a*31+c.charCodeAt(0))%2147483647,7); const r=()=>(z=(z*16807)%2147483647)/2147483647, m=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }; return m([...m(termQ()).slice(0,4),...m(callQ()).slice(0,4),...m(PXL.whereQ()).slice(0,2)]); }
 function answer(v){ if(!R||R.ans) return; const q=R.Q[R.i], ok=v===q.a, s=(performance.now()-R.t)/1000; let p=0; if(ok){ R.ok++; R.st++; p=100+Math.max(0,Math.round(50-s*5))+Math.min(50,(R.st-1)*10); R.sc+=p; } else { R.st=0; if(!q.tag||!R.miss.some(m=>m.a===q.a)) R.miss.push(q); } R.ans={v,ok,p}; if(navigator.vibrate) try{ navigator.vibrate(ok?12:[30,40,30]); }catch(e){} draw(); }
 function next(){ if(!R) return; R.i++; R.ans=null; R.t=performance.now(); if(R.i>=R.Q.length){ R.over=true; if(R.id==='day'){ const g=mine(), d=g.day||{}, y=ymd(addDays(todayD,-1)); if(d.k!==TODAY){ R.best=record('day',R.sc,{day:{k:TODAY,ok:R.ok,run:(d.k===y?d.run||0:0)+1}}); } } else R.best=record(R.id+(R.lv?R.lv:''),R.sc); } draw(); scrollTo(0,0); }
 function playHTML(){ const q=R.Q[R.i], a=R.ans, t=q.tag; const lineup=q.o; return `<div class="gm-hud"><button type="button" class="px-mini" data-gm="quit">Leave</button><div class="gm-dots" aria-label="Question ${R.i+1} of ${R.Q.length}">${R.Q.map((_,i)=>`<i class="${i<R.i?'d':i===R.i?'n':''}"></i>`).join('')}</div><b aria-label="Score">${R.sc}</b></div>
@@ -13383,7 +13390,7 @@ const G={ fps:{n:'Win Pitch One',s:'Ten new hitters, one pitch each. How many st
   glove:{n:'Hit the Glove',s:'15 pitches. 2 points when the glove does not move, 1 when it is close.',max:30,u:'of 30',how:'The catcher sets up, then calls it.',b:[['2','Hit it','s'],['1','Close','c'],['0','Missed','b']],len:15},
   zone:{n:'Fill the Zone',s:'Put one in all nine boxes. Fewest pitches wins.',u:'pitches',how:'Tap the box it went through, seen from behind the plate.'},
   punch:{n:'Three Innings',s:'Nine hitters, strikes and balls only. A strikeout is a point, a walk takes one away.',max:9,u:'points',how:'Three strikes or four balls, then the next hitter is up.',b:[['1','Strike','s'],['0','Ball','b']],len:9} };
-const DB=X.store('compete_',()=>[{id:TODAY,game:'glove',res:{},n:{},upd:'1'}]), better=(g,a,b)=>b==null?a:a==null?b:g===LOW?Math.min(a,b):Math.max(a,b);
+const DB=X.store('compete_',()=>[{id:TODAY,game:'glove',res:{},n:{},upd:'1'}],(a,b)=>{ const res={...(a.res||{})}; Object.entries(b.res||{}).forEach(([k,s])=>{ res[k]=better(k.split('|')[1],s,res[k]); }); return {...a,...b,res,n:{...(a.n||{}),...(b.n||{})}}; }), better=(g,a,b)=>b==null?a:a==null?b:g===LOW?Math.min(a,b):Math.max(a,b);
 const people=()=>staff().filter(({a})=>!a.coachProg).map(({id,a})=>[id,a.name]);
 const wkOf=k=>ymd(weekStart(parse(k)));
 const wk=()=>wkOf(TODAY), rows=()=>DB.all().filter(r=>r.id<=TODAY&&wkOf(r.id)===wk()), today=()=>DB.get(TODAY)||{id:TODAY,res:{},n:{}};
@@ -13502,13 +13509,14 @@ window.PXS={facts,team,cur};
 </script>
 <script>
 // ===== Time to the Plate: a stopwatch for how quick each pitcher is with a runner on (coaches) =====
-// One row a day, clock_<date>: {id, t:{pid:[[seconds,'s' stretch or 'q' slide step],...]}, n:{pid:name}, goal}. First tap is his first move, second tap is the catcher's glove.
+// One row a day for each phone, clock_<date>_<phone>, so two coaches timing at once never overwrite each other: {id, t:{pid:[[seconds,'s' stretch or 'q' slide step],...]}, n:{pid:name}, goal}. First tap is his first move, second tap is the catcher's glove.
 (function(){
 const X=PX, KEY='clyPXclk', day=n=>ymd(addDays(todayD,-n));
-const DB=X.store('clock_',()=>{ const P=ppl(), t={}, n={}; P.slice(0,7).forEach(([p,m],i)=>{ n[p]=m; t[p]=[[1.38,'s'],[1.42,'s'],[1.35,'s'],[1.21,'q'],[1.24,'q']].map(([v,k],j)=>[+(v+(i-3)*.035+(j%2)*.02).toFixed(2),k]); }); return [{id:day(2),t,n,goal:1.3,upd:'1'}]; });
+const DB=X.store('clock_',()=>{ const P=ppl(), t={}, n={}; P.slice(0,7).forEach(([p,m],i)=>{ n[p]=m; t[p]=[[1.38,'s'],[1.42,'s'],[1.35,'s'],[1.21,'q'],[1.24,'q']].map(([v,k],j)=>[+(v+(i-3)*.035+(j%2)*.02).toFixed(2),k]); }); return [{id:day(2)+'_s',t,n,goal:1.3,upd:'1'}]; });
 const ppl=()=>staff().filter(({a})=>!a.coachProg).map(({id,a})=>[id,a.name]);
 let pid='', kind='s', t0=0, raf=0, msg='';
-const today=()=>DB.get(TODAY)||{id:TODAY,t:{},n:{}}, rows=()=>DB.all().filter(r=>r.id>=day(30)&&r.id<=TODAY).sort((a,b)=>a.id.localeCompare(b.id));
+const DEV=X.jget('clyPXdev','')||(d=>{ X.jset('clyPXdev',d); return d; })(X.uid().slice(-6)), MY=TODAY+'_'+DEV, on=r=>r.id.slice(0,10);
+const today=()=>DB.get(MY)||{id:MY,t:{},n:{}}, rows=()=>DB.all().filter(r=>on(r)>=day(30)&&on(r)<=TODAY).sort((a,b)=>String(a.upd||'').localeCompare(String(b.upd||'')));
 const goal=()=>{ const r=rows().filter(r=>r.goal).pop(); return r?r.goal:1.3; };
 const mean=L=>L.length?L.reduce((a,b)=>a+b,0)/L.length:null, f=v=>v==null?'–':v.toFixed(2);
 const of=(p,k)=>rows().flatMap(r=>((r.t||{})[p]||[]).filter(x=>!k||x[1]===k).map(x=>x[0]));
@@ -13533,7 +13541,8 @@ document.addEventListener('click',e=>{ const c=e.target.closest; if(!c) return; 
 document.addEventListener('change',e=>{ const t=e.target; if(t.dataset.ckp!==undefined){ pid=t.value; t0=0; msg=''; X.jset(KEY,pid); drawIt(); } else if(t.dataset.ckg!==undefined){ save(r=>{ r.goal=+t.value; }); drawIt(); } });
 addEventListener('hashchange',()=>{ if(!/^#clock/.test(location.hash)){ t0=0; msg=''; } });
 X.page('clock',{name:'Time to the Plate',pitcher:false,hide:true,draw,icon:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9M9.5 3h5M12 3v3"/>'});
-window.PXK={of,board};
+const dayOf=k=>{ const o={}; rows().filter(r=>on(r)===k).forEach(r=>Object.entries(r.t||{}).forEach(([p,L])=>L.forEach(x=>{ if(!o[p]||x[0]<o[p].v) o[p]={n:(r.n||{})[p]||'Pitcher',v:x[0]}; }))); return Object.values(o).sort((a,b)=>a.v-b.v); };
+window.PXK={of,board,day:dayOf};
 })();
 </script>
 <script>
