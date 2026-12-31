@@ -1,4 +1,4 @@
-/* The refreshed look: a page title with one button back to the clubhouse, a color blend per screen, and small touches on what the app already drew.
+/* The refreshed look: a page title with one button back to the clubhouse, the Pitching Lab's colors, and small touches on what the app already drew.
    Nothing here saves data or changes what a button does. */
 (function(){
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -35,13 +35,13 @@
   function day(){ let k=''; try{ const p=dayPlan(selected||TODAY); k=p?p.intensity:''; }catch(e){} document.body.dataset.day=k||'off'; }
   if(typeof renderDetail==='function'){ const f=renderDetail; renderDetail=function(...a){ const r=f.apply(this,a); day(); return r; }; }
 
-  // ---------- Stats: leaderboards, statistics and (for coaches) the Pitching Lab on one page ----------
+  // ---------- Stats: leaderboards, statistics and the Pitching Lab (coaches and returning pitchers) on one page ----------
   const HUB=['leaders','stats','lab'], HUBN={leaders:'Leaderboards',stats:'Statistics',lab:'Pitching Lab'};
-  function hubTabs(){ const t=tabNow(), ok=allowed(); if(t==='lab'&&!coachSide()) return []; return HUB.filter(x=>ok.includes(x)&&(x!=='lab'||coachSide())); }
+  function hubTabs(){ const ok=allowed(); return HUB.filter(x=>ok.includes(x)); }
   function hub(t){
     if(!HUB.includes(t)) return; const m=document.getElementById('tab-'+t); let h=$('.v2-hub',m); const tabs=hubTabs();
     if(!h){ h=make('<nav class="v2-hub" aria-label="Stats"></nav>'); m.prepend(h); }
-    h.hidden=!tabs.length; h.style.setProperty('--n',tabs.length); h.innerHTML=tabs.map(x=>`<a href="#${x}" ${x===t?'aria-current="page"':''}>${HUBN[x]}</a>`).join('');
+    h.hidden=tabs.length<2; h.style.setProperty('--n',tabs.length); h.innerHTML=tabs.map(x=>`<a href="#${x}" ${x===t?'aria-current="page"':''}>${HUBN[x]}</a>`).join('');
   }
 
   // ---------- Coach's View: every section in sight, daily things first ----------
