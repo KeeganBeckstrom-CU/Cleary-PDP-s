@@ -3745,7 +3745,7 @@ window.oppFrameStart=w=>{ const db=oppDb(), page=(k)=>Object.defineProperty(w,k,
   w.print=()=>{ const d=w.document, s=d.querySelector('.osr-print'), st=d.querySelector('style.osr-page'); if(!s||!st) return; const a=document.importNode(s,true), b=document.importNode(st,true); document.head.append(b); document.body.append(a); document.body.classList.add('print-osr');   // some phones cannot print a frame, so the sheet prints from the app
     addEventListener('afterprint',()=>{ document.body.classList.remove('print-osr'); a.remove(); b.remove(); w.dispatchEvent(new Event('afterprint')); },{once:true}); window.print(); }; };
 // Called once they have run.
-window.oppFrameReady=w=>{ if(!OPPF||OPPF.el.contentWindow!==w) return; const d=w.document, host=d.getElementById('opp27'), el=OPPF.el; OPPF.ready=!!w.labOpp27; if(!w.labOpp27) return oppFail();
+window.oppFrameReady=w=>{ if(!OPPF||OPPF.el.contentWindow!==w) return; const d=w.document, host=d.getElementById('opp27'), el=OPPF.el; OPPF.ready=!!w.labOpp27; el.classList.add('in'); if(!w.labOpp27) return oppFail();
   const at=()=>{ const s=host.querySelector('.o27-pick select'); return s?s.value:null; };
   new ResizeObserver(()=>{ el.style.height=Math.ceil(d.querySelector('.hm').getBoundingClientRect().height)+'px'; }).observe(d.querySelector('.hm'));
   new MutationObserver(()=>{ if(window.PREVIEW_DB) host.querySelectorAll('.o27-msg').forEach(m=>{ if(/^Saved/.test(m.textContent)) m.textContent='Preview only: this was not saved.'; });
