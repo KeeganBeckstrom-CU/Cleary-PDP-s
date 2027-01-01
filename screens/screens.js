@@ -22,7 +22,7 @@
   function shell(){
     const t=tabNow();
     ttl.querySelector('h1').textContent=HUB.includes(t)&&hubTabs().length?'Stats':nameOf(t);
-    ttl.querySelector('span').textContent=window.VIEW_AS?`${S.name||'Pitcher'}'s app. ${window.PX&&PX.P[t]&&PX.look()&&!/^(practice|compete)$/.test(t)?'Only he can change this page.':'What you change here saves to his.'}`:`${DOWL[todayD.getDay()]}, ${MON[todayD.getMonth()]} ${todayD.getDate()}`;
+    ttl.querySelector('span').textContent=window.VIEW_AS?`${String(S.name||'Pitcher').split(' ')[0]}'s app. ${window.PX&&PX.P[t]&&PX.look()&&!/^(practice|compete)$/.test(t)?'Only he can change this page.':'Changes here save to his.'}`:`${DOWL[todayD.getDay()]}, ${MON[todayD.getMonth()]} ${todayD.getDate()}`;
     document.title=t==='clubhouse'?'Cleary Pitching':nameOf(t)+' · Cleary Pitching';
     day(); hub(t); try{ if(typeof renderModeBar==='function'&&t!==was) renderModeBar(); }catch(e){}
     // not the clubhouse: its picture fills the screen, and moving the page around it squeezes the picture to a strip and shows black
