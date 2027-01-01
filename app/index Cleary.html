@@ -3350,6 +3350,8 @@ function renderPlans(){
 
 // ---------- Coach's View > Today ----------
 let tdCat=null;
+const tdAll={};   // phones: which Today lists are opened all the way
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-tdall]'); if(!b) return; const c=b.dataset.tdall; tdAll[c]=!tdAll[c]; const y=scrollY; renderToday(); if(tdAll[c]) scrollTo(0,y); else { const n=document.querySelector(`[data-tdall="${c}"]`); if(n) n.scrollIntoView({block:'center'}); } });
 function renderToday(){
   const k=ymd(addDays(todayD,-tdOff)), isToday=tdOff===0;
   const end=parse(k);
@@ -3382,13 +3384,17 @@ function renderToday(){
     <div class="kpis tdtiles">${TILE.map(([c,t,cls,s])=>`<button type="button" class="kpi tdtile ${cls} ${tdCat===c?'on':''}" data-tdcat="${c}" aria-pressed="${tdCat===c}"><div class="k">${t}</div><div class="v">${cats[c].length}</div><div class="s">${s}</div></button>`).join('')}</div>
     ${sel?`<section class="panel stack tdlist" style="gap:8px"><div class="lrow"><h2 class="h2" style="font-size:19px">${CAT_T[tdCat]} · ${sel.length}</h2><button type="button" class="btn ghost sm" id="tdCatX">Close</button></div>
       ${sel.length?`<div class="tdnames">${sel.map(r=>`<button type="button" class="tdname" data-pid="${r.id}"><b>${esc(r.a.name)}</b>${planChip(r.p)}${isNoLog(r.a,k)?`<span class="lg-nl">${nlText(r.a,k)}</span>`:r.x?'<span class="lg-yes">✓ Logged</span>':r.col==='off'?'':'<span class="lg-no">Not logged</span>'}${tdCat==='flag'&&r.why.length?`<small>${esc(r.why.map(w=>w[1]).join(' · '))}</small>`:''}</button>`).join('')}</div>`:'<p class="hint">Nobody in this group.</p>'}${tdCat==='flag'?`<div class="flagwhy"><span class="lbl">What flags a pitcher</span>${flagRulesHTML()}</div>`:''}</section>`:`<p class="hint" style="margin:-4px 2px 0">Tap a box to see who is in it.</p><details class="flagwhy"><summary>What flags a pitcher?</summary>${flagRulesHTML()}</details>`}
-    <div class="board">${cols.map(([c,t,cls])=>{ const l=rows.filter(r=>r.col===c); return `<div class="col ${c==='flag'&&l.length?'flag':''}"><h3><span class="dot ${cls}"></span>${t}<span class="n">${l.length}</span></h3>${l.map(card).join('')||'<p class="hint" style="padding:4px 6px">Nobody here.</p>'}</div>`; }).join('')}</div>`;
+    <div class="board">${cols.map(([c,t,cls])=>{ const ph=innerWidth<=760, hurt=r=>(r.x&&r.x.pn==='y')||r.why.some(w=>w[0]==='hi'&&!/^Missed/.test(w[1])), up=ph?rows.filter(r=>r.col!=='flag'&&hurt(r)):[], rank=r=>hurt(r)?0:r.why.length?1:2;
+      let l=rows.filter(r=>r.col===c); if(up.length){ if(c==='flag'){ l=[...up,...l]; t='Needs a look'; } else if(l.some(r=>up.includes(r))){ l=l.filter(r=>!up.includes(r)); if(c==='logged') t='Also logged'; } }
+      if(ph) l=[...l].sort((a,b)=>rank(a)-rank(b)); const cap=Math.max(5,l.filter(hurt).length), cut=ph&&l.length>cap+2, sh=cut&&!tdAll[c]?l.slice(0,cap):l;
+      return `<div class="col ${c==='flag'&&l.length?'flag':''}"><h3><span class="dot ${cls}"></span>${t}<span class="n">${l.length}</span></h3>${sh.map(card).join('')||'<p class="hint" style="padding:4px 6px">Nobody here.</p>'}${cut?`<button type="button" class="btn ghost" data-tdall="${c}" aria-expanded="${!!tdAll[c]}">${tdAll[c]?'Show fewer':`Show all ${l.length}`}</button>`:''}</div>`; }).join('')}</div>`;
   document.getElementById('tdPrev').onclick=()=>{ tdOff=Math.min(13,tdOff+1); renderToday(); };
   document.getElementById('tdNext').onclick=()=>{ tdOff=Math.max(0,tdOff-1); renderToday(); };
   document.querySelectorAll('[data-tdcat]').forEach(b=>b.onclick=()=>{ tdCat=tdCat===b.dataset.tdcat?null:b.dataset.tdcat; renderToday(); });
   const cx=document.getElementById('tdCatX'); if(cx) cx.onclick=()=>{ tdCat=null; renderToday(); };
   const trb=document.getElementById('tdRules'); if(trb) trb.onclick=()=>{ pRulesOpen=true; cvTab='pitchers'; renderCoach(); window.scrollTo(0,0); };
   document.getElementById('tdRemind').onclick=()=>cvCopy(`${waiting.map(r=>cvName(r.a.name)).join(', ')}: log ${isToday?'today':cvFmt(k)}'s throwing in your Personal Plan when you're done. Takes 30 seconds.`,'Reminder copied');
+  try{ vidCoachPanel(); }catch(e){}
 }
 
 
@@ -4192,10 +4198,10 @@ document.addEventListener('click',e=>{ let b;
 // Today board card: the clips a pitcher added for that day
 function vidCardHTML(id,a,k){ const v=vidsOf(a,k); if(!v.length) return ''; return `<div class="tdvids">${v.map((x,i)=>`<span class="tdvid" role="button" tabindex="0" data-vplay="${esc(x.id)}" data-vday="${k}" data-vwho="${esc(id)}">▶ ${v.length>1?'Clip '+(i+1):'Video'}${x.s?' · '+x.s+'s':''}${x.n?' · '+esc(String(x.n).slice(0,40)):''}</span>`).join('')}</div>`; }
 // Coach's View > Today: clips pitchers added in the last 7 days
-function vidCoachPanel(){ const body=document.getElementById('cvBody'); if(!body||cvTab!=='today') return; const cut=ymd(addDays(todayD,-7)), rows=[];
+function vidCoachPanel(){ const body=document.getElementById('cvBody'); if(!body||cvTab!=='today'||document.getElementById('vidPanel')) return; const cut=ymd(addDays(todayD,-7)), rows=[];
   Object.keys(C.athletes||{}).forEach(id=>{ const a=C.athletes[id]; Object.keys(a.vids||{}).forEach(k=>{ if(k>=cut) a.vids[k].forEach(x=>rows.push({id,a,k,x})); }); });
-  if(!rows.length){ const sec=document.createElement('section'); sec.className='panel stack'; sec.style.gap='6px'; sec.innerHTML=`<div class="lrow"><span class="lbl">Player videos · last 7 days</span><span class="hint">0 clips</span></div><p class="hint" style="margin:0">No clips yet. Pitchers add them at the bottom of Daily Work (+ Add a video). They show here, on his card on the board below, and on his daily log.</p>`; body.insertBefore(sec,body.firstChild); return; } rows.sort((p,q)=>String(q.x.at).localeCompare(String(p.x.at)));
-  const sec=document.createElement('section'); sec.className='panel stack'; sec.style.gap='8px';
+  if(!rows.length){ if(innerWidth<=760) return; const sec=document.createElement('section'); sec.id='vidPanel'; sec.className='panel stack'; sec.style.gap='6px'; sec.innerHTML=`<div class="lrow"><span class="lbl">Player videos · last 7 days</span><span class="hint">0 clips</span></div><p class="hint" style="margin:0">No clips yet. Pitchers add them at the bottom of Daily Work (+ Add a video). They show here, on his card on the board below, and on his daily log.</p>`; body.insertBefore(sec,body.firstChild); return; } rows.sort((p,q)=>String(q.x.at).localeCompare(String(p.x.at)));
+  const sec=document.createElement('section'); sec.id='vidPanel'; sec.className='panel stack'; sec.style.gap='8px';
   sec.innerHTML=`<div class="lrow"><span class="lbl">Player videos · last 7 days</span><span class="hint">${rows.length} clip${rows.length===1?'':'s'}</span></div><div class="gripl">${rows.slice(0,20).map(r=>{ const d=parse(r.k); return `<div class="grow vrow"><button type="button" class="vplay" data-vplay="${esc(r.x.id)}" data-vday="${r.k}" data-vwho="${esc(r.id)}" aria-label="Play clip">▶</button><div class="gt"><b>${esc(cvName(r.a.name))} · ${DOWL[d.getDay()].slice(0,3)} ${MON[d.getMonth()].slice(0,3)} ${d.getDate()}</b><span>${esc(r.x.n||'No note')}</span></div><button type="button" class="btn ghost sm" data-viewas="${esc(r.id)}">Open his app</button></div>`; }).join('')}</div>`;
   body.insertBefore(sec,body.firstChild); }
 
@@ -6787,7 +6793,7 @@ function alertsFor(a,m,end){
   else if(m.arm7!=null && m.armBase!=null && m.armBase-m.arm7>=R.armDrop) out.push({type:'armdrop',sig:'armdrop',sev:'mo',title:'Arm feel trending down',detail:`7-day average ${m.arm7.toFixed(1)}, was ${m.armBase.toFixed(1)}`});
   { const lg=nlLogs(a);
     const mk=dayKeysBack(addDays(end,-1),7).reverse().find(k=>isNoLog(a,k)&&!lg[k]&&NL_MOUND(planFor(a,k)));
-    if(mk&&R.moundOn!==0){ const p=planFor(a,mk), pc=pitchesOf(p); out.push({type:'nlmound',sig:'nlmound:'+mk,sev:'hi',title:`Missed ${label(p)} · no log`,detail:`${cvFmt(mk)} was a ${lcLabel(label(p))}${pc?' ('+pc+' pitches)':''}. His pitch-count buildup counts on it. Check whether he threw it.`}); }
+    if(mk&&R.moundOn!==0){ const p=planFor(a,mk), pc=pitchesOf(p); out.push({type:'nlmound',sig:'nlmound:'+mk,sev:'hi',title:`Missed ${label(p)} ${DOW[parse(mk).getDay()]} ${cvFmtS(mk)} · no log`,detail:`${cvFmt(mk)} was a ${lcLabel(label(p))}${pc?' ('+pc+' pitches)':''}. His pitch-count buildup counts on it. Check whether he threw it.`}); }
     const run=[], past=ymd(end)<TODAY; if(past||!lg[ymd(end)]){ for(let i=past?0:1;i<=28;i++){ const k=ymd(addDays(end,-i)); if(k<nlStart(a)) break; if(!nlEligible(a,k)) continue; if(isNoLog(a,k)) run.push(k); else break; } }
     if(false&&run.length>=R.nolog) out.push({type:'nolog',sig:'nolog:'+run[run.length-1],sev:run.length>=4?'hi':'mo',title:`${run.length} no-log days in a row`,detail:`${run.slice().reverse().map(cvFmt).join(', ')}. Off days and holidays don't count.`}); }
   if(false&&m.daysSince>=R.gap&&!out.some(x=>x.type==='nolog')) out.push({type:'gap',sig:'gap:'+(m.last||'none'),sev:'of',title:m.daysSince>=99?'No logs yet':`No log in ${m.daysSince} days`,detail:m.last?`Last log ${cvFmt(m.last)}`:'Nothing logged in the last 4 weeks'});
@@ -13137,6 +13143,7 @@ body[data-off~="games"] [data-srx="study"],body[data-off~="games"] [data-srx="op
 .rt-b a.vid::after{content:'';position:absolute;inset:-9px -2px}
 .rt-b .holdt::after{content:'';position:absolute;inset:-8px -6px -8px -2px}
 #tab-daily-work .whatbtn::after{content:'';position:absolute;inset:-11px -8px}
+@media (max-width:760px){#cvBody .board .col.flag{order:-1}#cvBody .board [data-tdall]{width:100%;min-height:44px;justify-content:center}}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
