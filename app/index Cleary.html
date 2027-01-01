@@ -15691,7 +15691,8 @@ mark();
 </script>
 <script>
 // ===== A game moves or gets called off: one change from a coach, and every page follows =====
-// The schedule is written into the app, so a rainout used to need a new build. Rows sched_<first day of the game, jv- in front for JV>: {off:1} or {d, e, t}. Games a coach added are changed where they were added.
+// The schedule is written into the app, so a rainout used to need a new build. Rows sched_<first day of the game, jv- in front for JV>: {off:1} or {d, e, t}. 
+// A game a coach adds is a row too (sched_x-<id>: {x:1, g}). It used to sit in that coach's own settings, where the other coaches never saw it and could write over it.
 (function(){
 const X=PX, DB=X.store('sched_'), isX=g=>!!g.x, all=[...SCHED.filter(g=>!isX(g)),...JV_SCHED].map(g=>({g,jv:!!g.jv,id:(g.jv?'jv-':'')+g.d,o:{d:g.d,e:g.e,t:g.t}}));
 const good=d=>/^20\d\d-\d\d-\d\d$/.test(String(d||'')), find=id=>all.find(x=>x.id===id), row=x=>{ const r=DB.get(x.id); return r&&(r.off||good(r.d))?r:null; };
@@ -15700,7 +15701,7 @@ function apply(){ [[SCHED,false],[JV_SCHED,true]].forEach(([L,jv])=>{ const ex=L
     const d=r&&!r.off?r.d:x.o.d; g.d=d; set('e',r&&!r.off?(good(r.e)&&r.e>d?r.e:''):x.o.e); set('t',r&&!r.off&&r.t?r.t:x.o.t); set('k',d!==x.o.d?x.o.d:''); if(!r||!r.off) on.push(g); });
   L.splice(0,L.length,...[...on,...ex].sort(byDay)); }); }
 const snap=()=>[...SCHED,...JV_SCHED].map(g=>[g.opp,g.d,g.e,g.t].join()).join('|');
-const redo=()=>{ const was=snap(); apply(); if(snap()!==was&&/^(clubhouse|schedule|series)$/.test(document.body.dataset.tab||'')&&!(typeof midTask==='function'&&midTask())) showTab(); };
+const redo=()=>{ const was=snap(); syncExtraGames(); restoreExtraTeams(); if(snap()!==was&&/^(clubhouse|schedule|series)$/.test(document.body.dataset.tab||'')&&!(typeof midTask==='function'&&midTask())) showTab(); };
 let at=0; const fresh=()=>{ if(X.DEMO||!X.signed()||Date.now()-at<180000) return; at=Date.now(); DB.pull(true).then(ch=>{ if(ch) redo(); }).catch(()=>{}); };
 const draw0=window.PX_DRAW; window.PX_DRAW=function(){ draw0.apply(this,arguments); fresh(); };
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) fresh(); });
@@ -15737,8 +15738,13 @@ const rs=renderSchedule; renderSchedule=function(){ rs.apply(this,arguments); co
   const list=C.length?`<div class="addg-list">${C.map(x=>`<div class="addg-row">${teamLogo(x.g)}<span><b>${esc(nm(x))}</b><br>${esc(line(x))}</span></div>`).join('')}</div>`:'';
   if(tools) tools.insertAdjacentHTML('beforeend',`<button type="button" class="btn ghost mv-b" data-mv="open">Move or call off a game</button>${list}`); else if(list) el.insertAdjacentHTML('beforeend',`<section class="addg"><div class="addg-h"><b>Schedule changes</b></div>${list}</section>`); };
 const ex=syncExtraGames; syncExtraGames=function(){ ex.apply(this,arguments); apply(); };
+const old=extraGames, key=g=>g.d+'|'+g.opp, rows=()=>DB.all().filter(r=>r.x&&r.g&&good(r.g.d)&&r.g.opp).map(r=>({...r.g,sid:r.id}));
+extraGames=function(){ const R=rows(), have=new Set(R.map(key)); return [...R,...old().filter(g=>!have.has(key(g)))]; };
+const oldSave=saveExtraGames; saveExtraGames=function(list){ const now=extraGames(), keep=new Set(list.map(key)), have=new Set(now.map(key)), mine=old();
+  list.filter(g=>!have.has(key(g))).forEach((g,i)=>DB.put({id:'x-'+Date.now().toString(36)+i,x:1,g})); now.filter(g=>g.sid&&!keep.has(key(g))).forEach(g=>DB.drop(g.sid));
+  if(mine.some(g=>!keep.has(key(g)))) oldSave(mine.filter(g=>keep.has(key(g)))); syncExtraGames(); };
 window.PXMV={apply,changed,key:g=>g.k||g.d};
-apply();
+syncExtraGames(); restoreExtraTeams();
 })();
 </script>
 <script>
