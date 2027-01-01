@@ -13049,6 +13049,7 @@ body[data-off~="games"] [data-srx="study"],body[data-off~="games"] [data-srx="op
 /* charting with the phone held sideways: who is up on the left, the pitch buttons on the right */
 .px-half{display:contents}
 @media (orientation:landscape) and (max-height:520px){ .px-live{margin-top:-14px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 12px;align-items:start} .px-half{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)} .px-live .px-types button{min-height:44px} .px-live .px-calls button{min-height:50px} .px-live>.px-keys{display:none} .px-live>:not(.px-half){grid-column:1/-1} }
+.wx{margin:8px 0;padding:10px 14px;border-radius:14px;background:rgba(8,24,56,.88);box-shadow:inset 0 0 0 1px rgba(122,190,255,.22);font-size:16px;line-height:1.4} .wx[hidden]{display:none} .wx b{font-size:20px} .wx small{display:block;color:#B9C9E3;font-size:13px;margin-top:2px}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -14149,7 +14150,7 @@ function parkBox(g){ const c=X.side(), n=(PL.get(pk(spot(g)))||{}).n||'', f=park
 const teamBox=T=>fold('team','As a team','Next to the league average',`${team(T,O.lg).map(([l,v,b])=>`<div class="sr-b"><span>${l}</span><b>${Math.round(v)}%</b><div role="img" aria-label="Them ${Math.round(v)} percent, league ${Math.round(b)} percent"><i style="width:${Math.min(100,v)}%"></i><u style="left:${Math.min(100,b)}%"></u></div></div>`).join('')}<p class="px-note"><i class="sr-k"></i> The white line is the average hitter in the league.</p>`);
 function html(){ const g=cur(), c=X.side(); if(!g) return X.intro('No games left on the schedule.'); const n=Math.round((parse(g.d)-todayD)/864e5), m=DB.get(g.d), T=O&&(O.teams.find(t=>t.team===g.opp)||(X.DEMO?O.teams[0]:null));
   const L=games(), i=L.indexOf(g); const re=()=>{ if(X.on('series')&&!typing()){ const y=scrollY; drawIt(); scrollTo(0,y); } }, rot=PXRO.card(g,re), job=c?`<div class="sr-set">${rot+PXTR.card(g,fold,re)+(window.PXJ?PXJ.card(g,re):'')+PXSG.card(g)}</div>`:window.PXJ?PXJ.card(g,re):'';
-  return `<div class="sr-top"><small>${n<=0?'Playing now':n===1?'Tomorrow':n+' days away'}</small><b>${esc(gameVs(g))}</b><span>${sDays(g)} · ${sRange(g)}</span></div>
+  return `<div class="sr-top"><small>${n<=0?'Playing now':n===1?'Tomorrow':n+' days away'}</small><b>${esc(gameVs(g))}</b><span>${sDays(g)} · ${sRange(g)}</span></div>${window.PXWX?(d=>PXWX.line(g,d,PXGDY.first(g,d)))(g.d>TODAY?g.d:TODAY):''}
   ${L.length>1?`<div class="sr-nav"><button type="button" class="px-mini" data-srg="${i>0?L[i-1].d:''}" ${i>0?'':'disabled'}>Earlier</button><button type="button" class="px-mini" data-srg="${L[i+1]?L[i+1].d:''}" ${L[i+1]?'':'disabled'}>Next series</button></div>`:''}
   ${c?`<label class="px-in sr-m"><span>Message to the staff</span><textarea data-srm maxlength="400" rows="3" placeholder="What do you want them thinking about?">${esc(m&&m.msg||'')}</textarea></label><p class="px-note" id="srS">Pitchers see this at the top of the page.</p>`:m&&m.msg?`<div class="sr-say"><small>From your coaches</small><p>${esc(m.msg).replace(/\n/g,'<br>')}</p></div>`:''}
   ${c?'':PXTR.card(g,fold,re)+rot}${c||g.d<=TODAY?job:''}${T?`<h2 class="px-t">Hitters to know</h2>${X.DEMO?wait('Made-up hitters in the sample view.'):''}${(f=>`<div class="sr-h">${f.slice(0,3).join('')}${f.length>3?`<details class="px-fold sr-hm" data-srd="hit" ${opened.has('hit')?'open':''}><summary>${f.length-3} more</summary>${f.slice(3).join('')}</details>`:''}</div>`)(facts(T,O.lg).map(x=>`<div><em>${x.p.num?'#'+esc(x.p.num):'–'}</em><span><small>${x.t}</small><b>${esc(x.p.name)}</b><i>${esc(x.v)}</i></span></div>`))}
@@ -14562,6 +14563,30 @@ if(X.on('leaders')) renderLeaders();
 })();
 </script>
 <script>
+// ===== The weather at first pitch, from the National Weather Service (free, no account). Only the town of the game is sent. =====
+(function(){
+const X=PX, KEY='clyPXwx', HOME=[42.607,-83.929];
+// the town each away game is in
+const TOWN={'Pikeville':[37.479,-82.519],'Midway':[38.151,-84.684],'Rio Grande':[38.884,-82.379],'Lindsey Wilson':[37.103,-85.306],'Cornerstone':[42.986,-85.594],'Spring Arbor':[42.205,-84.553],'Northwestern Ohio':[40.742,-84.105],'Madonna':[42.368,-83.353],'Indiana Tech':[41.079,-85.139],'Aquinas':[42.96,-85.63],'Wayne State':[42.331,-83.046]};
+const at=g=>g&&(g.at==='home'?HOME:g.at==='away'?TOWN[g.opp]:null), days=d=>Math.round((parse(d)-parse(TODAY))/864e5);
+const WIND={N:'north',NE:'northeast',E:'east',SE:'southeast',S:'south',SW:'southwest',W:'west',NW:'northwest'};
+let busy={}, miss={};
+const held=k=>{ const v=X.jget(KEY,{})[k]; return v&&Array.isArray(v.L)?v:null; };
+async function get(p){ const k=p.join(), h=held(k); if(h&&Date.now()-h.at<36e5) return h.L; if(busy[k]) return busy[k]; if(Date.now()-(miss[k]||0)<3e5) return h?h.L:[];
+  return busy[k]=(async()=>{ try{ const j=async u=>{ const c=new AbortController(), t=setTimeout(()=>c.abort(),12000); try{ const r=await fetch(u,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'}); if(!r.ok) throw 0; return await r.json(); } finally{ clearTimeout(t); } };
+    const u=(await j(`https://api.weather.gov/points/${k}`)).properties.forecastHourly; if(!/^https:\/\/api\.weather\.gov\//.test(u)) throw 0;
+    const L=(await j(u)).properties.periods.map(x=>({s:Math.floor(Date.parse(x.startTime)/36e5),f:+x.temperature,r:+((x.probabilityOfPrecipitation||{}).value)||0,w:parseInt(String(x.windSpeed).split(' to ').pop(),10)||0,d:String(x.windDirection||'')})).filter(x=>isFinite(x.f)&&isFinite(x.s));
+    const o=X.jget(KEY,{}), keep=Object.entries(o).filter(([,v])=>v&&Date.now()-v.at<864e5).slice(-3); X.jset(KEY,{...Object.fromEntries(keep),[k]:{at:Date.now(),L}}); return L; }catch(e){ miss[k]=Date.now(); return h&&Date.now()-h.at<432e5?h.L:[]; } finally{ delete busy[k]; } })(); }
+const words=(x,t)=>`${t?'At first pitch':'Early afternoon'}: <b>${Math.round(x.f)}°</b>, ${x.w<4?'hardly any wind':`wind ${x.w} mph${WIND[x.d.slice(-2)]||WIND[x.d]?` from the ${WIND[x.d]||WIND[x.d.slice(-2)]}`:''}`}, ${x.r<10?'no rain expected':x.r+'% chance of rain'}.`;
+// a place on the page that fills itself in. Nothing shows when the game is too far off, has no town, or the forecast does not load.
+function line(g,d,t){ if(X.DEMO) return `<p class="wx">${words({f:46,w:11,d:'SW',r:20},true)}<small>Made-up weather in the sample view.</small></p>`; const p=at(g); if(!p||!d||days(d)<0||days(d)>6) return '';
+  const o=parse(d), hr=Math.floor(o.setHours(+(t||'13:00').slice(0,2),0,0,0)/36e5),   // real time, so a park in Central time is right too
+   id='wx'+X.uid(), one=L=>{ const x=L.find(x=>x.s===hr); return x?words(x,t)+'<small>National Weather Service</small>':''; }, h=held(p.join()), now=h&&Date.now()-h.at<432e5?one(h.L):'';
+  get(p).then(L=>{ const e=document.getElementById(id), s=one(L); if(e&&s){ e.innerHTML=s; e.hidden=false; } }); return `<p class="wx" id="${id}" ${now?'':'hidden'}>${now}</p>`; }
+window.PXWX={line};
+})();
+</script>
+<script>
 // ===== Game Day: a starter's warm-up, counted back from first pitch =====
 // His steps and minutes are his own: S.pxw={s:[[step, minutes before first pitch]],t:{date:'HH:MM'}} for a pitcher, this phone for everyone else. The starting list is only a starting point.
 (function(){
@@ -14582,10 +14607,11 @@ function now(){ const g=game(), d=dayOf(g), t=first(g,d); if(!t) return {g,d,t};
 // game day on the Clubhouse: pitchers go to their warm-up, coaches to the chart (chart.js puts an open chart ahead of this)
 window.PXGDY=()=>{ const g=SCHED.find(g=>g&&g.d<=TODAY&&(g.e||g.d)>=TODAY); if(!g||X.side()?!g:!PXSWI.can('series')) return ''; const z=now(), t=z.today&&z.t?clk(z.p):'', c=X.side(); if(c&&PXC.DB.all().filter(x=>x.date===TODAY&&(x.done||x.lines)&&x.type==='Game').length>=Math.max(1,calL(g,TODAY).length)) return '';
   return `<a class="ppm-g ppm-now" href="#${c?'chart':z.over?'series':'gameday'}">Game day: <b>${c?'chart the game':z.over||!t?esc(gameVs(g)):'first pitch '+t}</b><i aria-hidden="true">›</i></a>`; };
+window.PXGDY.first=first;
 function clock(z){ if(!z.t) return ''; if(!z.today) return `<div class="gd-n"><small>${esc(X.nice(z.d))}</small><b>${esc(z.g?gameVs(z.g):'Game')}</b><span>The clock starts that day. Here is when each part begins.</span></div>`;
   if(z.over) return '<div class="gd-n on"><small>First pitch</small><b>Go pitch</b><span>You did the work.</span></div>'; const c=z.L[z.i], n=z.L[z.i+1], to=n?n.at:z.p;
   return `<div class="gd-n ${c?'on':''}"><small>${c?'Now':'Up first'}</small><b>${esc(c?c.n:n.n)}</b><em id="gdT">${span(to-Date.now())}</em><span>${c?(n?`until ${esc(n.n.toLowerCase())}`:'until first pitch'):'until you start'}</span></div>`; }
-function html(){ const z=now(); return `<a class="px-back" href="#series">‹ This Series</a><label class="px-in"><span>First pitch${z.g&&dayOf(z.g)!==TODAY?`, ${esc(X.nice(z.d))}`:' today'}</span><input type="time" data-gdt value="${z.t||''}"></label>${z.t?clock(z):'<p class="px-note">Put in the time of first pitch and your warm-up fills in.</p>'}
+function html(){ const z=now(); return `<a class="px-back" href="#series">‹ This Series</a><label class="px-in"><span>First pitch${z.g&&dayOf(z.g)!==TODAY?`, ${esc(X.nice(z.d))}`:' today'}</span><input type="time" data-gdt value="${z.t||''}"></label>${PXWX.line(z.g,z.d,z.t)}${z.t?clock(z):'<p class="px-note">Put in the time of first pitch and your warm-up fills in.</p>'}
   <h2 class="px-t">My warm-up <button type="button" class="px-mini" data-gd="edit">${edit?'Done':'Change it'}</button></h2>
   ${edit?steps().map(([n,m],i)=>`<div class="gd-e"><label class="px-in"><span>Part ${i+1}</span><input data-gdn="${i}" maxlength="40" value="${esc(n)}"></label><label class="px-in"><span>Minutes before</span><input data-gdm="${i}" inputmode="numeric" maxlength="3" value="${m}"></label><button type="button" class="px-mini" data-gd="cut" data-v="${i}" aria-label="Remove ${esc(n)}">Remove</button></div>`).join('')+(steps().length<9?'<button type="button" class="px-mini gm-wide" data-gd="more">Add a part</button>':'')
    :`<ol class="gd-l">${(z.L||steps().sort((a,b)=>b[1]-a[1]).map(([n,m])=>({n,m}))).map((x,i)=>`<li class="${z.today&&!z.over?(i<z.i?'d':i===z.i?'on':''):''}"><b>${x.at?clk(x.at):x.m+' min'}</b><span>${esc(x.n)}<small>${x.m} minute${x.m===1?'':'s'} before</small></span></li>`).join('')}${z.p?`<li class="fp"><b>${clk(z.p)}</b><span>First pitch</span></li>`:''}</ol>`}
@@ -15037,7 +15063,7 @@ if(typeof HELP!=='undefined') HELP.splice(1,0,
   ['How do I get more cards?','<p>You get one pack for each day you log and one for playing <b>Today\'s Ten</b>. Five doubles also buy a pack. Open <b>Cards</b> on the Clubhouse.</p>'],
   ['How do I trade cards with a teammate?','<p>Open <b>My binder</b>, tap a card you have two of, and tap <b>Give a double to a teammate</b>. Read him the code. He opens <b>Cards</b>, taps <b>Trade with a teammate</b> and puts it in.</p>'],
   ['Where do I see how I pitched?','<p>Open <b>My Outings</b>. Once a coach finishes the chart, every hitter you faced is there, next to our staff goals.</p>'],
-  ['How do I time my warm-up before a game?','<p>Open <b>This Series</b>, then <b>Game Day</b>. Put in first pitch and it tells you when to start each part. Tap <b>Change it</b> to make the list yours.</p>'],
+  ['How do I time my warm-up before a game?','<p>Open <b>This Series</b>, then <b>Game Day</b>. Put in first pitch and it tells you when to start each part. Tap <b>Change it</b> to make the list yours. Six days out, the weather at first pitch shows there too.</p>'],
   ['Coaches: which pitches hold up in games?','<p>Chart his bullpens on <b>Bullpens</b> and his outings on <b>Game Chart</b>. Then open <b>Outing Review</b> and pick him. Any pitch with 15 or more thrown in both shows up under <b>Bullpen to game</b>. Pitchers do not see it.</p>'],
   ['Coaches: how do I get ready to meet with a pitcher?','<p>Open <b>Outing Review</b>, pick him, and tap <b>Meet with him</b>. You get his last 30 days and where he stands on our goals. Print it to write on, or type what you agreed on and put it in his chat. Nothing goes until you press Send.</p>'],
   ['Coaches: how do I put up film for the staff to tag?','<p>Open <b>Games</b>, then <b>Film Tag</b>, and tap <b>Add a clip</b>. Pick one pitch, ten seconds at most, and say what it was. With three clips up, every pitcher can play. Each phone downloads a clip once.</p>'],
