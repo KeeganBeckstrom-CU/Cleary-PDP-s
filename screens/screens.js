@@ -3,7 +3,7 @@
 (function(){
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
   const make=(html)=>{ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; };
-  const NAMES={home:['Set My Schedule','Staff Board'],'daily-work':['Daily Work'],'personal-plan':['Log'],schedule:['Schedule'],opponents:['Opponents'],leaders:['Leaderboards'],stats:['Statistics'],chat:['Chat'],alerts:['Alerts'],profile:['My Locker'],lab:['Pitching Lab'],pens:['Bullpens'],'coach-view':["Coach's View"],cheats:["Coach's Cheats"],recap:['Monday Recap'],report:['Weekly Report'],month:['Month'],lift:['Lifting']};
+  const NAMES={home:['Set My Schedule','Staff Board'],'daily-work':['Daily Work'],'personal-plan':['Log'],schedule:['Schedule'],classes:['Classes'],opponents:['Opponents'],leaders:['Leaderboards'],stats:['Statistics'],chat:['Chat'],alerts:['Alerts'],profile:['My Locker'],lab:['Pitching Lab'],pens:['Bullpens'],'coach-view':["Coach's View"],cheats:["Coach's Cheats"],recap:['Monday Recap'],report:['Weekly Report'],month:['Month'],lift:['Lifting']};
   const coachSide=()=>isCoachUser()&&!window.VIEW_AS;
   const nameOf=t=>{ if(t==='home'&&!coachSide()) return SCHED_LABEL(); const n=NAMES[t]||[window.PX_NAME&&window.PX_NAME(t)||t]; return coachSide()&&n[1]?n[1]:n[0]; };
   const allowed=()=>$$('.tabs a[data-tab]').filter(a=>!a.hidden).map(a=>a.dataset.tab);
