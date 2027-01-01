@@ -13044,6 +13044,7 @@ body[data-off~="games"] [data-srx="study"],body[data-off~="games"] [data-srx="op
 #sitBody textarea{width:100%;min-height:92px;padding:10px 12px;border:1px solid rgba(160,200,255,.4);border-radius:11px;background:rgba(5,18,44,.9);color:#fff;font:500 16px/1.4 var(--body);resize:vertical}
 #pxPrint .sit-paper{font-size:22px;line-height:1.45} #pxPrint .sit-paper .px-ph{display:flex;gap:12px;align-items:baseline;border-bottom:3px solid #000;padding-bottom:6px;font-size:22px} #pxPrint .sit-paper .px-ph b{font-size:34px} #pxPrint .sit-paper .px-ph span{margin-left:auto} #pxPrint .sit-paper h3{margin:20px 0 4px;font:700 26px/1.2 var(--display)} #pxPrint .sit-paper p{margin:4px 0} #pxPrint .sit-l{height:44px;border-bottom:1px solid #777} #pxPrint .sit-paper table{border-collapse:collapse;min-width:60%} #pxPrint .sit-paper :is(th,td){padding:5px 14px 5px 0;font-size:20px;text-align:left;border-bottom:1px solid #bbb} #pxPrint .sit-say{white-space:pre-wrap}
 #sitBody .sit-n{grid-template-columns:repeat(3,1fr)} #sitBody .sit-n b{white-space:nowrap}
+.lu-d summary{gap:10px} .lu-d summary>span:first-child{flex:1} .lu-v{font:700 22px/1 var(--display);color:#FFD98A} .lu-o b{font:700 24px/1 var(--display);color:#FFD98A} .lu-o small{display:block;color:rgba(255,255,255,.78);font-size:14px;margin-top:2px}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13987,7 +13988,13 @@ X.page('outings',{name:()=>X.side()?'Outing Review':'My Outings',draw,get hide()
 let wk=null; function workOn(){ const all=PXC.DB.all().filter(c=>c.done), key=all.map(c=>c.id+(c.upd||'')).join()+TODAY; if(wk&&wk.key===key) return wk.v; const id=meId(), o=mine(id)[0]; let v=null; if(o&&o.c.date>=ymd(addDays(todayD,-21))&&o.c.date<=TODAY) try{ v=story(o.c,o.g,id).next; }catch(e){} wk={key,v:v&&{t:v[0],d:v[1],n:v[2],w:o.c.opp||o.c.type}}; if(!wk.v){ const k=goalOf(id); if(k) wk.v={t:NEXT[k][0],d:NEXT[k][1],n:NAME[k].toLowerCase(),w:'My goal'}; } return wk.v; }
 // for Player Meeting: where he stands on each goal, what he picked, and how his pitches hold up
 const sheet=pid=>{ const L=Object.assign(mine(pid),{pid}), k=goalOf(pid); return {n:L.length,gm:L.some(o=>o.c.type==='Game'),last:L[0]?{d:L[0].c.date,o:L[0].c.opp||L[0].c.type}:null,pick:k?{k,name:NAME[k],drill:NEXT[k]}:null,goals:L.length?Object.keys(NAME).map(x=>{ const v=pctOf(L,pid,x); return v?{name:NAME[x],p:v.p,g:v.g,ok:v.d>=0}:null; }).filter(Boolean):[],pen:()=>Promise.resolve(X.DEMO?demoPen():window.penZone?penZone(pid):{}).then(p=>bgRows(p||{},gameP(L)).map(r=>({...r,name:TN[r.k]})))}; };
-window.PXR={workOn,scout,mine,quiz,story,meId,sheet};
+// his own number for a stat, for Look It Up: {v:'63%', of:'19 of 30 hitters'}. Games once he has one, scrimmages until then. Too few to mean anything gives nothing.
+let nm=null; function num(k){ const id=meId(); if(!id) return null; if(k==='ac'){ try{ const a=X.DEMO||window.VIEW_AS?C.athletes[id]:null, m=metrics(a?a.logs||{}:S.logs||LOG.entries||{},null,todayD); return m.ratio!=null?{v:m.ratio.toFixed(2),of:'this week against your normal week'}:null; }catch(e){ return null; } }
+  const key=id+TODAY+PXC.DB.all().map(c=>c.id+(c.upd||'')).join(); if(!nm||nm.key!==key){ const L=mine(id), gm=L.filter(o=>o.c.type==='Game'), q={}; (gm.length?gm:L).forEach(({g})=>Object.entries(g.pit[id]).forEach(([n,v])=>{ if(typeof v==='number') q[n]=(q[n]||0)+v; })); nm={key,q:L.length?q:null,w:gm.length?'games':'scrimmages'}; }
+  const q=nm.q; if(!q) return null; const P=(a,b,w,min)=>b>=min?{v:pc(a,b).toFixed(0)+'%',of:`${a} of ${b} ${w} in ${nm.w}`}:null, I=q.outs>=9?q.outs/3:0, ip=`${Math.floor(q.outs/3)}${q.outs%3?'.'+q.outs%3:''} innings in ${nm.w}`;
+  switch(k){ case 'fps':return P(q.fps,q.pa-(q.nf||0),'hitters',10); case 'strike':return P(q.s,q.n-(q.nx||0),'pitches',30); case 'oneone':return P(q.oow,q.oo,'pitches',6); case 'early':return P(q.early+q.ahead,q.pa-(q.ne||0),'hitters',10); case 'whiff':return P(q.m,q.w,'swings',15); case 'csw':return P(q.s-q.w+q.m,q.n-(q.nx||0),'pitches',30);
+    case 'free':return q.pa>=10?{v:String(q.bb+q.hbp),of:ip}:null; case 'kbb':return q.pa>=10?{v:String(+(pc(q.k,q.pa)-pc(q.bb,q.pa)).toFixed(1)),of:`${q.k} strikeouts and ${q.bb} walks, ${q.pa} hitters in ${nm.w}`}:null; case 'whip':return I?{v:((q.h+q.bb)/I).toFixed(2),of:`${q.bb+q.h} walks and hits, ${ip}`}:null; case 'era':return I?{v:(q.er*9/I).toFixed(2),of:`${q.er} earned runs, ${ip}`}:null; case 'baa':return q.ab>=10?{v:(q.h/q.ab).toFixed(3).replace(/^0/,''),of:`${q.h} hits in ${q.ab} at-bats in ${nm.w}`}:null; } return null; }
+window.PXR={workOn,scout,mine,quiz,story,meId,sheet,num};
 })();
 </script>
 <script>
@@ -14336,12 +14343,14 @@ const DEF=()=>[['Winning the count',[
  ['rpe','RPE','How hard it felt to you, from 0 to 100%.','80% means it felt like 80% of your hardest.',''],
  ['ttp','Time to the plate','From his first move to the catcher\'s glove, with a runner on.','','']]]];
 let q='';
-const row=([k,n,w,e,g],open)=>`<details class="px-fold lu-d" ${open?'open':''}><summary>${esc(n)}</summary><p>${esc(w)}</p>${e?`<p class="lu-e">${esc(e)}</p>`:''}${g?`<p class="lu-g">${esc(g)}</p>`:''}</details>`;
+// a pitcher sees his own number next to what it means
+const own=k=>{ if(X.side()) return null; try{ return PXR.num(k); }catch(e){ return null; } }, ownP=o=>o?`<p class="lu-o"><b>${o.v}</b> is yours. <small>${esc(o.of)}</small></p>`:'';
+const row=([k,n,w,e,g],open)=>{ const o=own(k); return `<details class="px-fold lu-d" ${open?'open':''}><summary><span>${esc(n)}</span>${o?`<b class="lu-v"><span class="sr">yours </span>${o.v}</b>`:''}</summary><p>${esc(w)}</p>${ownP(o)}${e?`<p class="lu-e">${esc(e)}</p>`:''}${g?`<p class="lu-g">${esc(g)}</p>`:''}</details>`; };
 function list(){ const s=q.trim().toLowerCase(), L=DEF().map(([h,R])=>[h,s?R.filter(r=>r.slice(1,4).join(' ').toLowerCase().includes(s)):R]).filter(x=>x[1].length); return L.map(([h,R])=>`<h2 class="px-t">${h}</h2>${R.map(r=>row(r,s&&R.length<3)).join('')}`).join('')||'<p class="px-note">Nothing by that name. Try a shorter word.</p>'; }
 function draw(){ if(!X.on('lookup')) return; X.sub2(false); X.body('lookup').innerHTML=`<a class="px-back" href="#games">‹ Games</a><label class="px-in"><span>Find a stat</span><input id="luQ" type="search" autocomplete="off" value="${esc(q)}" placeholder="WHIP, whiff, spin"></label><div id="luL">${list()}</div>`; }
 document.addEventListener('input',e=>{ if(e.target.id==='luQ'){ q=e.target.value; document.getElementById('luL').innerHTML=list(); } });
 addEventListener('hashchange',()=>{ if(!/^#lookup/.test(location.hash)) q=''; });
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-pxd]'); if(!b) return; const r=DEF().flatMap(x=>x[1]).find(r=>r[0]===b.dataset.pxd); if(r) showSheet(`<div class="px px-sh lu-d"><h2>${esc(r[1])}</h2><p>${esc(r[2])}</p>${r[3]?`<p class="lu-e">${esc(r[3])}</p>`:''}${r[4]?`<p class="lu-g">${esc(r[4])}</p>`:''}<a class="px-mini gm-wide" href="#lookup" data-lu>See every stat</a></div>`,r[1]); });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-pxd]'); if(!b) return; const r=DEF().flatMap(x=>x[1]).find(r=>r[0]===b.dataset.pxd); if(r) showSheet(`<div class="px px-sh lu-d"><h2>${esc(r[1])}</h2><p>${esc(r[2])}</p>${ownP(own(r[0]))}${r[3]?`<p class="lu-e">${esc(r[3])}</p>`:''}${r[4]?`<p class="lu-g">${esc(r[4])}</p>`:''}<a class="px-mini gm-wide" href="#lookup" data-lu>See every stat</a></div>`,r[1]); });
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-lu]')) closeSheet(); },true);
 X.page('lookup',{name:'Look It Up',hide:true,draw,icon:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'});
 
