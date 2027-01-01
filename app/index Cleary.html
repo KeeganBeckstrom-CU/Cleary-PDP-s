@@ -15783,7 +15783,7 @@ const menu=openClubMenu; openClubMenu=function(){ menu.apply(this,arguments); co
 window.PXFI={look:q=>{ I=index(); return look(q); }};
 // on slow signal this part can arrive after the first screen was drawn. Go to the page he asked for, and never leave its button dead.
 const lost=()=>{ const h=location.hash.slice(1).split(':')[0]; return !!X.P[h]&&document.body.dataset.tab!==h&&!document.body.classList.contains('gated'); };
-if(lost()) showTab();
+{ const c=document.getElementById('clubBody'); if(lost()||(document.body.dataset.tab==='clubhouse'&&c&&c.firstElementChild)) showTab(); }   // a clubhouse drawn before this part arrived has no buttons for these pages
 document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a[href^="#"]'); if(a&&a.getAttribute('href')===location.hash&&lost()) showTab(); });
 })();
 </script>
