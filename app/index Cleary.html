@@ -5198,6 +5198,9 @@ function pitcherHome(preview){
 }
 
 // ---------- coach home ----------
+// a phone shows six pitchers, or everyone who needs attention if that is more, then a button for the rest
+let hAll=false;
+const hFirst=list=>{ if(hAll||innerWidth>760) return list.length; const n=Math.max(6,hSort==='attention'?list.filter(r=>r.sev==='hi'||r.sev==='mo').length:0); return n>=list.length-2?list.length:n; };
 function hStatus(id,a){
   const sp=splitAlerts(id,a,cvM(a)), al=sp.open.slice().sort((x,y)=>SEV_RANK[x.sev]-SEV_RANK[y.sev]);
   return {al, sev:al.length?al[0].sev:'ok'};
@@ -5249,7 +5252,8 @@ function coachHome(){
     <div class="toolbar"><h2 class="h2" style="font-size:22px">Roster · ${rows.length}${own?` <span class="hint" style="font:500 13px var(--body);text-transform:none">${own} in recovery on his own plan</span>`:''}</h2>
       <label class="hsort"><span class="lbl">Sort</span><select id="hSort"><option value="attention">Needs attention</option><option value="name">Name</option><option value="last">Longest since a log</option><option value="arm">Lowest arm feel</option><option value="velo">Top velo</option></select></label></div>
     <div class="filters"><div class="fgrp"><span class="lbl">Class</span>${segBtns('hGrade',gradeOpts,hGrade)}</div></div>
-    <div class="pgrid">${list.map(card).join('')||'<p class="hint">No pitchers in this class.</p>'}</div>
+    <div class="pgrid">${list.slice(0,hFirst(list)).map(card).join('')||'<p class="hint">No pitchers in this class.</p>'}</div>
+    ${innerWidth<=760&&(hAll?list.length>8:hFirst(list)<list.length)?`<button type="button" class="btn ghost" id="hMore" aria-expanded="${hAll}">${hAll?'Show fewer':`Show all ${list.length}`}</button>`:''}
   </section>`;
 }
 
@@ -5261,6 +5265,7 @@ function renderHome(){
   const hv=document.getElementById('hView'); if(hv) hv.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; hView=b.dataset.v; try{ localStorage.setItem('clyHomeView',hView); }catch(err){} renderHome(); window.scrollTo(0,0); };
   const so=document.getElementById('hSort'); if(so){ so.value=hSort; so.onchange=()=>{ hSort=so.value; renderHome(); }; }
   const g=document.getElementById('hGrade'); if(g) g.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; hGrade=b.dataset.v; renderHome(); };
+  const hm=document.getElementById('hMore'); if(hm) hm.onclick=()=>{ hAll=!hAll; const y=hm.getBoundingClientRect().top; renderHome(); const b=document.getElementById('hMore'); if(!b) return; if(!hAll) window.scrollBy(0,b.getBoundingClientRect().top-y); b.focus({preventScroll:true}); };
   const post=document.getElementById('hNotePost'); if(post) post.onclick=()=>{ const t=document.getElementById('hNoteIn').value.trim(); if(!t) return toast('Write a note first'); postNote(t); hNoteEdit=false; renderHome(); toast('Note posted to every pitcher'); };
   const ed=document.getElementById('hNoteEdit'); if(ed) ed.onclick=()=>{ hNoteEdit=true; renderHome(); document.getElementById('hNoteIn').focus(); };
   const cn=document.getElementById('hNoteCancel'); if(cn) cn.onclick=()=>{ hNoteEdit=false; renderHome(); };
