@@ -9208,8 +9208,8 @@ async function loadMine(user){
   if(pe) throw pe;
   ME = prof || {id:user.id, full_name:(user.user_metadata&&user.user_metadata.full_name)||'', role:'player'};
   ME.email = user.email||'';
-  let q=await sb.from('player_data').select('settings,logs,coach_edits').eq('user_id',user.id).maybeSingle();
-  if(q.error && /coach_edits/.test(q.error.message||'')){ window.HAS_COACH_COL=false; q=await sb.from('player_data').select('settings,logs').eq('user_id',user.id).maybeSingle(); } else window.HAS_COACH_COL=true;
+  let q=await sb.from('player_data').select('settings,logs,coach_edits,updated_at').eq('user_id',user.id).maybeSingle();
+  if(q.error && /coach_edits/.test(q.error.message||'')){ window.HAS_COACH_COL=false; q=await sb.from('player_data').select('settings,logs,updated_at').eq('user_id',user.id).maybeSingle(); } else window.HAS_COACH_COL=true;
   const {data:row,error:de}=q;
   if(de) throw de;
   const remoteHas = row && ((row.settings && Object.keys(row.settings).length) || (row.logs && Object.keys(row.logs).length));
@@ -9218,7 +9218,7 @@ async function loadMine(user){
     S={ name:'', role:'SP', weeks:{}, overrides:{}, ...row.settings };
     LOG.entries=tidyLogs(row.logs);
   }
-  SENT=remoteHas?snapOf(S,LOG.entries):snapOf({},{});
+  SENT=remoteHas?snapOf(S,LOG.entries):snapOf({},{}); REV=remoteHas&&row.updated_at?+new Date(row.updated_at):null;
   if(held){ Object.entries(held.d).forEach(([k,v])=>{ if(v===null) delete LOG.entries[k]; else LOG.entries[k]={...(LOG.entries[k]||{}),...v}; }); Object.entries(held.s).forEach(([k,v])=>{ if(v===null) delete S[k]; else S[k]=v; }); setTimeout(pushNow,0); }
   S.coach = (row&&row.coach_edits)||{weeks:{},overrides:{}};
   NO_SIGNAL=false; if(remoteHas) keepMine({settings:row.settings,logs:row.logs,coach_edits:row.coach_edits});
@@ -9229,18 +9229,23 @@ async function loadMine(user){
   if(!remoteHas) pushNow();   // first sign-in: carry over anything already logged on this phone
 }
 // ---- nothing logged without a signal is lost: what has not reached the account yet is kept on the phone by day, sent again when the signal is back, and put on top of the account's copy at the next sign-in ----
-let SENT=null; const HELD='clyHeld1', snapOf=(s,l)=>{ const {coach,...x}=s||{}, m=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,JSON.stringify(v)])); return {s:m(x),d:m(l)}; };
+let SENT=null, REV=null; const HELD='clyHeld1', snapOf=(s,l)=>{ const {coach,...x}=s||{}, m=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,JSON.stringify(v)])); return {s:m(x),d:m(l)}; };
 function heldBack(uid){ try{ const h=JSON.parse(localStorage.getItem(HELD)); return h&&h.u===uid?h:null; }catch(e){ return null; } }
 function holdBack(){ if(!ME||window.VIEW_AS||!SENT) return; const n=snapOf(S,LOG.entries), h={u:ME.id,d:{},s:{}}; ['d','s'].forEach(p=>{ new Set([...Object.keys(n[p]),...Object.keys(SENT[p])]).forEach(k=>{ if(n[p][k]!==SENT[p][k]) h[p][k]=n[p][k]===undefined?null:JSON.parse(n[p][k]); }); }); try{ if(Object.keys(h.d).length||Object.keys(h.s).length) localStorage.setItem(HELD,JSON.stringify(h)); else localStorage.removeItem(HELD); }catch(e){} }
 const sendHeld=()=>{ if(NO_SIGNAL) return backOnline(); if(sb&&ME&&!window.VIEW_AS&&SENT&&heldBack(ME.id)&&navigator.onLine!==false) pushNow().catch(()=>{}); };
 addEventListener('online',()=>setTimeout(sendHeld,800)); setInterval(()=>{ if(!document.hidden) sendHeld(); },30000);
+// He may have the app open twice: a phone and a laptop, or Safari and the Home Screen. If the other one saved since this one last did, put the two together first.
+function joinMine(r){ const un=m=>Object.fromEntries(Object.entries(m||{}).map(([k,v])=>[k,v===undefined?undefined:JSON.parse(v)])), fit=(to,was,theirs)=>{ const n=PX.join3(was,to,theirs)||{}; Object.keys(to).forEach(k=>{ if(!(k in n)) delete to[k]; }); Object.assign(to,n); };
+  const c=S.coach; delete S.coach; try{ fit(S,un(SENT.s),r.settings||{}); fit(LOG.entries,un(SENT.d),tidyLogs(r.logs||{})); }finally{ S.coach=c; } try{ localStorage.setItem('clySched2',JSON.stringify(S)); localStorage.setItem('clyLogs1',JSON.stringify(LOG)); clearCache(); }catch(e){} }
 async function pushNow(){
   if(!sb||!ME||window.VIEW_AS) return;   // never push a pitcher you're viewing into your own account
+  if(!NO_SIGNAL&&SENT&&REV&&window.PX&&PX.join3){ holdBack(); const u=ME.id, c=await sb.from('player_data').select('updated_at').eq('user_id',u).maybeSingle(); if(!ME||ME.id!==u||window.VIEW_AS) return; if(c.error) return setSyncState('error');
+    if(c.data&&c.data.updated_at&&+new Date(c.data.updated_at)!==REV){ const r=await sb.from('player_data').select('settings,logs,updated_at').eq('user_id',u).maybeSingle(); if(!ME||ME.id!==u||window.VIEW_AS) return; if(r.error) return setSyncState('error'); if(r.data){ joinMine(r.data); SENT=snapOf(r.data.settings||{},r.data.logs||{}); REV=+new Date(r.data.updated_at); } } }
   const {coach, ...settings}=S;   // coach changes live in their own column; never send them back
   holdBack(); if(NO_SIGNAL){ setSyncState('error'); return; }   // opened from the saved copy: the account is read again before anything is sent over it
   const sending=snapOf(S,LOG.entries), who=ME.id, wire={s:JSON.stringify(settings),l:JSON.stringify(LOG.entries)};
-  const {error}=await sb.from('player_data').upsert({user_id:ME.id, settings, logs:LOG.entries, updated_at:new Date().toISOString()});
-  if(!error&&ME&&ME.id===who){ SENT=sending; holdBack(); keepMine({settings:JSON.parse(wire.s),logs:JSON.parse(wire.l),coach_edits:S.coach}); }
+  const {data:back,error}=await sb.from('player_data').upsert({user_id:ME.id, settings, logs:LOG.entries, updated_at:new Date().toISOString()}).select('updated_at');
+  if(!error&&ME&&ME.id===who){ SENT=sending; if(back&&back[0]&&back[0].updated_at) REV=+new Date(back[0].updated_at); holdBack(); keepMine({settings:JSON.parse(wire.s),logs:JSON.parse(wire.l),coach_edits:S.coach}); }
   setSyncState(error?'error':'saved');
 }
 function setSyncState(st){
