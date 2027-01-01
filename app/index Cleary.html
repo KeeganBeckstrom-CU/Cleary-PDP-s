@@ -5646,7 +5646,7 @@ document.addEventListener('focusin',e=>{ if(VIEWING()&&!isCoachUser()&&e.target.
 // Coach messages live in the pitcher's coach edits (coach.msgs); the pitcher's replies live in his own settings (msgs).
 const coachS=()=>VIEW?VIEW.S:S;
 const isoNow=()=>new Date().toISOString();
-const fmtAt=iso=>{ const d=new Date(iso), k=ymd(d), t=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); return k===TODAY?t:`${DOW[d.getDay()]} ${d.getMonth()+1}/${d.getDate()} · ${t}`; };
+const fmtAt=iso=>{ const d=new Date(iso), k=ymd(d), t=d.toLocaleTimeString('en-US', {hour:'numeric',minute:'2-digit'}); return k===TODAY?t:`${DOW[d.getDay()]} ${d.getMonth()+1}/${d.getDate()} · ${t}`; };
 function thread(a){ return [...((a.coach&&a.coach.msgs)||[]).map(m=>({...m,who:'coach'})),...(a.msgs||[]).map(m=>({...m,who:'player'}))].sort((x,y)=>x.at<y.at?-1:1); }
 function unreadForCoach(id,a){ const seen=((coachS().msgSeen)||{})[id]||''; return (a.msgs||[]).filter(m=>m.at>seen).length; }
 function unreadForPitcher(){ const seen=S.msgRead||''; return ((S.coach&&S.coach.msgs)||[]).filter(m=>m.at>seen).length; }
@@ -7352,7 +7352,7 @@ function phoneWrap(){
   const coachInbox=isCoachUser()&&!VIEWING();
   const who=coachInbox?(inboxId&&C.athletes[inboxId]?C.athletes[inboxId].name:'Pitchers'):(VIEWING()?cvName(S.name):'Cleary Coaches');
   const sub=coachInbox&&!inboxId?'Inbox':'iMessage';
-  const now=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/,'');
+  const now=new Date().toLocaleTimeString('en-US', {hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/,'');
   const inner=el.innerHTML;
   el.innerHTML=`<div class="phone"><div class="phone-scr">
     <div class="phone-bar"><span>${now}</span><span class="isl"></span><span class="sig">▂▄▆█ 5G ▮</span></div>
@@ -8478,7 +8478,7 @@ function renderCheats(){
     if(TEAM_SET_STATE===false){ CH_OUT='&gt; Error: team_settings table missing. Run the SQL in push/team_settings.sql'; renderCheats(); return; }
     CH_OUT='&gt; saving…'; renderCheats();
     const r=await saveTeamSet();
-    if(r.ok){ CH_DIRTY=false; CH_OUT=`&gt; ✓ committed · MORNING_REMINDER_9AM=${TEAM_SET.push_on!==false} · CHRISTMAS_MODE='${TEAM_SET.xmas}' · THANKSGIVING_MODE='${TEAM_SET.tg}' · ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`; }
+    if(r.ok){ CH_DIRTY=false; CH_OUT=`&gt; ✓ committed · MORNING_REMINDER_9AM=${TEAM_SET.push_on!==false} · CHRISTMAS_MODE='${TEAM_SET.xmas}' · THANKSGIVING_MODE='${TEAM_SET.tg}' · ${new Date().toLocaleTimeString('en-US', {hour:'numeric',minute:'2-digit'})}`; }
     else CH_OUT='&gt; ✗ save failed'+(r.err?': '+esc(r.err):'')+'. Only coaches can save.';
     renderCheats();
   };
@@ -8762,7 +8762,7 @@ function badgesFor(st){ const x=badgeStats(st); return BADGES.filter(b=>badgeOn(
 function cardBadges(st){
   const L=badgesFor(st), got=L.filter(b=>b.got).length;
   return `<div class="bd-head"><b>${got}</b> of ${L.length} badges</div><div class="bd-grid">${L.sort((a,b)=>b.got-a.got).map(b=>`<div class="bd ${b.got?'got':''} t-${b.t}" style="--tc:${TIER[b.t][1]}" title="${esc(b.ds)}">
-    <i>${b.got?b.ic:'🔒'}</i><b>${esc(b.nm)}</b><span>${esc(b.ds)}</span>${b.got?`<em>${TIER[b.t][0]}</em>`:b.goal>1?`<div class="bd-bar"><u style="width:${Math.round(100*b.cur/b.goal)}%"></u></div><small>${Math.floor(b.cur).toLocaleString()} / ${b.goal.toLocaleString()}</small>`:''}</div>`).join('')}</div>`;
+    <i>${b.got?b.ic:'🔒'}</i><b>${esc(b.nm)}</b><span>${esc(b.ds)}</span>${b.got?`<em>${TIER[b.t][0]}</em>`:b.goal>1?`<div class="bd-bar"><u style="width:${Math.round(100*b.cur/b.goal)}%"></u></div><small>${Math.floor(b.cur).toLocaleString('en-US')} / ${b.goal.toLocaleString('en-US')}</small>`:''}</div>`).join('')}</div>`;
 }
 // badge unlocked pop-up (players only)
 function badgeCheck(){
@@ -10415,7 +10415,7 @@ function recapBody(R){
   return `<div class="rc">
     <p class="ws-eye">${R.preview?'Preview · last 7 days so far':'Monday recap'}</p>
     <h3>Week of ${md(R.week_start)} – ${md(R.week_end)}</h3>
-    ${R.preview?'<p class="hint">This is what Monday’s recap would say right now. The real one comes out Monday at 8:00 AM.</p>':`<p class="hint">Made ${new Date(R.made).toLocaleString([], {weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}.</p>`}
+    ${R.preview?'<p class="hint">This is what Monday’s recap would say right now. The real one comes out Monday at 8:00 AM.</p>':`<p class="hint">Made ${new Date(R.made).toLocaleString('en-US', {weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}.</p>`}
     <div class="rc-tiles"><div><b>${T.logged5}<small>/${T.n}</small></b><span>logged 5+ days</span></div><div><b>${T.logPct}%</b><span>of throwing days logged</span></div><div class="${T.red?'bad':''}"><b>${T.red}</b><span>red flags</span></div><div class="${T.watch?'warn':''}"><b>${T.watch}</b><span>to watch</span></div><div><b>${acTxt(T.avgActual)}<small> / ${acTxt(T.avgPlanned)}</small></b><span>staff A:C actual / planned</span></div></div>
     ${R.teamRecs.length?`<div class="rc-r team"><b>For the staff</b><ul>${R.teamRecs.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
     ${red.length?`<h4>Red flags · ${red.length}</h4>${red.map(row).join('')}`:'<p class="rc-ok">✓ No red flags last week.</p>'}
@@ -12520,8 +12520,8 @@ let F=null, OK=DEMO?true:null, M=[], more=false, openId='', reply=null, editing=
 const looking=()=>!!window.VIEW_AS, side=()=>isCoachUser()&&!looking(), on=()=>OK===true&&!!F;
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 const jget=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k))||d; }catch(e){ return d; } }, jset=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
-const first=n=>String(n||'').split(' ')[0], when=iso=>{ const d=new Date(iso), k=ymd(d), n=diff(d,todayD); return k===ymd(new Date())?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):n<7?DOW[d.getDay()]:`${d.getMonth()+1}/${d.getDate()}`; };
-const clock=iso=>new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}), dayN=iso=>{ const d=new Date(iso), k=ymd(d), t=new Date(); return k===ymd(t)?'Today':k===ymd(addDays(t,-1))?'Yesterday':`${DOWL[d.getDay()]}, ${MON[d.getMonth()].slice(0,3)} ${d.getDate()}`; };
+const first=n=>String(n||'').split(' ')[0], when=iso=>{ const d=new Date(iso), k=ymd(d), n=diff(d,todayD); return k===ymd(new Date())?d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):n<7?DOW[d.getDay()]:`${d.getMonth()+1}/${d.getDate()}`; };
+const clock=iso=>new Date(iso).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}), dayN=iso=>{ const d=new Date(iso), k=ymd(d), t=new Date(); return k===ymd(t)?'Today':k===ymd(addDays(t,-1))?'Yesterday':`${DOWL[d.getDay()]}, ${MON[d.getMonth()].slice(0,3)} ${d.getDate()}`; };
 const words=m=>m.gone?'Message deleted':m.body||(m.media&&m.media.t==='vid'?'Sent a video':'Sent a photo');
 const oops=e=>toast(/fetch|network|load failed/i.test(String(e&&e.message))?'No connection. Try again in a minute.':String(e&&e.message||'That did not work. Try again.'));
 
@@ -15072,9 +15072,9 @@ const list=(L,big)=>`<ol class="lkb-l ${big?'big':''}">${L.map(([n,v,s])=>`<li><
 const sl=(k,h,b)=>({k,h,b});
 function today(){ const pr=pracOf(TODAY).trim(), ev=(typeof calD!=='undefined'&&calD||[]).filter(e=>String(e.s).slice(0,10)===TODAY).slice(0,4), g=nextGame(), n=g?Math.round((parse(g.d)-todayD)/864e5):null, L=pr.split('\n').map(x=>x.trim()).filter(Boolean);
   const ln=(L.length?L:PXPC.lines().length?PXPC.lines():X.DEMO?['12:00 Stretch and plyos','12:20 Catch play','12:45 Bullpens, group A','1:15 Pickoffs and bunt defense','1:45 Arm care']:[]).slice(0,8);
-  return sl('today',todayD.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'}),`${ln.length?`<ul class="lkb-p">${ln.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:ev.length?`<ul class="lkb-p">${ev.map(e=>`<li>${esc(e.t)}${hm(e.s)?', '+hm(e.s):''}</li>`).join('')}</ul>`:''}${g?`<p class="lkb-n">${n<=0?'Game day':n===1?'Tomorrow':n+' days'} <span>${esc(gameVs(g))}</span></p>`:''}`); }
+  return sl('today',todayD.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),`${ln.length?`<ul class="lkb-p">${ln.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:ev.length?`<ul class="lkb-p">${ev.map(e=>`<li>${esc(e.t)}${hm(e.s)?', '+hm(e.s):''}</li>`).join('')}</ul>`:''}${g?`<p class="lkb-n">${n<=0?'Game day':n===1?'Tomorrow':n+' days'} <span>${esc(gameVs(g))}</span></p>`:''}`); }
 function throwing(){ PXA.sample(); const R=staff().filter(({a})=>!a.coachProg).map(({a})=>{ const e=(a.logs||{})[TODAY]; return e&&num(e.t)?{n:a.name,t:num(e.t),p:num(e.p),d:num(e.d),on:e.tp&&!e.tp.fin}:null; }).filter(Boolean); if(!R.length) return null; const T=R.reduce((s,r)=>s+r.t,0), P=R.reduce((s,r)=>s+(r.p||0),0);
-  return sl('throw','Throwing today',`<div class="lkb-3"><div><b>${R.length}</b><span>pitchers</span></div><div><b>${T.toLocaleString()}</b><span>throws</span></div><div><b>${P}</b><span>on the mound</span></div></div><div class="lkb-c">${R.sort((a,b)=>b.on-a.on||a.n.localeCompare(b.n)).slice(0,24).map(r=>`<span class="${r.on?'on':''}">${esc(r.n)}<em>${r.t}</em></span>`).join('')}</div>`); }
+  return sl('throw','Throwing today',`<div class="lkb-3"><div><b>${R.length}</b><span>pitchers</span></div><div><b>${T.toLocaleString('en-US')}</b><span>throws</span></div><div><b>${P}</b><span>on the mound</span></div></div><div class="lkb-c">${R.sort((a,b)=>b.on-a.on||a.n.localeCompare(b.n)).slice(0,24).map(r=>`<span class="${r.on?'on':''}">${esc(r.n)}<em>${r.t}</em></span>`).join('')}</div>`); }
 function comp(){ const g=PXD.today().game; if(!g) return null; const B=PXD.board(g).slice(0,6); return B.length?sl('comp',PXD.G[g].n,`<p class="lkb-s">${esc(PXD.G[g].s)}</p>`+list(B.map(x=>[x.n,x.s+' '+PXD.G[g].u.replace(/^of.*/,'')]),1)):null; }
 function clock(){ const B=PXK.board().slice(0,6); return B.length?sl('clock','Quickest to the plate',list(B.map(x=>[x.n,Math.min(x.s||9,x.q||9).toFixed(2),x.q&&(!x.s||x.q<x.s)?'slide step':'stretch']),1)):null; }
 function order(){ const W=PXO.today(); return W.length?sl('order','Bullpens today',list(W.slice(0,6).map(w=>[w.L.map(x=>x[0]).join(', '),w.t,'']),0)):null; }
@@ -15098,7 +15098,7 @@ function card(){ return CD?sl('card','Card of the day',`<div class="lkb-cd">${CD
 const slides=()=>[...(lives=PXC.liveNow()).map(c=>()=>liveSl(c)),now,today,pairs,order,throwing,mom,cup,comp,radar,next,hitter,clock,season,quiz,card,word].map(f=>{ try{ return f(); }catch(e){ return null; } }).filter(Boolean);
 // what changes by the minute is asked for every 30 seconds; the order, partners, plan and series every two minutes
 let slowAt=0; async function fresh(){ if(Date.now()-pulled<30000) return; pulled=Date.now(); const slow=Date.now()-slowAt>115000; if(slow) slowAt=Date.now(); if(slow&&cdAt!==TODAY&&window.PXPK) PXPK.ofDay().then(c=>{ CD=c; if(c) cdAt=TODAY; }).catch(()=>{}); if(!O) PXG.loadOpp().then(async o=>{ O=o; N9=await PXG.nine(); }).catch(()=>{}); if(!X.DEMO){ await Promise.allSettled([Date.now()-threwAt>55000?(threwAt=Date.now(),PXA.fetchNew()):0,PXC.DB.pull(),PXD.DB.pull(),PXK.DB.pull(),PXV.pull(),...(slow?[PXO.pull(),PXPA.pull(),PXU.pull(),PXPC.pull(),PXS.DB.pull()]:[])]); if(slow){ if(typeof calLoad==='function') calLoad(); pracLoad(); } } }
-function paint(){ const el=document.getElementById('tvB'); if(!el) return; const L=own?own():slides(); i=(i+L.length)%L.length; const s=L[i], h=`<header><span>Cleary Pitching</span><time>${new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</time></header><section data-k="${s.k}"><h1>${esc(s.h)}</h1>${s.b}</section><footer>${L.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</footer>`; if(el._h!==h){ el._h=h; el.innerHTML=h; } fit(el); }
+function paint(){ const el=document.getElementById('tvB'); if(!el) return; const L=own?own():slides(); i=(i+L.length)%L.length; const s=L[i], h=`<header><span>Cleary Pitching</span><time>${new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</time></header><section data-k="${s.k}"><h1>${esc(s.h)}</h1>${s.b}</section><footer>${L.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</footer>`; if(el._h!==h){ el._h=h; el.innerHTML=h; } fit(el); }
 // long names or a long plan: step the type down until it all fits the screen
 function fit(el){ const s=el.querySelector('section'); let z=1; s.style.fontSize='1em'; while(s.scrollHeight>s.clientHeight+2&&z>.5){ z-=.06; s.style.fontSize=z.toFixed(2)+'em'; } }
 // the page reloads itself at midnight and when the app updates. A screen that was up comes back up.
@@ -15258,7 +15258,7 @@ const calL=(g,d)=>{ try{ return g&&Array.isArray(calD)?calD.filter(e=>e&&typeof 
 const gone=(d,t)=>d===TODAY&&Date.now()>at(d,t)+54e5;
 const calT=(g,d)=>{ const L=calL(g,d); return L.find(t=>!gone(d,t))||L[L.length-1]||''; };
 const first=(g,d)=>{ const t=(raw().t||{})[d]; const own=/^\d\d:\d\d$/.test(t||'')?t:(h=>h&&here(d,h))(h24(g&&g.t)), c=calT(g,d); return own&&!(gone(d,own)&&c>own)?own:c; };
-const at=(d,t)=>{ const x=parse(d); x.setHours(+t.slice(0,2),+t.slice(3),0,0); return x.getTime(); }, clk=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const at=(d,t)=>{ const x=parse(d); x.setHours(+t.slice(0,2),+t.slice(3),0,0); return x.getTime(); }, clk=ms=>new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 const span=ms=>{ const s=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h?`${h}:${String(m).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${m}:${String(s%60).padStart(2,'0')}`; };
 function now(){ const g=game(), d=dayOf(g), t=first(g,d); if(!t) return {g,d,t}; const p=at(d,t), L=steps().sort((a,b)=>b[1]-a[1]).map(([n,m])=>({n,m,at:p-m*6e4})), i=L.filter(x=>x.at<=Date.now()).length-1; return {g,d,t,p,L,i,today:d===TODAY,over:Date.now()>=p}; }
 // game day on the Clubhouse: pitchers go to their warm-up, coaches to the chart (chart.js puts an open chart ahead of this)
