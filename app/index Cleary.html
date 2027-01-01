@@ -12983,6 +12983,7 @@ if(open()) window.renderClasses();
 #noSig{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:60;padding:6px 12px;border-radius:99px;background:#FFC46B;color:#1a1205;font:700 14px/1.2 var(--body);pointer-events:none}
 .cc-rel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px #FFC46B} .cc-rel.o{box-shadow:inset 0 0 0 1px rgba(122,190,255,.22)} .cc-rel p{margin:0} .cc-rel span{display:block;color:#C9D7EE;font-size:15px} .cc-drop{text-align:center} .cc-drop .cc-pack{margin:0 auto 12px} .cc-drop h2{font:700 28px/1.1 var(--display);margin:0 0 12px} .px-nums.three{grid-template-columns:repeat(3,1fr)}
 .or-l small.warn{display:block;color:#FFC46B;font-size:14px;font-weight:500}
+.jb-d .gm-wide{margin:12px 0 2px} #seriesBody .or-me{margin-top:10px} .jb-e{display:flex;gap:10px;align-items:flex-end;margin-bottom:8px} .jb-e .px-in{flex:1;margin:0} .jb-e .px-mini{min-height:48px} .jb-j{font-size:15px!important;text-align:right}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13902,7 +13903,7 @@ function html(){ const g=cur(), c=X.side(); if(!g) return X.intro('No games left
   ${c?`<label class="px-in sr-m"><span>Message to the staff</span><textarea data-srm maxlength="400" rows="3" placeholder="What do you want them thinking about?">${esc(m&&m.msg||'')}</textarea></label><p class="px-note" id="srS">Pitchers see this at the top of the page.</p>`:m&&m.msg?`<div class="sr-say"><small>From your coaches</small><p>${esc(m.msg).replace(/\n/g,'<br>')}</p></div>`:''}
   ${T?`<h2 class="px-t">Hitters to know</h2>${X.DEMO?wait('Made-up hitters in the sample view.'):''}<div class="sr-h">${facts(T,O.lg).map(x=>`<div><em>${x.p.num?'#'+esc(x.p.num):'–'}</em><span><small>${x.t}</small><b>${esc(x.p.name)}</b><i>${esc(x.v)}</i></span></div>`).join('')}</div>
   <div class="px-two sr-go"><button type="button" class="px-mini" data-srx="study">Flash Cards</button><button type="button" class="px-mini" data-srx="opp">Take the quiz</button>${c?'<button type="button" class="px-mini" data-srx="print">Print dugout sheet</button><button type="button" class="px-mini" data-srx="meet">Meeting on a TV</button>':''}</div>`:O?wait(`No hitting numbers for ${esc(g.opp)} yet.`):wait(err||'Loading their numbers.')}
-  ${c?'':planBox(g)+'<a class="px-row" href="#gameday"><span><b>Game Day</b><small>Your warm-up, counted back from first pitch</small></span><em>›</em></a>'}<h2 class="px-t">More on ${esc(g.opp)}</h2>${T?teamBox(T):''}${parkBox(g)}${ours(g)}<a class="px-row sr-o" href="#opponents" data-scout="${esc(g.opp)}"><span><b>Full scouting report</b><small>Every hitter and pitcher</small></span><em>›</em></a>
+  ${c?'':planBox(g)+'<a class="px-row" href="#gameday"><span><b>Game Day</b><small>Your warm-up, counted back from first pitch</small></span><em>›</em></a>'}${window.PXJ?PXJ.card(g,()=>{ if(X.on('series')&&!typing()){ const y=scrollY; drawIt(); scrollTo(0,y); } }):''}<h2 class="px-t">More on ${esc(g.opp)}</h2>${T?teamBox(T):''}${parkBox(g)}${ours(g)}<a class="px-row sr-o" href="#opponents" data-scout="${esc(g.opp)}"><span><b>Full scouting report</b><small>Every hitter and pitcher</small></span><em>›</em></a>
   ${c?staffPlans(g):''}`; }
 function drawIt(){ X.body('series').innerHTML=html(); }
 const typing=()=>{ const a=document.activeElement; return a&&a.closest&&a.closest('#seriesBody')&&/TEXTAREA|INPUT|SELECT/.test(a.tagName); };
@@ -14329,6 +14330,43 @@ X.page('gameday',{name:'Game Day',hide:true,draw,icon:'<circle cx="12" cy="13" r
 })();
 </script>
 <script>
+// ===== Game Jobs: who charts, runs the gun and films when he is not pitching. Coaches set it, each pitcher sees his own on This Series. =====
+// jobs_list: {id:'list', L:[[key,name],...]}. One row a game day, jobs_<date>: {id, J:{key:[pid,name]}}. The fill-in button goes to whoever has had the fewest.
+(function(){
+const X=PX, DEF=[['a','Game chart'],['b','Radar gun'],['c','Video']], ppl=()=>staff().filter(({a})=>!a.coachProg);
+const DB=X.store('jobs_',()=>{ const g=nextGame(); if(!g) return []; const P=ppl(), v=P.find(x=>x.a.name==='Adam Voss')||P[0], o=P.find(x=>x!==v); return [{id:g.d,J:{a:[o.id,o.a.name],b:[v.id,v.a.name]},upd:'1'}]; });
+let edit=false, note='', q=0, gk='';
+const list=()=>{ const r=DB.get('list'); return r&&Array.isArray(r.L)&&r.L.length?r.L:DEF; }, row=d=>{ const r=DB.get(d); return r&&r.J&&typeof r.J==='object'?r.J:{}; };
+const days=g=>{ const o=[]; let d=g.d; while(d<=(g.e||g.d)&&o.length<7){ o.push(d); d=ymd(addDays(parse(d),1)); } return o; };
+// how many jobs each pitcher has had, not counting one day
+const had=skip=>{ const n={}; DB.all().filter(r=>r.J&&r.id!==skip).forEach(r=>Object.values(r.J).forEach(x=>{ if(x) n[x[0]]=(n[x[0]]||0)+1; })); return n; };
+const game=()=>{ const L=SCHED.filter(g=>(g.e||g.d)>=TODAY&&g.at!=='tourn'); return L.find(g=>g.d===gk)||L.find(g=>g.d===X.sub()[0])||L[0]; };
+function put(r){ DB.keepLocal({...r,upd:new Date().toISOString()}); clearTimeout(q); q=setTimeout(()=>Promise.all(DB.all().filter(x=>dirty.has(x.id)).map(x=>DB.put(clone(x)))).then(L=>{ dirty.clear(); say(L.includes(false)?'Saved on this phone. It sends when you have a signal.':'Saved. Each pitcher sees his job on This Series.'); }),500); dirty.add(r.id); }
+const dirty=new Set(), say=t=>{ note=t; const e=document.getElementById('jbS'); if(e) e.textContent=t; };
+function fill(d){ const J={...row(d)}, n=had(d), on=new Set(Object.values(J).filter(Boolean).map(x=>x[0])); list().forEach(([k])=>{ if(J[k]) return; const c=ppl().filter(x=>!on.has(x.id)).map(x=>({...x,r:Math.random()})).sort((a,b)=>(n[a.id]||0)-(n[b.id]||0)||a.r-b.r)[0]; if(c){ J[k]=[c.id,c.a.name]; on.add(c.id); } }); put({id:d,J}); }
+function html(){ const g=game(), L=list(), P=ppl(); if(!g) return '<a class="px-back" href="#series">‹ This Series</a>'+X.intro('No games left on the schedule.'); const D=days(g), tot=had('');
+  const pick=(d,[k,n])=>{ const c=row(d)[k]; return `<label class="px-in"><span>${esc(n)}</span><select data-jb="${d}" data-k="${esc(k)}"><option value="">Nobody yet</option>${c&&!P.some(x=>x.id===c[0])?`<option value="${esc(c[0])}" selected>${esc(c[1])}</option>`:''}${P.map(x=>`<option value="${esc(x.id)}" ${c&&c[0]===x.id?'selected':''}>${esc(x.a.name)}</option>`).join('')}</select></label>`; };
+  const C2=P.map(x=>[x.a.name,tot[x.id]||0]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  return `<a class="px-back" href="#series:${g.d}">‹ This Series</a>${X.intro(`${esc(gameVs(g).replace(/^./,c=>c.toUpperCase()))}. Who helps when he isn't pitching.`)}${D.map(d=>{ const J=row(d), open=L.some(([k])=>!J[k]), two=Object.values(J).filter(Boolean).map(x=>x[0]), dbl=two.find((x,i)=>two.indexOf(x)!==i), nm=dbl&&(C.athletes[dbl]||{}).name; return `<h2 class="px-t">${esc(X.nice(d))}</h2><div class="px-card jb-d">${L.map(j=>pick(d,j)).join('')}${nm?`<p class="px-note warn">${esc(nm)} has two jobs this day.</p>`:''}${open?`<button type="button" class="px-mini gm-wide" data-jbx="fill" data-v="${d}">Fill in the rest</button>`:''}</div>`; }).join('')}
+  <p class="px-note" id="jbS" role="status">${note||'Fill in the rest picks whoever has had the fewest jobs. Change anyone who is pitching.'}</p>
+  <details class="px-fold" data-jbo="n" ${X.jb1?'open':''}><summary>Jobs so far</summary>${C2.map(([n,c])=>`<div class="px-lr"><span>${esc(n)}</span><small></small><b>${c}</b></div>`).join('')}</details>
+  <h2 class="px-t">The jobs <button type="button" class="px-mini" data-jbx="edit">${edit?'Done':'Change them'}</button></h2>${edit?L.map(([k,n],i)=>`<div class="jb-e"><label class="px-in"><span>Job ${i+1}</span><input data-jbn="${i}" maxlength="30" value="${esc(n)}"></label>${L.length>1?`<button type="button" class="px-mini" data-jbx="cut" data-v="${i}" aria-label="Remove ${esc(n||'this job')}">Remove</button>`:''}</div>`).join('')+(L.length<8?'<button type="button" class="px-mini gm-wide" data-jbx="more">Add a job</button>':''):`<p class="px-note">${L.map(x=>esc(x[1])).join(', ')}</p>`}`; }
+function drawIt(){ if(X.on('jobs')) X.body('jobs').innerHTML=html(); }
+document.addEventListener('change',e=>{ const t=e.target, d=t.dataset&&t.dataset.jb; if(!d||!X.side()) return; const J={...row(d)}, a=C.athletes[t.value]; if(t.value&&a) J[t.dataset.k]=[t.value,a.name]; else delete J[t.dataset.k]; put({id:d,J}); const y=scrollY, k=t.dataset.k; drawIt(); scrollTo(0,y); const s=[...document.querySelectorAll('[data-jb]')].find(x=>x.dataset.jb===d&&x.dataset.k===k); if(s) s.focus({preventScroll:true}); });
+document.addEventListener('input',e=>{ const i=e.target.dataset&&e.target.dataset.jbn; if(i===undefined||!X.side()) return; const L=clone(list()); L[+i][1]=e.target.value; put({id:'list',L}); });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-jbx]'); if(!b||!X.side()) return; const k=b.dataset.jbx, L=clone(list()), y=scrollY; if(k==='fill') fill(b.dataset.v); else if(k==='edit'){ if(edit){ const n=L.filter(x=>x[1].trim()); if(n.length!==L.length) put({id:'list',L:n.length?n:clone(DEF)}); } edit=!edit; } else if(k==='cut'){ L.splice(+b.dataset.v,1); put({id:'list',L}); } else { L.push([X.uid(),'']); put({id:'list',L}); } drawIt(); scrollTo(0,y); if(k==='more'){ const I=document.querySelectorAll('[data-jbn]'); I[I.length-1].focus(); } });
+document.addEventListener('toggle',e=>{ if(e.target.dataset&&e.target.dataset.jbo) X.jb1=e.target.open; },true);
+function draw(){ if(!X.on('jobs')) return; X.sub2(false); note=''; edit=false; gk=X.sub()[0]||''; drawIt(); DB.pull().then(ch=>{ if(ch&&!X.body('jobs').contains(document.activeElement)) drawIt(); }).catch(()=>{}); }
+// This Series: coaches get the way in, a pitcher gets his own jobs and who has the rest
+let lp=0; function card(g,redraw){ if(Date.now()-lp>60000){ lp=Date.now(); DB.pull().then(ch=>{ if(ch) redraw(); }).catch(()=>{}); } const L=list(), D=days(g);
+  if(X.side()){ const n=D.reduce((a,d)=>a+L.filter(([k])=>row(d)[k]).length,0), all=D.length*L.length; return `<a class="px-row" href="#jobs:${g.d}"><span><b>Game Jobs</b><small>${n?`${n} of ${all} filled`:'Who charts, runs the gun and films'}</small></span><em>›</em></a>`; }
+  const id=PXO.me(), W=D.flatMap(d=>L.filter(([k])=>row(d)[k]).map(([k,n])=>({d,n,p:row(d)[k]}))), M=W.filter(x=>x.p[0]===id); if(!W.length) return '';
+  return `<details class="px-fold or-me"><summary><span><b>${M.length?'Your job: '+M.map(x=>esc(x.n)+(D.length>1?', '+esc(X.nice(x.d)):'')).join('. '):'Game jobs'}</b><small>${M.length?'Tap to see who has the rest':'You have none this series'}</small></span></summary>${W.map(x=>`<div class="px-lr"><span>${esc(x.p[1])}</span><small>${D.length>1?esc(X.nice(x.d)):''}</small><b class="jb-j">${esc(x.n)}</b></div>`).join('')}</details>`; }
+window.PXJ={card,pull:()=>DB.pull()};
+X.page('jobs',{name:'Game Jobs',pitcher:false,hide:true,draw,icon:'<path d="M9 4h6v3H9zM7 5H5v15h14V5h-2"/><path d="M8.500 13l2 2 4-4"/>'});
+})();
+</script>
+<script>
 // ===== Coaches' own questions: they join Today's Ten =====
 // One shared row per question (team_data 'gameq_<id>': coaches write, pitchers read). New ones are asked every day for a week, then one a day takes a turn.
 (function(){
@@ -14411,6 +14449,7 @@ if(typeof HELP!=='undefined') HELP.splice(1,0,
   ['What works with no signal?','<p>Once you have signed in on a phone, the app opens without signal. You can log throws, chart a game, play the flash cards and read This Series. Everything you log is kept on the phone and sends by itself when signal comes back. The next two opponents are saved when you open the app with signal in the week before a series. Chat, video and cards need signal.</p>'],
   ['Coaches: how do I release the cards?','<p>Open <b>Cards</b> and tap <b>Release</b>. Let them out right away, or pick a time and pitchers see a countdown until then. Until you release them, only coaches can see the set.</p>'],
   ['Coaches: how do I set throwing partners?','<p>Open <b>At Practice</b>, then <b>Partners</b>. It pairs pitchers whose plans go about the same distance and avoids pairs from recent practices. Tap two names to swap them. Each pitcher sees his partner at the top of At Practice.</p>'],
+  ['Coaches: how do I set who charts and runs the gun?','<p>Open <b>This Series</b>, then <b>Game Jobs</b>. Pick a pitcher for each job, or tap <b>Fill in the rest</b> and it goes to whoever has had the fewest. Each pitcher sees his job on This Series.</p>'],
   ['Coaches: how do I get game stats in?','<p>Open <b>Game Chart</b>. Chart it live on your phone, type it in later, or tap <b>Add stat lines</b> to bring in an Excel or CSV file. <b>Season totals</b> can save it all back out as a spreadsheet.</p>']);
 // the phone's Back button leaves the page, so this goes with it
 addEventListener('hashchange',()=>{ if(document.querySelector('#sheet:not([hidden]) .wn-l')) closeSheet(); });
