@@ -280,3 +280,7 @@ body.v2:is([data-tab="daily-work"],[data-tab="personal-plan"])[data-day="light"]
 
 @media (max-width:350px){ .nc-top .nc-av{display:none} }
 @media (min-width:900px){ .nc-club{max-width:380px} }
+/* small text that was hard to read on the dark pages */
+.v2 #tab-schedule .tvb-foot{color:#B9C9E3} .v2 #tab-schedule .tvb-live{color:#FF9DB2}
+.v2 #tab-daily-work .armph,.v2 #tab-daily-work .wd-d i{color:#06122C} .v2 .lg-done span{color:#B9C9E3} .v2 .ct-dim{color:#9FB0C8}
+.v2 #tab-schedule .addplus{color:#EEF3FA;min-height:44px}
