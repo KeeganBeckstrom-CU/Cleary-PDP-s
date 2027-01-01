@@ -9337,6 +9337,11 @@ async function afterLogin(user){
     showGate('in','Signed in, but your profile could not load: '+(err.message||err)+'. Ask your coach to check the database setup.');
   }
 }
+// One bar of signal can leave a request with no answer and no error, and every save after it waits. Twenty seconds without an answer counts as no signal, so it is sent again.
+// Only for reads and for saves that are safe to send twice. Once an answer starts, a slow download is left alone.
+function sbFetch(u,o){ o=o||{}; const s=String(u&&u.url||u), m=(o.method||'GET').toUpperCase(); let pre=''; try{ pre=new Headers(o.headers||{}).get('prefer')||''; }catch(e){}
+  if(o.signal||!/\/rest\/v1\//.test(s)||(m==='POST'&&!/merge-duplicates/.test(pre)&&!/\/rpc\/chat_/.test(s))||typeof AbortController==='undefined') return fetch(u,o);
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),20000); return fetch(u,{...o,signal:c.signal}).finally(()=>clearTimeout(t)); }
 function clearLocal(){
   SENT=null;   // signing out: stop comparing, and leave anything unsent waiting for this person's next sign-in
   S={ name:'', role:'SP', weeks:{}, overrides:{} }; LOG.entries={}; C={athletes:{},examplesRemoved:true,edits:{}};
@@ -9350,7 +9355,7 @@ if(CLOUD){
   if(!window.supabase || !window.supabase.createClient){
     showGate('in','The sign-in service did not load. Check your internet connection and refresh.');
   } else {
-    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},global:{fetch:sbFetch}});
     sb.auth.onAuthStateChange((event,session)=>{
       if(event==='PASSWORD_RECOVERY'){ showGate('reset'); }
       if(event==='SIGNED_OUT'){ ME=null; if(window.labForget) window.labForget(); clearLocal(); applyAccountUI(); showGate('in'); }
