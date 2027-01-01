@@ -9250,6 +9250,7 @@ function setSyncState(st){
 }
 window.queueSync=function(){ if(!sb||!ME) return; holdBack(); setSyncState('saving'); clearTimeout(syncTimer); syncTimer=setTimeout(pushNow,900); };
 
+const COACH_SEEN={};   // each pitcher's coach changes as last seen in the database
 async function loadTeam(){
   const note=document.getElementById('cvNote');
   try{ if(typeof loadTeamSet==='function') await loadTeamSet(); }catch(e){}
@@ -9266,6 +9267,7 @@ async function loadTeam(){
     if(!st.pid&&p.role!=='coach') return;   // signed up but has not picked a profile yet (coaches with a program have no roster profile)
     C.athletes['u-'+p.id]={ ...st, pid:st.pid||null, name:p.full_name||'Unnamed pitcher', role:st.role||'SP', grade:st.grade||null, penDay:(st.penDay==null?null:st.penDay), team:st.team||null, ht:st.ht||null, wt:st.wt||null, velo:st.velo||null, throws:st.throws||null, phone:st.phone||null, arsenal:st.arsenal||[], program:st.program||null, weeks:st.weeks||{}, overrides:st.overrides||{}, coach:(pd&&pd.coach_edits)||{weeks:{},overrides:{}}, logs:tidyLogs(pd&&pd.logs), ...(st.pxg?{pxg:unTag(st.pxg)}:{}), ...(st.pxc?{pxc:unTag(st.pxc)}:{}), sent:pd&&pd.updated_at?pd.updated_at.slice(0,10):null, syncAt:(pd&&pd.updated_at)||null, ...(p.role==='coach'?{coachProg:true}:{}) };
   });
+  Object.entries(C.athletes).forEach(([k,a])=>{ COACH_SEEN[k]=JSON.stringify(a.coach||{}); });
   keepStaff(); const nAcct=Object.keys(C.athletes).length; seedRoster(true);
   note.innerHTML=`<div class="lrow"><div><h2 class="h2" style="font-size:20px">Live staff data</h2><p class="hint">${nAcct} of ${CLEARY_ROSTER.length} pitchers have accounts. The rest show their preloaded profile. Logs show up here as players save them.</p></div><button class="btn ghost sm" type="button" id="cvRefresh">Refresh</button></div>`;
   document.getElementById('cvRefresh').onclick=()=>loadTeam().then(renderCoach);
@@ -9296,7 +9298,7 @@ function readKept(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }
 function keepMine(row){ if(!ME||window.VIEW_AS) return; try{ localStorage.setItem(MINE,JSON.stringify({u:ME.id,me:{id:ME.id,full_name:ME.full_name,role:ME.role,email:ME.email},row})); }catch(e){} }
 // the staff, with three weeks of logs: what practice, rest and the charts need
 function keepStaff(){ if(!ME||ME.role!=='coach') return; const from=ymd(addDays(todayD,-21)), A={}; Object.entries(C.athletes).forEach(([id,a])=>{ if(id.startsWith('u-')) A[id]={...a,logs:Object.fromEntries(Object.entries(a.logs||{}).filter(([k])=>k>=from))}; }); try{ localStorage.setItem(STAFF,JSON.stringify({u:ME.id,A})); }catch(e){ try{ localStorage.removeItem(STAFF); }catch(x){} } }
-function staffKept(){ const k=readKept(STAFF); if(!k||!ME||k.u!==ME.id) return false; C.athletes=k.A; C.examplesRemoved=true; seedRoster(true); return true; }
+function staffKept(){ const k=readKept(STAFF); if(!k||!ME||k.u!==ME.id) return false; C.athletes=k.A; Object.entries(C.athletes).forEach(([i,a])=>{ COACH_SEEN[i]=JSON.stringify(a.coach||{}); }); C.examplesRemoved=true; seedRoster(true); return true; }
 function openKept(user){ const k=readKept(MINE); if(!k||!user||k.u!==user.id||!k.row) return false; const D=readKept('clyTeam1'); if(!D) return false;
   ME={...k.me}; NO_SIGNAL=true; S={ name:'', role:'SP', weeks:{}, overrides:{}, ...clone(k.row.settings||{}) }; LOG.entries=tidyLogs(clone(k.row.logs||{})); SENT=snapOf(S,LOG.entries);
   const h=heldBack(user.id); if(h){ Object.entries(h.d).forEach(([d,v])=>{ if(v===null) delete LOG.entries[d]; else LOG.entries[d]={...(LOG.entries[d]||{}),...v}; }); Object.entries(h.s).forEach(([d,v])=>{ if(v===null) delete S[d]; else S[d]=v; }); }
@@ -9380,18 +9382,20 @@ if(CLOUD){
     finally{ btn.disabled=false; }
   });
   const coachTimers={};
+  // Two coaches can change the same pitcher. What each changed since his own copy was loaded is kept, and the last one wins only where both changed the same day or field.
+  const coachJoin=(id,a,theirs)=>{ const mine=a.coach=a.coach||{weeks:{},overrides:{}}; if(theirs&&window.PX&&PX.join3){ let was={}; try{ was=JSON.parse(COACH_SEEN[id]||'{}')||{}; }catch(e){} const n=PX.join3(was,mine,theirs)||{}; n.weeks=n.weeks||{}; n.overrides=n.overrides||{}; if(JSON.stringify(n)!==JSON.stringify(mine)){ Object.keys(mine).forEach(k=>{ if(!(k in n)) delete mine[k]; }); Object.assign(mine,n); try{ planCaches.delete(a); }catch(e){} } } if(theirs&&theirs.aar) mine.aar=theirs.aar; };
   window.saveCoachEdits=(id,a)=>{
     if(!sb||!ME||ME.role!=='coach') return;
     if(window.HAS_COACH_COL===false){ toast('Run the coach-edit setup in Supabase first. This change will not save yet.'); return; }
     setSyncState('saving'); clearTimeout(coachTimers[id]);
     coachTimers[id]=setTimeout(async()=>{
-      // outing reports are saved on their own, so keep the newest ones from the database (another coach may have added one since this page loaded)
-      const cur=await sb.from('player_data').select('aar:coach_edits->aar').eq('user_id',id.replace(/^u-/,'')).maybeSingle();
+      // start from what is saved right now: another coach may have changed his week or added an outing report since this page loaded
+      const cur=await sb.from('player_data').select('coach_edits').eq('user_id',id.replace(/^u-/,'')).maybeSingle();
       if(cur.error){ setSyncState('error'); toast(`Couldn't save the change for ${cvName(a.name)}. Check your connection.`); return; }
-      if(cur.data&&cur.data.aar){ a.coach=a.coach||{weeks:{},overrides:{}}; a.coach.aar=cur.data.aar; }
-      const {data,error}=await sb.from('player_data').update({coach_edits:a.coach||{}}).eq('user_id',id.replace(/^u-/,'')).select('user_id');
+      coachJoin(id,a,cur.data&&cur.data.coach_edits); const sent=JSON.stringify(a.coach);
+      const {data,error}=await sb.from('player_data').update({coach_edits:JSON.parse(sent)}).eq('user_id',id.replace(/^u-/,'')).select('user_id');
       if(error||!data||!data.length){ setSyncState('error'); toast(`Couldn't save the change for ${cvName(a.name)}. Check the coach-edit setup in Supabase.`); }
-      else setSyncState('saved');
+      else { COACH_SEEN[id]=sent; setSyncState('saved'); }
     },600);
   };
   window.refreshCoach=async()=>{
@@ -13084,7 +13088,7 @@ const n1=(n,w)=>n+' '+w+(String(n)==='1'?'':w==='pitch'?'es':'s');   // 1 throw,
 // classes come from the Classes tab. cls(): the words for a pitcher whose class runs into something, or nothing
 const clsT=n=>`${Math.floor(n/60)%12||12}:${String(n%60).padStart(2,'0')}`, cls=f=>{ try{ const n=window.CLS?f(window.CLS):0; return n?`In class until ${clsT(n)}`:''; }catch(e){ return ''; } };
 let clsAt=0; const clsPull=redraw=>{ if(DEMO||!window.CLS||Date.now()-clsAt<60000) return; clsAt=Date.now(); CLS.pull().then(ch=>{ if(ch) redraw(); }).catch(()=>{}); };
-return {DV,canon,cls,clsPull,n1,mineOf,mineSet,look,DEMO,$,jget,jset,side,uid,first,nice,ic,signed,store:mk,page,body,on,sub,go,P,top,intro,sub2,paper,print};
+return {DV,canon,join3,cls,clsPull,n1,mineOf,mineSet,look,DEMO,$,jget,jset,side,uid,first,nice,ic,signed,store:mk,page,body,on,sub,go,P,top,intro,sub2,paper,print};
 })();
 </script>
 <script>
