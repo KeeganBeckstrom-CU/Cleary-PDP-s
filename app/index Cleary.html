@@ -5687,12 +5687,13 @@ function pitcherChatCard(){
 }
 
 // ===== Shared bottom sheet for explanations and Help =====
+let sheetN=0;
 function showSheet(html,lbl){
   const sh=document.getElementById('sheet');
   sh.querySelector('.sheet-p').setAttribute('aria-label',lbl||'Info');
   document.getElementById('sheetBody').innerHTML=html;
-  sheetReturn=document.activeElement; sh.dataset.at=location.hash;
-  sh.hidden=false; requestAnimationFrame(()=>sh.classList.add('on')); setTimeout(()=>{ if(!sh.hidden) sh.classList.add('on'); },80);
+  sheetReturn=document.activeElement; sh.dataset.at=location.hash; const n=++sheetN;   // each open and close has a number, so a late timer from an earlier one does nothing
+  sh.hidden=false; requestAnimationFrame(()=>{ if(n===sheetN) sh.classList.add('on'); }); setTimeout(()=>{ if(n===sheetN&&!sh.hidden) sh.classList.add('on'); },80);
   document.getElementById('sheetClose').focus();
 }
 const KIND_INT={live:'high',pen:'high',sb:'high',toss:'high',mod:'mod',light:'light',nothrow:'none',off:'off'};
@@ -6154,12 +6155,12 @@ function openSheet(drill, reps, routine, url){
     ${url?`<a class="btn ghost yt" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${svg('play')}Open on YouTube</a><p class="hint">If the video doesn't play here, use Open on YouTube.</p>`:''}
     ${eq.length?`<div class="need" style="border:0;padding:8px 0 0"><span>${esc(routine)} needs</span>${eq.map(x=>`<em>${equipIcon(x)}${esc(x)}</em>`).join('')}</div>`:''}`;
   const sh=document.getElementById('sheet'); sheetReturn=document.activeElement;
-  sh.hidden=false; requestAnimationFrame(()=>sh.classList.add('on')); setTimeout(()=>{ if(!sh.hidden) sh.classList.add('on'); },80);
+  const n=++sheetN; sh.hidden=false; requestAnimationFrame(()=>{ if(n===sheetN) sh.classList.add('on'); }); setTimeout(()=>{ if(n===sheetN&&!sh.hidden) sh.classList.add('on'); },80);
   document.getElementById('sheetClose').focus();
 }
 function closeSheet(){
-  const sh=document.getElementById('sheet'); sh.classList.remove('on');
-  setTimeout(()=>{ if(sh.classList.contains('on')) return; sh.hidden=true; document.getElementById('sheetBody').innerHTML=''; if(sheetReturn&&sheetReturn.focus) sheetReturn.focus(); },200);
+  const sh=document.getElementById('sheet'); sh.classList.remove('on'); const n=++sheetN;
+  setTimeout(()=>{ if(n!==sheetN) return; sh.hidden=true; document.getElementById('sheetBody').innerHTML=''; if(sheetReturn&&sheetReturn.focus) sheetReturn.focus(); },200);
 }
 document.addEventListener('click',e=>{
   const a=e.target.closest('a.vid[data-drill]'); if(!a) return;
@@ -13002,7 +13003,7 @@ if(open()) window.renderClasses();
 .cu-t{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px} .cu-t section{min-width:0;padding:10px;border-radius:16px;background:linear-gradient(180deg,#0D4B9C,#0A2450)} .cu-t .t1{background:linear-gradient(180deg,#A40C39,#3E0B24)} .cu-t h3{margin:2px 4px 8px;font:700 20px/1 var(--display);color:#fff} .cu-t h3 small{font-weight:400;font-size:15px} .cu-t button,.cu-t span{display:flex;align-items:center;width:100%;min-height:44px;margin:0 0 6px;padding:6px 10px;border:0;border-radius:10px;background:rgba(2,8,24,.45);color:#fff;font:500 15px/1.2 var(--body);text-align:left;overflow-wrap:anywhere} .cu-t span{min-height:36px} .cu-t .me{background:#fff;color:#0A2450;font-weight:700}
 .pc-g{display:grid;gap:12px;margin-bottom:12px} .pc-c{min-width:0;padding:14px 16px;border-radius:18px;background:linear-gradient(160deg,#0D4B9C,#0A2450);color:#fff} .pc-c.wait{background:#0A1B3C} .pc-c.low{background:linear-gradient(160deg,#C40D42,#5A0A26)} .pc-c small{display:block;font-size:.875em;color:#D5E2F7} .pc-c h2{margin:2px 0 6px;font:700 1.45em/1.1 var(--display);color:#fff;overflow-wrap:anywhere} .pc-c>b{display:block;font:700 3.6em/.95 var(--display);font-variant-numeric:tabular-nums} .pc-c>i{display:block;height:.5em;margin:.6em 0 0;border-radius:1em;background:rgba(0,0,0,.35);overflow:hidden} .pc-c u{display:block;height:100%;background:#fff} .pc-c p{margin:.6em 0 0;font-size:.95em;color:#E6EEFB;overflow-wrap:anywhere}
 #tvB .pc-g{height:100%;grid-template-columns:1fr 1fr;gap:.8em;margin:0} #tvB .pc-g.n1,#tvB .pc-g.n3>:first-child{grid-column:1/-1} #tvB .pc-g.n1{grid-template-columns:1fr} #tvB .pc-c{padding:.8em 1em} #tvB .pc-c>b{font-size:4.2em} #tvB .n1 .pc-c>b{font-size:8em} @media (max-aspect-ratio:1/1){ #tvB .pc-g{grid-template-columns:1fr} } .pc-l h2{margin-bottom:0}
-.px-row.pc-s{margin-bottom:12px} .px-row.pc-s small{text-transform:none;letter-spacing:0;font:400 14px/1.3 var(--body);color:#C9D7EE} #pcB>*{margin-bottom:12px}
+.px-row.pc-s{margin-bottom:12px} .px-row.pc-s small{text-transform:none;letter-spacing:0;font:400 14px/1.3 var(--body);color:#C9D7EE} #pcBody>*{margin-bottom:12px}
 .px .pr-ln .px-row b{color:#fff}
 .mo-c>div{padding:10px 0;border-top:1px solid rgba(160,190,240,.16)} .mo-c>div:first-child{border-top:0} .mo-c b{display:block;font:700 21px/1.15 var(--display);color:#fff} .mo-c span{font-size:15px;color:#FF9DB1;font-weight:600} .mo-c small{margin-left:8px;font-size:14px;color:#C9D7EE}
 .mo-t{display:grid;grid-template-columns:1fr 1fr;gap:1em} .mo-t.n1{grid-template-columns:1fr} .mo-t>div{padding:1em 1.1em;border-radius:18px;background:linear-gradient(150deg,#B30C3E,#0A2450)} .mo-t b{display:block;font:700 2em/1.05 var(--display)} .mo-t span{display:block;margin-top:.35em;font-size:1.25em} .mo-t small{color:#D5E2F7} @media (max-aspect-ratio:1/1){ .mo-t{grid-template-columns:1fr} }
@@ -13027,6 +13028,8 @@ body[data-off~="games"] [data-srx="study"],body[data-off~="games"] [data-srx="op
 .gm-vid{position:relative;margin-top:6px;border-radius:16px;overflow:hidden;background:#040B1C;min-height:200px;display:grid;place-items:center} .gm-vid video{display:block;width:100%;max-height:44vh;object-fit:contain} .gm-vid p{position:absolute;inset:0;margin:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:16px;text-align:center;color:#DCE7F8} .gm-vid p[hidden]{display:none}
 .ft-add{position:relative;cursor:pointer;margin:12px 0} .ft-add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer} .ft-add:focus-within{outline:3px solid #7ABEFF;outline-offset:2px} .ft-add.off{opacity:.6} .ft-r{gap:8px} .ft-r>span{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap} .ft-r i{width:12px;height:12px;border-radius:50%;flex:none} .ft-r small{flex-basis:100%;color:#B9C9E3} .ft-p{margin:12px 0} .ft-p button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #7ABEFF;background:#17498F}
 @media (max-width:350px){.ft-p,.gm-q:has(.gm-vid)+.gm-opts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.pr-top{margin:0 0 10px;border-radius:16px;overflow:hidden;background:rgba(14,38,84,.9);box-shadow:inset 0 0 0 1px rgba(122,190,255,.22)} .px .pr-top>*{margin:0;padding:8px 14px;border:0;border-radius:0;background:none;box-shadow:none;min-height:44px} .px .pr-top>*+*{border-top:1px solid rgba(122,190,255,.16)} .px .pr-top b{font:700 19px/1.2 var(--display)} .px .pr-top .or-me{background:rgba(166,11,56,.38);padding:0 14px} .pr-top .pa-me{display:grid;align-content:center}
+.pr-kinds button{flex:1 1 0;min-width:0;padding:4px 2px} .pr-kinds em{display:block;margin:1px 0 0;font-size:13px;line-height:1} .px .pr-plan{padding-top:10px;padding-bottom:12px}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13411,12 +13414,13 @@ async function awake(){ try{ if('wakeLock' in navigator&&X.on('practice')&&!X.si
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) awake(); });
 
 function pitcherHTML(){ const p=dayPlan(TODAY), g=goal(p), t=tp(), n=tot(t), pp=planPitches(p), pl=t&&t.fin;
-  const head=(window.PXO&&!pl?PXO.card(()=>{ if(X.on('practice')&&!X.side()) draw(); }):'')+(window.PXPA&&!pl?PXPA.card(()=>{ if(X.on('practice')&&!X.side()) draw(); }):'')+`<div class="px-card pr-plan"><div><span>Today's plan</span><b>${esc(p?(p.event&&p.kind!=='nothrow'?p.event:label(p)):'Nothing planned')}</b>${g?`<small>${rng(g.t)} throws, out to ${rng(g.d)} feet${pp?`, ${pp} pitches`:''}</small>`:p?'<small>No throwing on the plan. Check with your coach before you throw.</small>':''}</div><div class="pr-tot"><b>${n}</b><span>throws</span></div>${g?`<i class="pr-bar"><u style="width:${Math.min(100,n/(g.t[1]||g.t[0])*100)}%" class="${g.t[1]&&n>g.t[1]?'over':n>=g.t[0]?'in':''}"></u></i>`:''}</div>`;
+  const day=PXPC.strip()+(window.PXO&&!pl?PXO.card(()=>{ if(X.on('practice')&&!X.side()) draw(); }):'')+(window.PXPA&&!pl?PXPA.card(()=>{ if(X.on('practice')&&!X.side()) draw(); }):''), head=(day?`<div class="pr-top">${day}</div>`:'')+`<div class="px-card pr-plan"><div><span>Today's plan</span><b>${esc(p?(p.event&&p.kind!=='nothrow'?p.event:label(p)):'Nothing planned')}</b>${g?`<small>${rng(g.t)} throws, out to ${rng(g.d)} feet${pp?`, ${pp} pitches`:''}</small>`:p?'<small>No throwing on the plan. Check with your coach before you throw.</small>':''}</div><div class="pr-tot"><b>${n}</b><span>throws</span></div>${g?`<i class="pr-bar"><u style="width:${Math.min(100,n/(g.t[1]||g.t[0])*100)}%" class="${g.t[1]&&n>g.t[1]?'over':n>=g.t[0]?'in':''}"></u></i>`:''}</div>`;
   if(pl){ if(!pk){ pk=1; PXPK.out().then(ok=>{ if(ok&&X.on('practice')&&(tp()||{}).fin) draw(); }); } return head+doneHTML(t,ent())+PXPK.row()+`<button type="button" class="px-mini" data-pr="again">I'm throwing more</button>`+cmp(); }
   const b=t&&t.b.find(z=>z.k===on), m=MOUND.includes(on), A=ars(); auto(); if(!A.includes(pt)) pt=A[0];
-  return head+`<div class="pr-kinds" role="group" aria-label="What are you doing?">${K.map(([k,l])=>{ const z=t&&t.b.find(y=>y.k===k), c=z?cnt(z):0; return `<button type="button" data-pr="kind" data-v="${k}" aria-pressed="${on===k}">${l}${c?`<em>${c}</em>`:''}</button>`; }).join('')}</div>
+  return head+`<div class="pr-kinds" role="group" aria-label="What are you doing?">${K.map(([k,l])=>{ const z=t&&t.b.find(y=>y.k===k), c=z?cnt(z):0; return `<button type="button" data-pr="kind" data-v="${k}" aria-pressed="${on===k}" aria-label="${l}${c?', '+c:''}">${SH[k]||l}${c?`<em>${c}</em>`:''}</button>`; }).join('')}</div>
   ${m?moundHTML(b||{k:on,p:{}},A,pp):throwHTML(b||{k:on,n:0,d:K.find(z=>z[0]===on)[2]})}
   <div class="px-more two"><button type="button" data-pr="undo" ${hist.length?'':'disabled'}>Undo</button><button type="button" data-pr="finish" class="pr-fin" ${n?'':'disabled'}>Finish throwing</button></div><p class="px-note">Every tap saves to today's log. Your coaches see it as you go.</p>`+cmp(); }
+const SH={catch:'Catch',long:'Long',flat:'Flat',pen:'Pen',live:'Live'};
 const cmp=()=>{ const g=PXD.today().game, m=((ent()||{}).tc||{})[g]; return `<a class="px-row pr-c" href="#compete"><span><b>Compete</b><small>${g?`Today's game: ${PXD.G[g].n}`:'Bullpen games with a staff board'}</small></span><em>${m!=null?m:'›'}</em></a><a class="px-row pr-c" href="#twenty"><span><b>20 Seconds</b><small>The pitch clock, with your routine on it</small></span><em>›</em></a>${radar()}`; };
 // his speeds, only once a coach has had the gun on him
 let rT=0; const radar=()=>{ if(!window.PXV) return ''; if(Date.now()-rT>6e5){ rT=Date.now(); PXV.pull().then(ch=>{ if(ch&&X.on('practice')&&!X.side()) draw(); }).catch(()=>{}); } return PXV.has()?`<a class="px-row pr-c" href="#radar"><span><b>Radar</b><small>Your bullpen speeds</small></span><em>›</em></a>`:''; };
@@ -13458,7 +13462,7 @@ function whoSheet(id){ const r=rows().find(x=>x.id===id); if(!r) return; showShe
 // made-up practice for the preview
 let sampled=false; function sample(){ if(!X.DEMO||sampled) return; sampled=true; staff().slice(0,14).forEach(({a},i)=>{ a.logs=a.logs||{}; if(a.logs[TODAY]||i%5===4) return; const m=i%3===0, b=[{k:'catch',n:18+i*2,d:90}]; if(i%2) b.push({k:'long',n:14+i,d:[150,180,120][i%3]}); if(m) b.push({k:'pen',p:{FB:[12+i,8+Math.floor(i*.6)],SL:[6,3+i%3],CH:[4,2]}}); const t={st:now(),b,...(i%4?{fin:now()}:{})}; a.logs[TODAY]={i:m?'high':'mod',t:tot(t),d:far(t),tp:t,...(m?{e:'pen',p:mound(t)}:{}),...(t.fin?{a:[8,9,7,6,9][i%5],r:70}:{}),...(i===3?{pn:'y',pa:['elbow'],a:5}:{})}; }); }
 
-let whose=null; function draw(){ const el=X.body('practice'); if(!el) return; if(whose!==(window.VIEW_AS||'')){ whose=window.VIEW_AS||''; hist=[]; } const c=X.side(); X.sub2(!c&&fol&&on==='pen'&&!(tp()||{}).fin); if(c){ sample(); X.clsPull(()=>{ if(X.on('practice')&&X.side()) el.innerHTML=coachHTML(); }); } el.innerHTML=c?coachHTML():PXPC.strip()+pitcherHTML(); clearTimeout(poll); if(c){ const tick=async()=>{ if(!X.on('practice')||!X.side()) return; if(!document.hidden&&(await fetchNew(),true)&&X.on('practice')&&document.getElementById('sheet').hidden){ const y=scrollY; el.innerHTML=coachHTML(); scrollTo(0,y); } poll=setTimeout(tick,15000); }; poll=setTimeout(tick,Date.now()-got>8000?50:15000); } else awake(); }
+let whose=null; function draw(){ const el=X.body('practice'); if(!el) return; if(whose!==(window.VIEW_AS||'')){ whose=window.VIEW_AS||''; hist=[]; } const c=X.side(); X.sub2(!c&&fol&&on==='pen'&&!(tp()||{}).fin); if(c){ sample(); X.clsPull(()=>{ if(X.on('practice')&&X.side()) el.innerHTML=coachHTML(); }); } el.innerHTML=c?coachHTML():pitcherHTML(); clearTimeout(poll); if(c){ const tick=async()=>{ if(!X.on('practice')||!X.side()) return; if(!document.hidden&&(await fetchNew(),true)&&X.on('practice')&&document.getElementById('sheet').hidden){ const y=scrollY; el.innerHTML=coachHTML(); scrollTo(0,y); } poll=setTimeout(tick,15000); }; poll=setTimeout(tick,Date.now()-got>8000?50:15000); } else awake(); }
 const A={ follow:()=>{ fol=!fol; folAt=-1; X.jset('clyPXfol',fol); draw(); }, recap:()=>recapSheet(), copyrec:async()=>{ const s=document.getElementById('prRs'); try{ await navigator.clipboard.writeText(recapText()); s.textContent='Copied.'; }catch(e){ s.textContent='Your phone blocked the copy. Press and hold the text above to copy it.'; } },
   kind:b=>{ on=b.dataset.v; draw(); }, pt:b=>{ pt=b.dataset.v; draw(); },
   add:b=>{ snap(); buzz(); put(t=>{ const z=block(t,on); z.n=Math.min(400,(z.n||0)+ +b.dataset.v); }); }, dist:b=>{ snap(); put(t=>{ block(t,on).d=+b.dataset.v; }); },
@@ -14252,7 +14256,7 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
   const a=at(pick), b=at(id), man=i=>{ const z=due().find(v=>v.id===i); return [i,z?z.n:'Pitcher',z?z.f:0]; };
   if(a&&b){ [P[a[0]][a[1]],P[b[0]][b[1]]]=[P[b[0]][b[1]],P[a[0]][a[1]]]; } else if(a) P[a[0]].push(man(id)); else if(b) P[b[0]].push(man(pick)); else P.push([man(pick),man(id)]); save(P); scrollTo(0,y); });
 let lp=0; function card(redraw){ if(Date.now()-lp>60000){ lp=Date.now(); DB.pull().then(ch=>{ if(ch) redraw(); }).catch(()=>{}); } const id=PXO.me(), g=((row()||{P:[]}).P).find(g=>g.some(x=>x[0]===id)); if(!g||g.length<2) return ''; const m=g.find(x=>x[0]===id), O=g.filter(x=>x!==m), d=O.find(x=>x[2]&&m[2]&&x[2]!==m[2]);
-  return `<div class="pa-me"><b>${O.length>1?'Your partners':'Your partner'}: ${O.map(x=>esc(x[1])).join(' and ')}</b><small>${d?`His plan goes to ${d[2]>180?'180 or more':d[2]} feet, yours to ${m[2]>180?'180 or more':m[2]}.`:'Same distance as you today.'}</small></div>`; }
+  return `<div class="pa-me"><b>${O.length>1?'Your partners':'Your partner'}: ${O.map(x=>esc(x[1])).join(' and ')}</b>${d?`<small>His plan goes to ${d[2]>180?'180 or more':d[2]} feet, yours to ${m[2]>180?'180 or more':m[2]}.</small>`:''}</div>`; }
 function drawIt(){ if(X.on('partners')) X.body('partners').innerHTML=coachHTML(); }
 function draw(){ if(!X.on('partners')) return; X.sub2(false); note=''; pick=null; drawIt(); X.clsPull(()=>{ if(!pick) drawIt(); }); DB.pull().then(ch=>{ if(ch&&!pick) drawIt(); }).catch(()=>{}); }
 window.PXPA={card,make,today:()=>((row()||{P:[]}).P).map(g=>g.map(x=>x[1])),pull:()=>DB.pull(),count:()=>((row()||{P:[]}).P).length};
