@@ -5691,7 +5691,7 @@ function showSheet(html,lbl){
   const sh=document.getElementById('sheet');
   sh.querySelector('.sheet-p').setAttribute('aria-label',lbl||'Info');
   document.getElementById('sheetBody').innerHTML=html;
-  sheetReturn=document.activeElement;
+  sheetReturn=document.activeElement; sh.dataset.at=location.hash;
   sh.hidden=false; requestAnimationFrame(()=>sh.classList.add('on')); setTimeout(()=>{ if(!sh.hidden) sh.classList.add('on'); },80);
   document.getElementById('sheetClose').focus();
 }
@@ -6159,7 +6159,7 @@ function openSheet(drill, reps, routine, url){
 }
 function closeSheet(){
   const sh=document.getElementById('sheet'); sh.classList.remove('on');
-  setTimeout(()=>{ sh.hidden=true; document.getElementById('sheetBody').innerHTML=''; if(sheetReturn&&sheetReturn.focus) sheetReturn.focus(); },200);
+  setTimeout(()=>{ if(sh.classList.contains('on')) return; sh.hidden=true; document.getElementById('sheetBody').innerHTML=''; if(sheetReturn&&sheetReturn.focus) sheetReturn.focus(); },200);
 }
 document.addEventListener('click',e=>{
   const a=e.target.closest('a.vid[data-drill]'); if(!a) return;
@@ -13096,6 +13096,10 @@ const n1=(n,w)=>n+' '+w+(String(n)==='1'?'':w==='pitch'?'es':'s');   // 1 throw,
 // classes come from the Classes tab. cls(): the words for a pitcher whose class runs into something, or nothing
 const clsT=n=>`${Math.floor(n/60)%12||12}:${String(n%60).padStart(2,'0')}`, cls=f=>{ try{ const n=window.CLS?f(window.CLS):0; return n?`In class until ${clsT(n)}`:''; }catch(e){ return ''; } };
 let clsAt=0; const clsPull=redraw=>{ if(DEMO||!window.CLS||Date.now()-clsAt<60000) return; clsAt=Date.now(); CLS.pull().then(ch=>{ if(ch) redraw(); }).catch(()=>{}); };
+// leaving the page closes its pop-up: a back swipe left it open with buttons for a chart that was no longer there
+const sheetEl=()=>document.getElementById('sheet'), stale=()=>{ const s=sheetEl(); return s&&!s.hidden&&s.querySelector('.px-sh')&&s.dataset.at!==undefined&&s.dataset.at!==location.hash; };
+addEventListener('hashchange',()=>{ if(stale()) closeSheet(); });
+document.addEventListener('click',e=>{ if(stale()&&sheetEl().contains(e.target)&&!e.target.closest('#sheetClose,#sheetBackdrop')){ e.preventDefault(); e.stopPropagation(); closeSheet(); } },true);
 return {DV,canon,join3,cls,clsPull,n1,mineOf,mineSet,look,DEMO,$,jget,jset,side,uid,first,nice,ic,signed,store:mk,page,body,on,sub,go,P,top,intro,sub2,paper,print};
 })();
 </script>
