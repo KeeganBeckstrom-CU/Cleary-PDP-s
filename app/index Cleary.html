@@ -13090,7 +13090,10 @@ body[data-off~="games"] [data-srx="study"],body[data-off~="games"] [data-srx="op
 // Shared rows are kept in team_data (coaches write, pitchers read), so no database setup is needed. Every row is saved on this phone first and sent when there is a signal.
 window.PX=(function(){
 const DEMO=!!window.PREVIEW_DB&&!(window.WLN_SUPABASE_URL)||!window.CLOUD_MODE, $=(s,r=document)=>r.querySelector(s);
-const jget=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } }, jset=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } };
+// A phone with no space left: first let go of copies that can be downloaded again, then keep it in memory so it still sends, and say so once.
+const MEM={}; let fullSaid=false; const SPARE=['clyPXbin','clyOpp1','clyStaff1'], SET=Storage.prototype.setItem;
+Storage.prototype.setItem=function(k,v){ try{ return SET.call(this,k,v); }catch(e){ if(this!==localStorage||SPARE.includes(k)) throw e; SPARE.forEach(x=>{ try{ this.removeItem(x); }catch(_){} }); try{ return SET.call(this,k,v); }catch(e2){ if(!fullSaid&&/^cly/i.test(k)){ fullSaid=true; setTimeout(()=>{ try{ toast('This phone is out of space. Stay in the app until you have a signal.'); }catch(_){} },400); } throw e2; } } };
+const jget=(k,d)=>{ if(k in MEM) return JSON.parse(MEM[k]); try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } }, jset=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); delete MEM[k]; return true; }catch(e){ MEM[k]=JSON.stringify(v); return false; } };
 const side=()=>isCoachUser()&&!window.VIEW_AS, uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7), first=n=>String(n||'').split(' ')[0];
 const signed=()=>typeof sb!=='undefined'&&!!sb&&typeof ME!=='undefined'&&!!ME;
 const nice=k=>{ const d=parse(k); return `${DOW[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}`; };
@@ -13129,7 +13132,7 @@ function store(pre,seed,merge,guard){ const auto=!merge&&!guard, BK='clyPX_'+pre
   async function put(x){ seedIt(); hold(x.id); x.upd=new Date().toISOString(); R[x.id]=x; const ok=keep(); if(DEMO) return ok; jset(W,[...new Set([...wait(),x.id])]); try{ await push(); err=false; return true; }catch(e){ err=true; return false; } }
   let sending=false; const again=async()=>{ if(sending||DEMO||!wait().length||!signed()||!isCoachUser()||navigator.onLine===false) return; sending=true; try{ await push(); err=false; }catch(e){ err=true; } sending=false; };
   addEventListener('online',again); setInterval(again,8000);
-  return {all:()=>Object.values(seedIt()).filter(x=>!x.del), get:id=>seedIt()[id]&&!R[id].del?R[id]:null, put, one, take, keepLocal(x){ seedIt(); hold(x.id); R[x.id]=x; keep(); if(!DEMO) jset(W,[...new Set([...wait(),x.id])]); }, drop:id=>put({id,del:true}), pull, waiting:()=>!DEMO&&wait().length>0, failed:()=>err, clear(){ R={}; seen={}; try{ localStorage.removeItem(BK); localStorage.removeItem(K); localStorage.removeItem(W); }catch(e){} }}; }
+  return {all:()=>Object.values(seedIt()).filter(x=>!x.del), get:id=>seedIt()[id]&&!R[id].del?R[id]:null, put, one, take, keepLocal(x){ seedIt(); hold(x.id); R[x.id]=x; keep(); if(!DEMO) jset(W,[...new Set([...wait(),x.id])]); }, drop:id=>put({id,del:true}), pull, waiting:()=>!DEMO&&wait().length>0, failed:()=>err, clear(){ R={}; seen={}; [BK,K,W].forEach(k=>delete MEM[k]); try{ localStorage.removeItem(BK); localStorage.removeItem(K); localStorage.removeItem(W); }catch(e){} }}; }
 const stores=[]; const mk=(p,s,m,g)=>{ const x=store(p,s,m,g); stores.push(x); return x; };
 if(typeof clearLocal==='function'){ const f=clearLocal; clearLocal=function(){ f.apply(this,arguments); stores.forEach(s=>s.clear()); }; }
 // ---------- pages ----------
@@ -14221,7 +14224,7 @@ function overHTML(s){ const g=R.g, o=G[g], pc=s.n?Math.round(s.st/s.n*100):0; if
   ${!R.pid&&!X.side()&&!R.added?`<div class="px-card"><h2>Count these in today's throwing?</h2><p class="px-note">${X.n1(s.n,'pitch')}. Skip it if you already tapped them in At Practice.</p><div class="px-two cp-two"><button type="button" class="px-send" data-cp="count">Yes, add them</button><button type="button" class="px-mini" data-cp="nocount">Skip</button></div></div>`:''}
   <button type="button" class="px-send" data-cp="again">Go again</button><button type="button" class="px-mini gm-wide" data-cp="quit">See the board</button>`; }
 function keep(g,s){ const b=board(g), top=b.filter(x=>x.p===(R.pid||me()))[0]; R.best=!top||better(g,s.s,top.s)!==top.s; if(R.pid){ share([R.pid,(C.athletes[R.pid]||{}).name,g,s.s]).then(ok=>{ if(ok===false) toast('Saved on this phone. It sends when you have a signal.'); }); return; } if(X.side()) return; const e=LOG.entries[TODAY]||{}; delete e.fromPlan; e.tc={...(e.tc||{}),[g]:better(g,s.s,(e.tc||{})[g])}; if(!e.at) e.at=new Date().toISOString(); LOG.entries[TODAY]=e; saveLog(); }
-function homeHTML(){ const c=X.side(), t=today().game, v=view||t||'glove', B=board(v);
+function homeHTML(){ const c=X.side(), t=G[today().game]?today().game:null, v=G[view]?view:t||'glove', B=board(v);
   const card=k=>`<button type="button" class="cp-g ${k===t?'t':''}" data-cp="${c?'who':'start'}" data-g="${k}"><span>${k===t?'<small>Today\'s game</small>':''}<b>${G[k].n}</b><p>${G[k].s}</p></span>${mine()[k]!=null&&!c?`<em>${mine()[k]}</em>`:''}</button>`;
   return '<a class="px-back" href="#practice">‹ At Practice</a>'+X.intro(c?'Bullpen games you can run at practice. You tap, he throws.':'Bullpen games. Hand your phone to your catcher or partner and throw.')+(!c&&noThrow()?'<p class="px-note warn">There is no throwing on your plan today. Check with your coach before you play.</p>':'')+(c?`<label class="px-in"><span>Today's game for the staff</span><select data-cpt><option value="">None</option>${Object.keys(G).map(k=>`<option value="${k}" ${k===t?'selected':''}>${G[k].n}</option>`).join('')}</select></label>`:'')+`<div class="cp-l">${Object.keys(G).sort((a,b)=>(b===t)-(a===t)).map(card).join('')}</div>
   <h2 class="px-t">This week's board</h2><label class="px-in cp-pick"><span class="sr">Which game</span><select data-cpv aria-label="Which game">${Object.keys(G).map(k=>`<option value="${k}" ${k===v?'selected':''}>${G[k].n}</option>`).join('')}</select></label>
@@ -14235,7 +14238,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 document.addEventListener('change',e=>{ const t=e.target; if(t.dataset.cpv!==undefined){ view=t.value; t.blur(); draw(); } else if(t.dataset.cpt!==undefined){ const v=t.value; t.blur(); view=v; share(null,v).then(ok=>{ toast(ok===false?'Not saved yet. Check your connection.':v?`${G[v].n} is today's game`:'No game today'); draw(); }); } });
 addEventListener('hashchange',()=>{ if(!/^#compete/.test(location.hash)) R=null; });
 X.page('compete',{name:'Compete',hide:true,draw,icon:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5.5H4v1.5a3 3 0 0 0 3 3M17 5.5h3v1.5a3 3 0 0 1-3 3M12 14v3.5M8.5 20.5h7M10 17.5h4"/>'});
-window.PXD={G,DB,board,today,start};
+window.PXD={G,DB,board,today:()=>{ const r=today(); return r.game&&!G[r.game]?{...r,game:null}:r; },start};
 })();
 </script>
 <script>
