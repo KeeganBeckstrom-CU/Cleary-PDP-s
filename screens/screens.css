@@ -284,3 +284,5 @@ body.v2:is([data-tab="daily-work"],[data-tab="personal-plan"])[data-day="light"]
 .v2 #tab-schedule .tvb-foot{color:#B9C9E3} .v2 #tab-schedule .tvb-live{color:#FF9DB2}
 .v2 #tab-daily-work .armph,.v2 #tab-daily-work .wd-d i{color:#06122C} .v2 .lg-done span{color:#B9C9E3} .v2 .ct-dim{color:#9FB0C8}
 .v2 #tab-schedule .addplus{color:#EEF3FA;min-height:44px}
+/* long pop-ups: Close stays in reach while you scroll */
+#sheet .sheet-x{position:sticky!important;top:10px;float:right;margin:-11px -6px -29px 0;z-index:3}
