@@ -12536,12 +12536,13 @@ async function call(n,a){ if(DEMO) return demo(n,a); const r=await sb.rpc(n,a||{
 // ---------- keeping up to date ----------
 const signed=()=>DEMO?!document.body.classList.contains('gated'):typeof sb!=='undefined'&&!!sb&&typeof ME!=='undefined'&&!!ME;
 let sideWas=null; function flip(){ const k=side()+'|'+(window.VIEW_AS||''); if(sideWas!==null&&k!==sideWas&&DEMO&&signed()){ F=demo('chat_feed'); M=[]; } else if(sideWas!==null&&k!==sideWas){ last=0; } sideWas=k; }
+let missed=false;
 async function sync(){
   if(busy||!signed()||OK===false) return; busy=true; last=Date.now();
-  try{ const was=JSON.stringify(F), who=looking()&&!DEMO; let f=await call('chat_feed'); if(f===null||!Array.isArray(f.chats)){ OK=false; F=null; return; } OK=true;
+  try{ const was=JSON.stringify(F), who=looking()&&!DEMO; let f=await call('chat_feed'); if(f===null||!Array.isArray(f.chats)){ OK=false; F=null; if(onChat()) renderChat(); return; } OK=true; missed=false;
     if(who){ const id='p-'+String(window.VIEW_AS).replace(/^u-/,''); f={coach:false,off:[],alerts:[],chats:f.chats.filter(c=>c.id==='staff'||c.id===id).map(c=>({...c,unread:0,title:c.id===id?'Cleary coaches':c.title}))}; }
     F=f; if(openId&&onChat()) await pullOpen(); if(JSON.stringify(F)!==was) paint(); }
-  catch(e){ if(OK===null&&(e.code==='PGRST202'||/chat_feed|schema cache/i.test(String(e.message)))) { OK=false; if(onChat()) renderChat(); } }
+  catch(e){ if(OK===null&&(e.code==='PGRST202'||/chat_feed|schema cache/i.test(String(e.message)))) { OK=false; if(onChat()) renderChat(); } else if(!F&&!missed){ missed=true; if(onChat()) renderChat(); } }
   finally{ busy=false; } }
 const onChat=()=>document.body.dataset.tab==='chat', onBell=()=>document.body.dataset.tab==='alerts';
 setInterval(()=>{ if(document.visibilityState==='visible'&&Date.now()-last>(onChat()?3500:20000)) sync(); },1000);
@@ -12566,7 +12567,7 @@ function listHTML(){ const t=q.trim().toLowerCase(), G=F.chats.filter(c=>!/^p-/.
 const oldChat=renderChat;
 renderChat=function(){ const el=$('#chatBody'); if(!el) return; flip(); openId=(location.hash.match(/^#chat:(.+)$/)||[])[1]||''; try{ openId=decodeURIComponent(openId); }catch(e){}
   if(OK===false){ document.body.classList.remove('nc-in'); return oldChat.apply(this,arguments); }
-  if(!on()){ document.body.classList.remove('nc-in'); el.innerHTML='<p class="nc-none">Loading your chats…</p>'; sync(); return; }
+  if(!on()){ document.body.classList.remove('nc-in'); el.innerHTML=`<p class="nc-none">${missed?'No signal. Your chats will show up when it comes back.':'Loading your chats…'}</p>`; sync(); return; }
   const c=F.chats.find(x=>x.id===openId); if(openId&&!c&&!/^p-/.test(openId)) openId=''; document.body.classList.toggle('nc-in',!!openId);
   if(openId) return drawChat(); $('#ctIn')&&($('#ctIn').id='');
   if($('#ctList',el)){ $('#ctList').innerHTML=listHTML(); return; }
@@ -15783,7 +15784,7 @@ const menu=openClubMenu; openClubMenu=function(){ menu.apply(this,arguments); co
 window.PXFI={look:q=>{ I=index(); return look(q); }};
 // on slow signal this part can arrive after the first screen was drawn. Go to the page he asked for, and never leave its button dead.
 const lost=()=>{ const h=location.hash.slice(1).split(':')[0]; return !!X.P[h]&&document.body.dataset.tab!==h&&!document.body.classList.contains('gated'); };
-{ const c=document.getElementById('clubBody'); if(lost()||(document.body.dataset.tab==='clubhouse'&&c&&c.firstElementChild)) showTab(); }   // a clubhouse drawn before this part arrived has no buttons for these pages
+{ const c=document.getElementById('clubBody'); if(lost()||(document.body.dataset.tab==='clubhouse'&&c&&c.firstElementChild)) showTab(); if(X.DEMO&&!window.CLOUD_MODE) setTimeout(()=>{ try{ render(); if(typeof renderHome==='function') renderHome(); showTab(); }catch(e){} },0); }   // a clubhouse drawn before this part arrived has no buttons for these pages
 document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a[href^="#"]'); if(a&&a.getAttribute('href')===location.hash&&lost()) showTab(); });
 })();
 </script>
