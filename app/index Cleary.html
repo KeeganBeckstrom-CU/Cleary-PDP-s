@@ -13039,6 +13039,11 @@ body[data-off~="games"] [data-srx="study"],body[data-off~="games"] [data-srx="op
 .pr-kinds button{flex:1 1 0;min-width:0;padding:4px 2px} .pr-kinds em{display:block;margin:1px 0 0;font-size:13px;line-height:1} .px .pr-plan{padding-top:10px;padding-bottom:12px}
 
 .rv-bg p{margin:0 0 8px} .rv-bg p b{color:#FFD98A} .rv-bg table{width:100%;border-collapse:collapse} .rv-bg :is(th,td){padding:9px 6px;text-align:right;font-weight:600;border-top:1px solid rgba(255,255,255,.12)} .rv-bg thead th{border:0;font-size:12.5px;line-height:1.25;color:rgba(255,255,255,.78);vertical-align:bottom} .rv-bg tr>th:first-child{text-align:left} .rv-bg td b{font:700 24px/1 var(--display);display:block} .rv-bg td b.bad{color:#FF9B9B} .rv-bg td small{color:rgba(255,255,255,.75);font-size:12px} .rv-bg tbody th{font-size:16px;vertical-align:middle} .rv-bg .px-note{margin-top:10px}
+
+.sit-g>div{display:grid;grid-template-columns:1fr auto 74px;gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid rgba(255,255,255,.12)} .sit-g>h2+div{border:0} .sit-g>div b{font:700 24px/1 var(--display)} .sit-g>div b.ok{color:#7FE3B0} .sit-g>div small{text-align:right;color:rgba(255,255,255,.75)} .sit-p:empty{display:none} .sit-p{margin:8px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}
+#sitBody textarea{width:100%;min-height:92px;padding:10px 12px;border:1px solid rgba(160,200,255,.4);border-radius:11px;background:rgba(5,18,44,.9);color:#fff;font:500 16px/1.4 var(--body);resize:vertical}
+#pxPrint .sit-paper{font-size:22px;line-height:1.45} #pxPrint .sit-paper .px-ph{display:flex;gap:12px;align-items:baseline;border-bottom:3px solid #000;padding-bottom:6px;font-size:22px} #pxPrint .sit-paper .px-ph b{font-size:34px} #pxPrint .sit-paper .px-ph span{margin-left:auto} #pxPrint .sit-paper h3{margin:20px 0 4px;font:700 26px/1.2 var(--display)} #pxPrint .sit-paper p{margin:4px 0} #pxPrint .sit-l{height:44px;border-bottom:1px solid #777} #pxPrint .sit-paper table{border-collapse:collapse;min-width:60%} #pxPrint .sit-paper :is(th,td){padding:5px 14px 5px 0;font-size:20px;text-align:left;border-bottom:1px solid #bbb} #pxPrint .sit-say{white-space:pre-wrap}
+#sitBody .sit-n{grid-template-columns:repeat(3,1fr)} #sitBody .sit-n b{white-space:nowrap}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13960,7 +13965,7 @@ function goalBox(pid,L){ const c=X.side(), k=goalOf(pid); if(c&&!k) return ''; c
 function goalsList(){ const R=staff().filter(({a})=>!a.coachProg).map(({id,a})=>({n:a.name,k:goalOf(id)})).filter(x=>x.k); return R.length?`<details class="px-fold sr-d"><summary><span><b>What everyone is working on</b><small>${R.length} pitcher${R.length===1?' has':'s have'} picked a goal</small></span></summary>${Object.keys(NAME).map(k=>[k,R.filter(x=>x.k===k)]).filter(x=>x[1].length).map(([k,l])=>`<div class="rv-gl"><b>${NAME[k]}</b><p>${l.map(x=>esc(x.n)).join(', ')}</p></div>`).join('')}</details>`:''; }
 document.addEventListener('change',e=>{ if((e.target.dataset||{}).rvg===undefined) return; X.mineSet('pxgl','clyPXgl',e.target.value||null); wk=null; draw(); });
 function listHTML(pid,L){ const coach=X.side(); const pick=coach?(()=>{ const ids=[...new Set(PXC.DB.all().filter(c=>c.done).flatMap(c=>PXC.replay(c).pens))]; return ids.length?`<label class="px-in"><span>Pitcher</span><select data-rvp>${ids.map(i=>`<option value="${esc(i)}" ${i===pid?'selected':''}>${esc((C.athletes[i]||{}).name||'Pitcher')}</option>`).join('')}</select></label>`:''; })():'';
-  return X.intro(coach?'What each pitcher sees after you finish a chart.':'What happened each time you pitched, hitter by hitter.')+(coach?goalsList():'')+pick+goalBox(pid,L)+seasonBox(Object.assign(L.slice(),{pid}))+(coach&&L.length?`<div id="rvBg" data-p="${esc(pid)}"></div>`:'')+(L.some(o=>abs(o.g,pid).length)?`<a class="px-row rv-sl" href="#outings:scout"><span><b>How they'd scout ${coach?'him':'you'}</b><small>What ${coach?'he throws':'you throw'} in each count</small></span><em>›</em></a>`:'')+(L.length?(L.length>1?'<h2 class="px-t">Each outing</h2>':'')+L.map(({c,g})=>{ const q=g.pit[pid]; return `<a class="px-row" href="#outings:${c.id}"><span><b>${esc(c.opp||c.type)}</b><small>${X.nice(c.date)} · ${plural(q.pa,'hitter')} · ${plural(q.n,'pitch').replace('pitchs','pitches')} · ${q.k} K</small></span><em>›</em></a>`; }).join(''):`<div class="px-card"><h2>Nothing charted yet</h2><p class="px-note">${coach?'Finish a game chart and it shows up here.':'After a coach charts a game or scrimmage you pitched in, it shows up here.'}</p></div>`); }
+  return X.intro(coach?'What each pitcher sees after you finish a chart.':'What happened each time you pitched, hitter by hitter.')+(coach?goalsList():'')+pick+goalBox(pid,L)+seasonBox(Object.assign(L.slice(),{pid}))+(coach&&L.length?`<div id="rvBg" data-p="${esc(pid)}"></div>`:'')+(L.some(o=>abs(o.g,pid).length)?`<a class="px-row rv-sl" href="#outings:scout"><span><b>How they'd scout ${coach?'him':'you'}</b><small>What ${coach?'he throws':'you throw'} in each count</small></span><em>›</em></a>`:'')+(coach&&pid?`<a class="px-row rv-sl" href="#sit:${esc(pid)}"><span><b>Meet with him</b><small>His last 30 days on one sheet, ready to print</small></span><em>›</em></a>`:'')+(L.length?(L.length>1?'<h2 class="px-t">Each outing</h2>':'')+L.map(({c,g})=>{ const q=g.pit[pid]; return `<a class="px-row" href="#outings:${c.id}"><span><b>${esc(c.opp||c.type)}</b><small>${X.nice(c.date)} · ${plural(q.pa,'hitter')} · ${plural(q.n,'pitch').replace('pitchs','pitches')} · ${q.k} K</small></span><em>›</em></a>`; }).join(''):`<div class="px-card"><h2>Nothing charted yet</h2><p class="px-note">${coach?'Finish a game chart and it shows up here.':'After a coach charts a game or scrimmage you pitched in, it shows up here.'}</p></div>`); }
 function oneHTML(o,pid){ const {c,g}=o, q=g.pit[pid], s=story(c,g,pid), L=abs(g,pid), inn=[...new Set(L.map(a=>a.inn))]; const ip=PXC.repS(q).ip;
   return `<div class="px-h"><h1>${esc(c.opp||c.type)}</h1><p>${X.nice(c.date)}${X.side()?' · '+esc((C.athletes[pid]||{}).name||''):''}</p></div><div class="px-nums rv-n">${[['Innings',ip],['Hits',q.h],['Runs',q.r],['Walks',q.bb],['Strikeouts',q.k],['Pitches',q.n]].map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
   ${s.out.length?`<section class="px-card rv-s">${s.out.map(([h,t])=>`<div><b>${h}</b><p>${esc(t)}</p></div>`).join('')}</section>`:''}
@@ -13975,7 +13980,9 @@ document.addEventListener('change',e=>{ if(e.target.dataset.rvp!==undefined){ pi
 X.page('outings',{name:()=>X.side()?'Outing Review':'My Outings',draw,get hide(){ return X.side(); },icon:'<path d="M4 5h11v14H4z"/><path d="M7 9h5M7 12.500h5M7 16h3"/><circle cx="18.500" cy="9" r="2.500"/><path d="M18.500 13v6"/>'});
 // the one thing to work on from his newest outing in the last three weeks, for the mound at practice
 let wk=null; function workOn(){ const all=PXC.DB.all().filter(c=>c.done), key=all.map(c=>c.id+(c.upd||'')).join()+TODAY; if(wk&&wk.key===key) return wk.v; const id=meId(), o=mine(id)[0]; let v=null; if(o&&o.c.date>=ymd(addDays(todayD,-21))&&o.c.date<=TODAY) try{ v=story(o.c,o.g,id).next; }catch(e){} wk={key,v:v&&{t:v[0],d:v[1],n:v[2],w:o.c.opp||o.c.type}}; if(!wk.v){ const k=goalOf(id); if(k) wk.v={t:NEXT[k][0],d:NEXT[k][1],n:NAME[k].toLowerCase(),w:'My goal'}; } return wk.v; }
-window.PXR={workOn,scout,mine,quiz,story,meId};
+// for Player Meeting: where he stands on each goal, what he picked, and how his pitches hold up
+const sheet=pid=>{ const L=Object.assign(mine(pid),{pid}), k=goalOf(pid); return {n:L.length,gm:L.some(o=>o.c.type==='Game'),last:L[0]?{d:L[0].c.date,o:L[0].c.opp||L[0].c.type}:null,pick:k?{k,name:NAME[k],drill:NEXT[k]}:null,goals:L.length?Object.keys(NAME).map(x=>{ const v=pctOf(L,pid,x); return v?{name:NAME[x],p:v.p,g:v.g,ok:v.d>=0}:null; }).filter(Boolean):[],pen:()=>Promise.resolve(X.DEMO?demoPen():window.penZone?penZone(pid):{}).then(p=>bgRows(p||{},gameP(L)).map(r=>({...r,name:TN[r.k]})))}; };
+window.PXR={workOn,scout,mine,quiz,story,meId,sheet};
 })();
 </script>
 <script>
@@ -14926,6 +14933,50 @@ X.page('film',{name:'Film Tag',pitcher:false,hide:true,draw:open,icon:'<rect x="
 })();
 </script>
 <script>
+// ===== Player Meeting (coaches only): one pitcher's last 30 days on one page, to sit down with him =====
+// Nothing typed here is saved. What you agreed on goes into his chat as an unsent message, and the coach presses Send.
+(function(){
+const X=PX, N=30; let pid=null, pen=null, said='', T=0;
+const people=()=>staff().filter(({a})=>!a.coachProg).map(({id,a})=>({id,n:a.name})).sort((a,b)=>a.n.localeCompare(b.n));
+const nv=v=>{ const n=parseFloat(v); return isFinite(n)?n:0; }, avg=L=>L.length?L.reduce((a,b)=>a+b,0)/L.length:null;
+// days: newest first. A day counts as planned only when his plan had work on it.
+function month(a,back){ const K=[...Array(N)].map((_,i)=>ymd(addDays(todayD,-i-back))), L=K.map(k=>[k,(a.logs||{})[k]]).filter(x=>x[1]&&typeof x[1]==='object');
+  const plan=K.filter(k=>{ if(!back&&k===TODAY&&!(a.logs||{})[k]) return false; try{ const p=planFor(a,k); return p&&p.kind!=='off'; }catch(e){ return false; } }), did=plan.filter(k=>(a.logs||{})[k]);
+  return {days:L.length,plan:plan.length,did:did.length,arm:avg(L.map(x=>nv(x[1].a)).filter(v=>v>0)),pain:L.filter(x=>x[1].pn==='y').map(x=>x[0]),throws:L.reduce((s,x)=>s+nv(x[1].t),0)}; }
+const pretend=(id,b)=>{ const n=[...id].reduce((x,c)=>(x*31+c.charCodeAt(0))%997,7); return {days:22-n%6,plan:24,did:22-n%6,arm:b?8.1:7.2+n%14/10,pain:!b&&n%5===0?[ymd(addDays(todayD,-9))]:[],throws:900+n}; };
+function facts(id){ const a=C.athletes[id]; if(!a) return null; let m=month(a,0), b=month(a,N); if(X.DEMO&&!m.days){ m=pretend(id,0); b=pretend(id,1); } const s=PXR.sheet(id);
+  return {a,m,b,s,who:[a.grade?GRADE_LONG[a.grade]:'',a.throws?(a.throws==='L'?'LHP':'RHP'):'',topVelo(a)?'top velo '+topVelo(a):''].filter(Boolean).join(', ')}; }
+const r1=v=>v==null?'–':v.toFixed(1), armWas=f=>f.m.arm!=null&&f.b.arm!=null&&f.b.days>=5?`Arm feel was ${r1(f.b.arm)} the 30 days before.`:'';
+const logTxt=m=>m.plan?`${m.did} of ${m.plan}`:String(m.days), logLab=m=>m.plan?'work days logged':'days logged';
+const penTxt=R=>!R||!R.length?'':R.length>1&&R[R.length-1].d-R[0].d>=8?`<b>${R[0].name}</b> ${R[0].d<0?'loses the most':'gains the least'} from the bullpen to a hitter. <b>${R[R.length-1].name}</b> holds up best.`:'His pitches hold up about the same from the bullpen to a hitter.';
+const painTxt=m=>m.pain.length?`Pain logged ${m.pain.slice(0,3).map(X.nice).join(', ')}${m.pain.length>3?` and ${X.n1(m.pain.length-3,'other day')}`:''}.`:'No pain logged.';
+function html(){ const P=people(); if(!P.length) return '<p class="px-note">Your pitchers show up here once they sign in.</p>'; if(!P.some(p=>p.id===pid)) pid=P[0].id; const f=facts(pid), {m,s}=f, n=X.first(f.a.name);
+  return X.intro('One pitcher, the last 30 days. Only coaches see this page.')+`<label class="px-in"><span>Pitcher</span><select data-sit="who">${P.map(p=>`<option value="${esc(p.id)}" ${p.id===pid?'selected':''}>${esc(p.n)}</option>`).join('')}</select></label>
+  <section class="px-card"><h2>${esc(f.a.name)}<small>${esc(f.who)}</small></h2>${m.days?`<div class="px-nums sit-n"><div><b>${logTxt(m)}</b><span>${logLab(m)}</span></div><div><b>${r1(m.arm)}</b><span>arm feel</span></div><div><b>${m.throws.toLocaleString('en-US')}</b><span>throws</span></div></div><p class="px-note">${[armWas(f),painTxt(m)].filter(Boolean).join(' ')}</p>`:`<p>${NOLOG(n)}</p>`}</section>
+  <section class="px-card sit-g"><h2>Against our goals${s.last?`<small>${s.gm?'Games':'Scrimmages'} so far</small>`:''}</h2>${s.goals.length?s.goals.map(g=>`<div><span>${g.name}</span><b class="${g.ok?'ok':''}">${g.p.toFixed(0)}%</b><small>Goal ${g.g}%</small></div>`).join(''):'<p class="px-note">Nothing charted for him yet.</p>'}<p class="sit-p" id="sitPen">${penTxt(pen)}</p></section>
+  <section class="px-card"><h2>What he wants to get better at</h2><p>${s.pick?`<b>${s.pick.name}.</b> ${esc(s.pick.drill[1])}`:`${esc(n)} has not picked a goal yet. He picks one on My Outings.`}</p></section>
+  <label class="px-in"><span>What the two of you agreed on</span><textarea id="sitT" rows="3" maxlength="600" placeholder="Two things, and when you will check on them">${esc(said)}</textarea></label>
+  <button type="button" class="px-send" data-sit="chat">Put it in his chat</button><button type="button" class="px-mini gm-wide" data-sit="print">Print his sheet</button><p class="px-note">His chat opens with your words typed in. Nothing goes until you press Send. Every coach can see that chat.</p>`; }
+const NOLOG=n=>`${esc(n)} has not logged anything in the last 30 days.`;
+const lines=(h,n)=>`<h3>${h}</h3>${'<div class="sit-l"></div>'.repeat(n)}`;
+function paper(){ const f=facts(pid), {m,s}=f, R=pen||[]; return `<style>@page{size:portrait;margin:.5in}</style><div class="px-paper sit-paper"><p class="px-ph"><b>${esc(f.a.name)}</b> ${esc(f.who)}<span>${X.nice(TODAY)}</span></p>
+  <h3>Last 30 days</h3><p>${m.days?`${logTxt(m)} ${logLab(m)}. ${m.arm==null?'No arm feel logged.':`Arm feel ${r1(m.arm)} out of 10.`} ${m.throws.toLocaleString('en-US')} throws. ${[armWas(f),painTxt(m)].filter(Boolean).join(' ')}`:NOLOG(X.first(f.a.name))}</p>
+  ${s.goals.length?`<h3>Against our goals</h3><table><thead><tr><th></th><th>Him</th><th>Goal</th></tr></thead><tbody>${s.goals.map(g=>`<tr><th>${g.name}</th><td>${g.p.toFixed(0)}%</td><td>${g.g}%</td></tr>`).join('')}</tbody></table>`:''}${R.length?`<p>${penTxt(R)}</p>`:''}
+  ${s.pick?`<p>He picked <b>${s.pick.name.toLowerCase()}</b> as the one thing to get better at.</p>`:''}
+  ${lines('In his words',3)}${lines('What is going well',3)}${lines('What to work on',3)}${said.trim()?`<h3>What we agreed on</h3><p class="sit-say">${esc(said.trim())}</p>`:lines('What we agreed on',3)}</div>`; }
+function load(){ const n=++T, id=pid; if(!id) return; PXR.sheet(id).pen().then(r=>{ if(n!==T||id!==pid) return; pen=r; const e=document.getElementById('sitPen'); if(e) e.innerHTML=penTxt(r); }).catch(()=>{}); }
+function drawIt(){ X.body('sit').innerHTML=html(); load(); }
+function draw(){ if(!X.on('sit')) return; if(!X.side()) return; const s=X.sub()[0]; if(s&&s!==pid&&C.athletes[s]){ pid=s; pen=null; said=''; } X.sub2(false); drawIt(); PXC.DB.pull().then(ch=>{ if(ch&&X.on('sit')&&!X.body('sit').contains(document.activeElement)) drawIt(); }).catch(()=>{}); }
+document.addEventListener('change',e=>{ if((e.target.dataset||{}).sit==='who'){ const v=e.target.value, go=()=>{ pen=null; said=''; location.hash='sit:'+v; }; go(); } });
+document.addEventListener('input',e=>{ if(e.target.id==='sitT') said=e.target.value; });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button[data-sit]'); if(!b||!X.side()) return; if(b.dataset.sit==='print') return X.print(paper());
+  const t=said.trim(), a=C.athletes[pid]; if(!t){ toast('Write what you agreed on first'); document.getElementById('sitT').focus(); return; } if(a.pre&&!X.DEMO) return toast(`${a.name} has no account yet, so he can't get messages.`);
+  const was=location.hash; openInbox(pid); const m=location.hash.match(/^#chat:(.+)$/); if(!m||location.hash===was) return toast('His chat did not open. Your words are still here.'); const k='clyDraft:c:'+decodeURIComponent(m[1]), old=String(X.jget(k,'')||'').trim(); if(X.jset(k,old&&!old.includes(t)?old+'\n'+t:t)) said=''; });
+if(typeof clearLocal==='function'){ const f=clearLocal; clearLocal=function(){ said=''; pen=null; pid=null; f.apply(this,arguments); }; }
+X.page('sit',{name:'Player Meeting',pitcher:false,hide:true,draw,icon:'<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M2.500 19c0-3.500 2.500-5.500 5.500-5.500s5.500 2 5.500 5.500M15 14.500c3.500-.5 6 1.500 6.500 4.500"/>'});
+})();
+</script>
+<script>
 // ===== What's New: one short sheet, shown once to each person after the new pages go out =====
 (function(){
 const X=PX, VER='2027-01', KEY='clyPXnew';
@@ -14948,6 +14999,7 @@ if(typeof HELP!=='undefined') HELP.splice(1,0,
   ['Where do I see how I pitched?','<p>Open <b>My Outings</b>. Once a coach finishes the chart, every hitter you faced is there, next to our staff goals.</p>'],
   ['How do I time my warm-up before a game?','<p>Open <b>This Series</b>, then <b>Game Day</b>. Put in first pitch and it tells you when to start each part. Tap <b>Change it</b> to make the list yours.</p>'],
   ['Coaches: which pitches hold up in games?','<p>Chart his bullpens on <b>Bullpens</b> and his outings on <b>Game Chart</b>. Then open <b>Outing Review</b> and pick him. Any pitch with 15 or more thrown in both shows up under <b>Bullpen to game</b>. Pitchers do not see it.</p>'],
+  ['Coaches: how do I get ready to meet with a pitcher?','<p>Open <b>Outing Review</b>, pick him, and tap <b>Meet with him</b>. You get his last 30 days and where he stands on our goals. Print it to write on, or type what you agreed on and put it in his chat. Nothing goes until you press Send.</p>'],
   ['Coaches: how do I put up film for the staff to tag?','<p>Open <b>Games</b>, then <b>Film Tag</b>, and tap <b>Add a clip</b>. Pick one pitch, ten seconds at most, and say what it was. With three clips up, every pitcher can play. Each phone downloads a clip once.</p>'],
   ['Coaches: can I add my own quiz question?','<p>Yes. Open <b>Games</b>, scroll to <b>Your questions</b> and tap <b>Write a question</b>. It is in Today\'s Ten for every pitcher that day, and you can see how many got it right.</p>'],
   ['Coaches: how do I set who throws when?','<p>Open <b>At Practice</b>, then <b>Bullpen Order</b>. It starts from everyone with a bullpen on his plan. Each pitcher sees his time, mound and catcher at the top of his own At Practice page.</p>'],
