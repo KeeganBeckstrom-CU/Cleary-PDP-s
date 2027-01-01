@@ -14801,7 +14801,9 @@ window.PXV={pull:()=>DB.pull(),board,sess,has:()=>sess(me()).length>0};
 (function(){
 const X=PX, DAYS=8, ppl=()=>staff().filter(({a})=>!a.coachProg);
 const due=k=>ppl().filter(({id,a})=>{ if(k===TODAY&&PXA.away(id)) return false; const p=planFor(a,k); return p&&(p.kind==='pen'||p.kind==='live'); }).map(({id,a})=>[id,a.name]);
-const DB=X.store('order_',()=>[{id:TODAY,at:'12:30',m:2,len:12,c:['Sample catcher',''],L:(()=>ppl().filter((x,i)=>i<5||x.a.name==='Adam Voss').map(({id,a})=>[id,a.name]))(),upd:'1'}]);
+// the sample practice is going on right now, so its bullpens start in the next few minutes too
+const sampleAt=()=>{ const d=new Date(), n=Math.max(0,Math.floor((d.getHours()*60+d.getMinutes())/5)*5-5); return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`; };
+const DB=X.store('order_',()=>[{id:TODAY,at:sampleAt(),m:2,len:12,c:['Sample catcher',''],L:(()=>ppl().filter((x,i)=>i<5||x.a.name==='Adam Voss').map(({id,a})=>[id,a.name]))(),upd:'1'}]);
 let k=TODAY, q=0, note='';
 const blank=()=>({id:k,at:'12:30',m:2,len:12,c:[],L:[]}), row=d=>{ const r=DB.get(d); return r&&Array.isArray(r.L)?r:null; }, cur=()=>row(k)||blank();
 const mins=t=>{ const m=/^(\d{1,2}):(\d\d)$/.exec(t||''); return m?+m[1]*60+ +m[2]:750; }, clk=n=>{ n=(n%1440+1440)%1440; const h=Math.floor(n/60); return `${h%12||12}:${String(n%60).padStart(2,'0')}`; };
@@ -15557,8 +15559,8 @@ const mins=()=>{ const d=new Date(); return d.getHours()*60+d.getMinutes()+d.get
 const say=m=>{ m=((Math.round(m)%1440)+1440)%1440; const h=Math.floor(m/60); return `${h%12||12}:${String(m%60).padStart(2,'0')}`; };
 // "12:20", "12:20-12:45", "6:30 to 7 PM", "noon". No AM or PM: 7 to 11 is morning, 12 to 6 is afternoon, and a time never goes backwards.
 function when(s,prev){ s=String(s||'').trim().toLowerCase().replace(/noon/,'12:00 pm'); const R=[...s.matchAll(/(\d{1,2})(?::(\d{2}))?\s*(a|p)?\.?m?/g)].slice(0,2); if(!/^\d/.test(s)||!R.length) return null; const ap=(R.find(x=>x[3])||[])[3]; let last=prev; const L=R.map(x=>{ let h=+x[1]; const m=+(x[2]||0); if(h>23||m>59||(!h&&!x[2])) return null; if(h<=12){ const a=x[3]||ap||(h<7||h===12?'p':'a'); h=h%12+(a==='p'?12:0); } let v=h*60+m; if(!x[3]&&!ap&&last!=null&&v<last&&v+720<1440) v+=720; last=v; return v; }); return L[0]==null?null:{s:L[0],e:R.length>1&&L[1]>L[0]?L[1]:null}; }
-const SAMPLE={ind:[[-55,'Stretch and plyos',20],[-35,'Catch play',25]],team:[[-10,'Pickoffs and bunt defense',22],[12,'First and third defense',20],[32,'Conditioning',15]],pen:[[-4,'Owen Hale',12],[8,'Nate Reed',12],[20,'Eli Carter',12]]};
-function plan(){ if(X.DEMO){ const p={}; for(const k in SAMPLE) p[k]=SAMPLE[k].map(([t,e,m])=>({abs:T0+t,e,m})); return p; } return window.PP_TODAY?PP_TODAY():null; }
+const SAMPLE={ind:[[-55,'Stretch and plyos',20],[-35,'Catch play',25]],team:[[-10,'Pickoffs and bunt defense',22],[12,'First and third defense',20],[32,'Conditioning',15]],pen:[[0,'Owen Hale, Nate Reed',12],[12,'Eli Carter, Drew Novak',12],[24,'Cole Whitman, Adam Voss',12]]};
+function plan(){ if(X.DEMO){ const p={}; for(const k in SAMPLE) p[k]=SAMPLE[k].map(([t,e,m])=>({abs:(k==='pen'?Math.max(0,Math.floor(T0/5)*5-5):T0)+t,e,m})); return p; } return window.PP_TODAY?PP_TODAY():null; }
 function secs(){ const p=plan(), L=late(); if(!p) return []; return SEC.map(([k,n])=>{ const R=[]; let prev=null; (Array.isArray(p[k])?p[k]:[]).forEach(r=>{ if(!r||!String(r.e||'').trim()) return; const w=r.abs!=null?{s:r.abs,e:null}:when(r.t,prev); if(!w) return; prev=w.s; R.push({s:w.s,e:w.e||(+r.m>0?w.s+ +r.m:null),t:String(r.e).trim(),n:String(r.n||'').trim()}); }); R.sort((a,b)=>a.s-b.s); R.forEach((r,i)=>{ const nx=R.slice(i+1).find(x=>x.s>r.s); if(nx&&(r.e==null||r.e>nx.s)) r.e=nx.s; if(r.e==null) r.e=r.s+15; }); return {k,n,R:R.map(r=>({...r,s:r.s+L,e:r.e+L}))}; }).filter(x=>x.R.length); }
 const span=S=>[Math.min(...S.flatMap(x=>x.R.map(r=>r.s))),Math.max(...S.flatMap(x=>x.R.map(r=>r.e)))];
 const left=m=>{ const s=Math.max(0,Math.ceil(m*60)), h=Math.floor(s/3600), a=Math.floor(s%3600/60), z=String(s%60).padStart(2,'0'); return h?`${h}:${String(a).padStart(2,'0')}:${z}`:`${a}:${z}`; };
