@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <script>/* STEP 3: paste your Supabase Project URL and Publishable key between the quotes on the next 2 lines */
-window.APP_BUILD='d41e51d6fc';
+window.APP_BUILD='34a8cc7d8c';
 window.WLN_SUPABASE_URL = 'https://bxnxbyulbjnlkydcmppn.supabase.co';
 window.WLN_SUPABASE_KEY = 'sb_publishable_8H49HwXFPXTBM4KvjLSGGg_J0J2ZhGI';
 window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary screens leave those rows out */
@@ -21,7 +21,7 @@ window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary scr
 <meta name="apple-mobile-web-app-title" content="Cleary Pitching">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="Cleary Pitching">
-<link rel="stylesheet" href="app.9e74c8142a.css"><link rel="stylesheet" id="lkLooksCss" href="looks.5dbb39e583.css"><link rel="stylesheet" id="screensCss" href="screens.a03cd670f3.css">
+<link rel="stylesheet" href="app.62eb17db55.css"><link rel="stylesheet" id="lkLooksCss" href="looks.5dbb39e583.css"><link rel="stylesheet" id="screensCss" href="screens.a03cd670f3.css">
 
 </head>
 <body>
@@ -52,6 +52,7 @@ window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary scr
     <a href="#leaders" data-tab="leaders"><span class="tl long">Leaderboards</span><span class="ts">Leaders</span></a>
     <a href="#stats" data-tab="stats"><span class="tl long">Statistics</span><span class="ts">Stats</span></a>
     <a href="#report" data-tab="report"><span class="tl">Report</span></a>
+    <a href="#classes" data-tab="classes"><span class="tl">Classes</span></a>
     <a href="#pens" data-tab="pens" hidden><span class="tl long">Bullpens</span><span class="ts">Pens</span></a>
     <a href="#recap" data-tab="recap" hidden><span class="tl long">Monday Recap</span><span class="ts">Recap</span></a>
     <a href="#cheats" data-tab="cheats"><span class="tl long">Coach's Cheats</span><span class="ts">Cheats</span></a>
@@ -69,6 +70,7 @@ window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary scr
 <main id="tab-opponents" hidden><div class="content" id="oppBody"></div></main>
 <main id="tab-stats" hidden><div class="content" id="statsBody"></div></main>
 <main id="tab-cheats" hidden><div class="content" id="cheatsBody"></div></main>
+<main id="tab-classes" hidden><div class="content" id="classBody"></div></main>
 <main id="tab-pens" hidden><div class="content" id="pensBody"></div></main>
 <main id="tab-report" hidden><div class="content" id="reportBody"></div></main>
 <main id="tab-chat" hidden><div class="content" id="chatBody"></div></main>
@@ -261,7 +263,7 @@ window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary scr
 <script defer src="part-1.3d0ee63411.js"></script>
 <script defer src="part-2.bd4fa2e6c2.js"></script>
 <script defer src="part-3.a118ed000c.js"></script>
-<script defer src="part-4.1632aaaa50.js"></script>
+<script defer src="part-4.3fcd16e795.js"></script>
 
 <script>
 // One design for every screen and every person: the color blends. The design picker is gone, and what someone had picked before is cleared.
@@ -291,33 +293,34 @@ window.PDP_TEAM = 'cu'; /* this database also holds WLN (team 'wln'); Cleary scr
 <script defer src="part-12.40ab436881.js"></script>
 <script defer src="part-13.9bba9f7db8.js"></script>
 <script defer src="part-14.a7c0a0aed5.js"></script>
+<script defer src="part-15.d987683363.js"></script>
 <!-- season and practice tools: start -->
 
-<script defer src="part-15.9af0ad1950.js"></script>
-<script defer src="part-16.598adc6ef7.js"></script>
-<script defer src="part-17.f36a4904ca.js"></script>
-<script defer src="part-18.c492e27a64.js"></script>
-<script defer src="part-19.1452755e13.js"></script>
-<script defer src="part-20.48b840eb60.js"></script>
-<script defer src="part-21.691407b793.js"></script>
-<script defer src="part-22.52ac5aebda.js"></script>
-<script defer src="part-23.3500600923.js"></script>
-<script defer src="part-24.05cec55da4.js"></script>
-<script defer src="part-25.0461bf04b9.js"></script>
-<script defer src="part-26.335a5ba94f.js"></script>
-<script defer src="part-27.7a9cbc5e51.js"></script>
-<script defer src="part-28.41b524626a.js"></script>
-<script defer src="part-29.cb5e675fb9.js"></script>
-<script defer src="part-30.856558f01a.js"></script>
-<script defer src="part-31.3e5c6888b4.js"></script>
-<script defer src="part-32.5bf08b4600.js"></script>
-<script defer src="part-33.53aa10bf38.js"></script>
-<script defer src="part-34.db5d508dba.js"></script>
-<script defer src="part-35.a985ba0b6b.js"></script>
-<script defer src="part-36.53526cb92e.js"></script>
-<script defer src="part-37.023dd727d0.js"></script>
+<script defer src="part-16.23b4809b14.js"></script>
+<script defer src="part-17.598adc6ef7.js"></script>
+<script defer src="part-18.e878b2a360.js"></script>
+<script defer src="part-19.c492e27a64.js"></script>
+<script defer src="part-20.1452755e13.js"></script>
+<script defer src="part-21.48b840eb60.js"></script>
+<script defer src="part-22.691407b793.js"></script>
+<script defer src="part-23.52ac5aebda.js"></script>
+<script defer src="part-24.3500600923.js"></script>
+<script defer src="part-25.05cec55da4.js"></script>
+<script defer src="part-26.0461bf04b9.js"></script>
+<script defer src="part-27.dbadb2edc5.js"></script>
+<script defer src="part-28.63e62159d2.js"></script>
+<script defer src="part-29.41b524626a.js"></script>
+<script defer src="part-30.cb5e675fb9.js"></script>
+<script defer src="part-31.856558f01a.js"></script>
+<script defer src="part-32.3e5c6888b4.js"></script>
+<script defer src="part-33.5bf08b4600.js"></script>
+<script defer src="part-34.53aa10bf38.js"></script>
+<script defer src="part-35.db5d508dba.js"></script>
+<script defer src="part-36.a985ba0b6b.js"></script>
+<script defer src="part-37.53526cb92e.js"></script>
+<script defer src="part-38.023dd727d0.js"></script>
 <!-- season and practice tools: end -->
 
-<script defer src="part-38.8968472adb.js"></script>
+<script defer src="part-39.166a78ae17.js"></script>
 </body>
 </html>
