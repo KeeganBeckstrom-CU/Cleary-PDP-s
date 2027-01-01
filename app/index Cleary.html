@@ -9399,7 +9399,7 @@ if(CLOUD){
         if(error) throw new Error(/invalid/i.test(error.message)?'That email and password don\'t match. Try again or reset your password.':error.message);
         await afterLogin(data.user);
       }
-    }catch(err){ setGateMsg(err.message||String(err)); }
+    }catch(err){ const m=err.message||String(err); setGateMsg(/rate limit|too many/i.test(m)||err.status===429?'Too many people are signing up at once. Wait a few minutes and try again.':/not confirmed/i.test(m)?'Tap the link in the email we sent you, then sign in here.':/already registered/i.test(m)?'That email already has an account. Sign in, or reset your password.':/fetch|network|load failed/i.test(m)?'No signal. Check your connection and try again.':m); }
     finally{ btn.disabled=false; }
   });
   const coachTimers={};
