@@ -6974,11 +6974,13 @@ function renderTodayWLN(){
 }
 
 // ======== Pitchers ========
+let pAll=false;
 function renderPitchers(){
   let list=staff().map(({id,a})=>{ const m=cvM(a), sp=splitAlerts(id,a,m); return {id,a,m,al:sp.open,done:sp.done,wl:weekLogged(a,weekStart(todayD))}; }).filter(r=>passes(r.a,pRole,pGrade,pTeam));
   if(pq) list=list.filter(r=>r.a.name.toLowerCase().includes(pq.toLowerCase()));
   const sorts={alerts:(x,y)=>(y.al.some(z=>z.type==='pain')-x.al.some(z=>z.type==='pain'))||(x.al.length?SEV_RANK[x.al[0].sev]:9)-(y.al.length?SEV_RANK[y.al[0].sev]:9)||y.al.length-x.al.length||(y.m.ratio||0)-(x.m.ratio||0),ratio:(x,y)=>(y.m.ratio||0)-(x.m.ratio||0),gap:(x,y)=>acGap(y.a)-acGap(x.a),arm:(x,y)=>(x.m.arm7??99)-(y.m.arm7??99),throws:(x,y)=>y.m.throws7-x.m.throws7,last:(x,y)=>(x.m.last||'').localeCompare(y.m.last||''),name:(x,y)=>x.a.name.localeCompare(y.a.name)};
   list.sort(sorts[pSort]);
+  const long=innerWidth<=760&&!pq&&list.length>8, pcut=long&&!pAll;   // phones: the first six, the rest one tap away. Searching looks through everyone
   const R=rules(), flagged=list.filter(r=>r.al.length).length;
   document.getElementById('cvBody').innerHTML=`
     <section class="panel stack" style="gap:12px"><div class="toolbar"><div class="filters">
@@ -6993,13 +6995,14 @@ function renderPitchers(){
       <p class="hint" id="pCount">${list.length} pitchers · <b style="color:${flagged?'var(--hi-t)':'inherit'}">${flagged} with open alerts</b> · tap Handled once you've dealt with one · check “Compare” on up to 3</p>
     </section>
     <section class="panel stack" id="cmpPanel" hidden></section>
-    <div class="cards">${list.map(({id,a,m,al,done,wl})=>{ const rs=ratioState(m.ratio);
+    <div class="cards ${pcut?'pcut':''}">${list.map(({id,a,m,al,done,wl})=>{ const rs=ratioState(m.ratio);
       return `<article class="pcard ${cmp.includes(id)?'sel':''} ${al.length?'has-al '+al[0].sev:''}"><div class="hd"><div><button type="button" class="nm" data-pid="${id}">${esc(a.name)}</button><div class="sub2">${esc(metaLine(a))}${a.ex?'<span class="ex">Example</span>':''}</div></div><label class="cmpbox"><input type="checkbox" data-cmp="${id}" ${cmp.includes(id)?'checked':''}>Compare</label></div>
         <div class="gauge">${cvGauge(m.ratio)}<div><div class="gv">${m.ratio==null?'—':m.ratio.toFixed(2)}</div><span class="chip ${rs.cls}">${rs.label}</span><div class="wlog ${wl.n<wl.of?'short':''}">Logged <b>${wl.n} of ${wl.of}</b> days this week</div></div></div>
         ${al.length?`<div class="alist">${al.map(x=>alertRow(id,x)).join('')}</div>`:`<div class="aclear">✓ No open alerts</div>`}
         ${done.length?`<button type="button" class="linkbtn hdone" data-pid="${id}">✓ ${done.length} handled · see notes</button>`:''}
         <div class="mini"><div><span class="lbl">Throws · 28 days</span>${cvSpark(a)}</div><div><span class="lbl">Arm feel · 14 days</span>${cvArmLine(a)}</div></div>
-        <div class="foot"><span>Week <b>${m.throws7}</b> throws</span><span>Arm <b>${m.arm7==null?'—':m.arm7.toFixed(1)}</b></span><span>Last <b>${m.last?cvFmtS(m.last):'—'}</b></span></div></article>`; }).join('')||'<p class="hint">No pitchers match these filters.</p>'}</div>`;
+        <div class="foot"><span>Week <b>${m.throws7}</b> throws</span><span>Arm <b>${m.arm7==null?'—':m.arm7.toFixed(1)}</b></span><span>Last <b>${m.last?cvFmtS(m.last):'—'}</b></span></div></article>`; }).join('')||'<p class="hint">No pitchers match these filters.</p>'}</div>${long?`<button type="button" class="btn ghost" id="pAllB" aria-expanded="${pAll}">${pAll?'Show fewer':`Show all ${list.length}`}</button>`:''}`;
+  const pb=document.getElementById('pAllB'); if(pb) pb.onclick=()=>{ pAll=!pAll; const y=scrollY; renderPitchers(); if(pAll) scrollTo(0,y); else document.getElementById('pAllB').scrollIntoView({block:'center'}); };
   const q=document.getElementById('pQ'); q.oninput=()=>{ pq=q.value; renderPitchers(); const i=document.getElementById('pQ'); i.focus(); i.setSelectionRange(pq.length,pq.length); };
   const segOn=(id,set)=>{ const el=document.getElementById(id); if(el) el.onclick=e=>{ const b=e.target.closest('button'); if(!b||b.disabled) return; set(b.dataset.v); renderPitchers(); }; };
   segOn('pRole',v=>pRole=v); segOn('pGrade',v=>pGrade=v); segOn('pTeam',v=>pTeam=v);
@@ -13144,6 +13147,10 @@ body[data-off~="games"] [data-srx="study"],body[data-off~="games"] [data-srx="op
 .rt-b .holdt::after{content:'';position:absolute;inset:-8px -6px -8px -2px}
 #tab-daily-work .whatbtn::after{content:'';position:absolute;inset:-11px -8px}
 @media (max-width:760px){#cvBody .board .col.flag{order:-1}#cvBody .board [data-tdall]{width:100%;min-height:44px;justify-content:center}}
+@media (max-width:760px){#cvBody .arow{flex-wrap:wrap}#cvBody .arow>:nth-child(2){flex:1 1 calc(100% - 46px);min-width:0}#cvBody .arow .abtns{margin-left:36px;display:flex;gap:8px}#cvBody .arow .hbtn{margin:0;min-height:36px;padding:5px 14px}#pAllB{width:100%;min-height:46px;justify-content:center;margin-top:12px}}
+.ta-t{color:var(--muted)}.ta-d em{color:var(--lt-t)}
+@media (max-width:640px){.ta-row{grid-template-columns:36px 1fr auto;row-gap:0}.ta-row .ta-av{grid-row:1/3}.ta-row .ta-n{grid-row:1/3}.ta-row .ta-d{display:block;text-align:right;grid-column:3;grid-row:1}.ta-row .ta-t{grid-column:3;grid-row:2;font-weight:500}}
+#cvBody .cards.pcut>.pcard:nth-of-type(n+7){display:none}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
