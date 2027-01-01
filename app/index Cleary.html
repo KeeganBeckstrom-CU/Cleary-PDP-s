@@ -10836,8 +10836,8 @@ function pushNagHTML(st){
   try{ const st=pushNagState(), el=document.getElementById('homeBody'); if(!el) return; const old=el.querySelector('.pnag'); if(old) old.remove();
     if(st) el.insertAdjacentHTML('afterbegin',pushNagHTML(st)); }catch(e){} }; }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-pnag]'); if(!b) return; try{ pushAskSheet(b.dataset.pnag); }catch(err){} });
-function pushNagDaily(){ try{ const st=pushNagState(); if(!st) return; const day=new Date().toISOString().slice(0,10); if(localStorage.getItem('cu_push_nag_day')===day) return;
-  localStorage.setItem('cu_push_nag_day',day); setTimeout(()=>{ if(document.querySelector('#sheet.on,.tg-splash,.bd-pop')) return; pushAskSheet(st); },2500); }catch(e){} }
+function pushNagDaily(){ try{ const st=pushNagState(); if(!st) return; const day=new Date().toLocaleDateString('en-CA'); if(localStorage.getItem('cu_push_nag_day')===day) return;
+  localStorage.setItem('cu_push_nag_day',day); setTimeout(()=>{ if(document.querySelector('#sheet.on,.tg-splash,.bd-pop')||midTask()){ localStorage.removeItem('cu_push_nag_day'); return; } pushAskSheet(st); },2500); }catch(e){} }   // in the middle of something: ask the next time he opens the app
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(()=>{ pushNagDaily(); try{ if(document.body.dataset.tab==='home') renderHome(); }catch(e){} },1200); });
 (function wait3(n){ if(typeof TEAM_SET_STATE!=='undefined'&&TEAM_SET_STATE!==null&&window.IS_COACH!==undefined){ pushNagDaily(); try{ if(document.body.dataset.tab==='home') renderHome(); }catch(e){} return; } if(n>0) setTimeout(()=>wait3(n-1),1000); })(40);
 (function(){ const st=document.createElement('style'); st.textContent=`.pnag{display:flex;align-items:center;gap:12px;border:1px solid #E0A530!important;background:linear-gradient(90deg,rgba(224,165,48,.18),rgba(224,165,48,.06))!important;margin-bottom:12px}
