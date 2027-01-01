@@ -58,7 +58,7 @@ body.v2:is([data-tab="daily-work"],[data-tab="personal-plan"])[data-day="light"]
 
 /* ===== Opponents: the Pitching Lab's phone page, in a frame ===== */
 .v2[data-tab="opponents"] .v2-ttl{display:none} .v2 #tab-opponents{padding-top:0}
-.v2 #oppBody{width:100%;max-width:760px;margin:0 auto;padding:4px 0 24px} .opp-frame{display:block;width:100%;height:70vh;border:0;background:none;color-scheme:dark} .opp-note{padding:18px;border-radius:18px;background:var(--surface)}
+.v2 #oppBody{width:100%;max-width:760px;margin:0 auto;padding:4px 0 24px} .opp-frame{display:block;width:100%;height:70vh;border:0;background:none;color-scheme:dark} #oppBody:has(.opp-frame:not(.in))::before{content:"Loading the opponents.";display:block;padding:18px;border-radius:18px;background:var(--surface)} .opp-note{padding:18px;border-radius:18px;background:var(--surface)}
 
 /* ===== Daily Work ===== */
 .v2 .lk-standard #detail.hero{border:0;border-radius:20px;overflow:hidden} .v2 .lk-standard #detail .hero-top{margin:0;padding:18px 20px;color:#031022;background:linear-gradient(120deg,color-mix(in srgb,var(--v) 88%,#fff),var(--v) 60%)}
