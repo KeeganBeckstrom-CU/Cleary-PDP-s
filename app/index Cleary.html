@@ -89,7 +89,7 @@ main{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
 .stack{display:flex;flex-direction:column;gap:14px}
 .field{display:flex;flex-direction:column;gap:7px}
 .field>label,.lbl{font:600 12.5px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-input[type=text],input[type=number],input[type=date],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 11px;width:100%}
+input[type=text],input[type=number],input[type=date],input[type=tel],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 11px;width:100%}
 textarea{resize:vertical;min-height:70px}
 select.big{font:600 18px var(--display);letter-spacing:.03em;text-transform:uppercase;border-color:transparent;background:rgba(0,43,92,.1);color:var(--accent)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px}
@@ -438,7 +438,7 @@ body.gated,body.drawer-open{overflow:hidden}
 /* ===== Phone fixes ===== */
 .nav{flex-wrap:wrap}
 @media (max-width:640px){
-  input[type=text],input[type=number],input[type=date],select,textarea{font-size:16px}   /* stops iPhone zooming in on tap */
+  input[type=text],input[type=number],input[type=date],input[type=tel],select,textarea{font-size:16px}   /* stops iPhone zooming in on tap */
   .tabs{display:flex;gap:0;margin-top:14px}
   .tabs a{flex:1 1 auto;padding:10px 6px 11px;font-size:13px;letter-spacing:0;text-align:center;white-space:nowrap}
   header{padding-top:18px}
@@ -7152,7 +7152,7 @@ function renderAccount(){
   document.getElementById('acctBody').innerHTML=`
     <p class="eyebrow2">${setup?'Before you start':'Account'}</p>
     <h3 id="acctH">${setup?'Set up your plan':esc(S.name||'Your account')}</h3>
-    ${setup?'<p class="hint" style="margin:4px 0 0">Your profile is set. Check it over, fix anything that is off, then set your bullpen and off days under Set My Schedule on Home.</p>':''}
+    ${setup?'<p class="hint" style="margin:4px 0 0">Your profile is set. Check it over and fix anything that is off. Your coaches set your week.</p>':''}
     <div class="stack" style="gap:18px;margin-top:12px">
       <div class="field"><label for="aName">Full name</label><input id="aName" type="text" value="${esc(S.name||'')}" autocomplete="name" placeholder="First and last name"></div>
       ${coach?profileFields():`<div class="field"><span class="lbl">Class</span><div class="seg seg4" id="aGrade">${GRADES.map(g=>`<button type="button" data-v="${g[0]}" aria-pressed="${S.grade===g[0]}">${g[1]}</button>`).join('')}</div></div>
@@ -7174,7 +7174,7 @@ function renderAccount(){
   const pn=document.getElementById('aPen'); if(pn) pn.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; S.penDay=+b.dataset.v; delete S.penLater; clearCache(); save(); render(); const plb=document.getElementById('aPenLater'); if(plb) plb.remove(); const dnb=document.getElementById('aDone'); if(dnb) dnb.textContent='Build my schedule'; pn.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); document.getElementById('aSaved').textContent=`Bullpen day saved: ${DOWL[S.penDay]}`; const dn=document.getElementById('aDone'); if(dn) dn.disabled=needsSetup(); });
   if(g) g.addEventListener('click',()=>{ const dn=document.getElementById('aDone'); if(dn) dn.disabled=needsSetup(); });
   const pl=document.getElementById('aPenLater'); if(pl) pl.addEventListener('click',()=>{ S.penLater=!S.penLater; save(); renderAccount(); if(S.penLater) document.getElementById('aSaved').textContent=S.grade?'No problem. Pick it anytime from Account.':'Pick your class, then you\'re in.'; });
-  const dn=document.getElementById('aDone'); if(dn) dn.addEventListener('click',()=>{ if(needsSetup()) return; acctSetup=false; closeAccount(); goWeek(todayD); selected=TODAY; render(); hWeekOff=0; location.hash='home'; toast('Now set your bullpen and off days under Set My Schedule'); });
+  const dn=document.getElementById('aDone'); if(dn) dn.addEventListener('click',()=>{ if(needsSetup()) return; acctSetup=false; closeAccount(); goWeek(todayD); selected=TODAY; render(); hWeekOff=0; location.hash='home'; toast('You are all set. This is your week.'); });
   const sw=document.getElementById('aSwitch'); if(sw) sw.onclick=()=>{ delete S.pid; save(); window.PICK_SKIPPED=false; try{ localStorage.removeItem('clyPickSkip'); }catch(e){} render(); openAccount(true); };
   wireProfileFields();
   [['aTown','town','Hometown'],['aHs','hs','High school'],['aPrev','prev','Previous college'],['aGrad','grad','Grad year']].forEach(([id,k,l])=>{ const el=document.getElementById(id); if(!el) return; el.addEventListener('input',()=>{ const v=el.value.trim(); if(k==='grad'){ S.grad=/^\d{4}$/.test(v)?+v:null; if(S.grad&&CLASS_BY_GRAD[S.grad]) S.grade=CLASS_BY_GRAD[S.grad]; } else S[k]=v; save(); document.getElementById('aSaved').textContent=l+' saved'; }); });
@@ -7191,7 +7191,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !document.getEle
 function renderPenBanner(){
   const el=document.getElementById('penBanner'); if(!el) return;
   const show=!window.IS_COACH && !isPersonal() && !hasPen() && !Object.keys(S.weeks||{}).length && ymd(addDays(viewWeek,6))>=PEN_START;
-  el.hidden=!show; if(!show) return;
+  el.hidden=true; return;   // coaches set the week now, so there is nothing for him to set
   el.innerHTML=`<div><b>Set your bullpen day to build your schedule.</b><span class="hint"> Until then, this is the staff plan.</span></div><button type="button" class="btn sm" id="penPick">Set my schedule</button>`;
   document.getElementById('penPick').onclick=()=>{ hWeekOff=0; location.hash='home'; };
 }
@@ -13130,6 +13130,7 @@ body[data-off~="games"] [data-srx="study"],body[data-off~="games"] [data-srx="op
 .px-note[hidden]{display:none}
 #pxLoad{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;padding:8px 16px;border-radius:99px;background:#0b1c3d;border:1px solid rgba(255,255,255,.25);color:#fff;font-size:14px;pointer-events:none}
 #pxLoad[hidden]{display:none}
+#acctBody #pkQ{width:100%;box-sizing:border-box;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#0a1a38;color:#fff;font:inherit;font-size:16px}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
