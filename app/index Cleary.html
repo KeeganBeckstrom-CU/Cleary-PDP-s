@@ -13190,6 +13190,8 @@ a.px-cta{text-decoration:none} .px-row+.px-seg{margin-top:10px}
 @media (max-aspect-ratio:1/1){.lkb-cd{flex-direction:column;align-items:flex-start;gap:1em} .lkb-cd .cc-c{width:min(56vw,36vh)}}
 .px-card>.px-lr:first-child{border-top:0}
 .px .pr-lf{margin-bottom:12px}
+
+.ag-f,.ag-f input{min-width:0}.ag-f input{width:100%}.addg .mv-b{margin-top:12px;width:100%;color:#fff}.addg-row .tlogo{flex:none}.ag-f select{height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;width:100%;min-width:0}.mv-s .btn{width:100%}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13291,6 +13293,8 @@ return {unsent,DV,canon,join3,cls,clsPull,n1,mineOf,mineSet,look,DEMO,$,jget,jse
 // The injured list and return-to-throw plans. ip: today's plan after what an injured pitcher is allowed to throw (the same rule as Today's Work). hold: why a coach should check before putting him on a mound in a game. Coaches only.
 PX.ip=(a,p)=>{ try{ if(!p||!injOf(a)||/^(off|nothrow)$/.test(p.kind)) return p; const t=injMods(a).thr; return t==='none'?{...p,kind:'nothrow',intensity:'none',event:null,game:null,pl:null,_injNone:true}:t==='light'&&/^(high|mod)$/.test(p.intensity)?{...p,kind:'light',intensity:'light',event:null,game:null,pl:null}:p; }catch(e){ return p; } };
 PX.hold=a=>{ try{ if(!PX.side()) return ''; if(injOf(a)) return 'On the injured list'; if(!a||!/^(rtt|rehab)$/.test(a.track||'')) return ''; const p=planFor(a,TODAY); return p&&p.event==='Plan complete'?'':a.track==='rtt'?'On a return-to-throw plan':'On a rehab plan'; }catch(e){ return ''; } };
+
+window.PXMVS={};   // the rows a moved game takes along, filled in by series, rot, trip and jobs
 </script>
 <script>
 // ---------- an official box score page (PrestoSports, the kind clearycougars.com uses) turned into our stat lines ----------
@@ -14680,7 +14684,7 @@ const PT=['Fastball','Sinker','Cutter','Slider','Curveball','Changeup'], ASK=[['
 const PL=X.store('place_',()=>[{id:'pikeville',n:'Sample note: tall mound, short right field, wind usually blows in from left.',upd:'1'}]), spot=g=>g.at==='home'?'Cleary':g.opp, pk=n=>String(n).toLowerCase().replace(/[^a-z]/g,'');
 let PRK=null, plT=0, O=null, NT={}, err='', saidT=0;
 // The WHAC Tournament: the bracket decides who we play, so a coach picks the team as it becomes known (row field opp) and every opponent page and game follows. Until then a pitcher can look at anyone.
-const TN={}; let peek=''; const real=g=>{ if(!g||g.at!=='tourn') return g; const o=(DB.get(g.d)||{}).opp||peek, k=g.d+o, s=o&&SCHED.find(x=>x.opp===o); return TN[k]||(TN[k]={...g,...(o?{opp:o,lg:s?s.lg:null}:{}),tn:g.opp,open:!o}); }, pid=g=>g.tn?g.d+' '+g.opp:g.d;
+const TN={}; let peek=''; const real=g=>{ if(!g||g.at!=='tourn') return g; const o=(DB.get(g.d)||{}).opp||peek, k=[g.d,g.e,g.t,o].join(), s=o&&SCHED.find(x=>x.opp===o); return TN[k]||(TN[k]={...g,...(o?{opp:o,lg:s?s.lg:null}:{}),tn:g.opp,open:!o}); }, pid=g=>(g.k||g.d)+(g.tn?' '+g.opp:'');
 const pickBox=g=>{ const c=X.side(), r=DB.get(g.d)||{}; return g.tn&&O&&(c||!r.opp)?`<label class="px-in"><span>${c?'Who do we play?':'Look at a team'}</span><select data-srt><option value="">${c?'Not known yet':'Pick a team'}</option>${O.teams.filter(t=>SCHED.some(x=>x.opp===t.team)).map(t=>t.team).sort().map(t=>`<option ${!g.open&&t===g.opp?'selected':''}>${esc(t)}</option>`).join('')}</select></label>${c?'<p class="px-note">Change it after each round. Everyone\'s pages and games switch to that team.</p>':''}`:''; };
 const games=()=>SCHED.filter(g=>(g.e||g.d)>=TODAY).slice(0,6).map(real), cur=()=>{ const L=games(), k=X.sub()[0]; return L.find(g=>g.d===k)||L[0]; };
 const plans=()=>X.mineOf('pxs','clyPXs',{});
@@ -14749,6 +14753,7 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 X.page('series',{name:'This Series',hide:true,draw,icon:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'});
 document.addEventListener('change',e=>{ const t=e.target; if(!t.matches||!t.matches('[data-srt]')) return; const g=cur(), y=scrollY; if(X.side()){ const r={...(DB.get(g.d)||{}),id:g.d,opp:t.value}; DB.keepLocal({...r,upd:new Date().toISOString()}); DB.put(r).then(ok=>toast(ok===false?'Saved on this phone. It sends when you have a signal.':t.value?`Everyone is on ${t.value} now`:'Saved')); } else peek=t.value; drawIt(); scrollTo(0,y); });
 window.PXS={real,runners,runRows,DB,msg:d=>words((DB.get(d)||{}).msg),dugout,facts,team,cur,script:()=>{ const g=cur(), T=g&&O&&(O.teams.find(t=>t.team===g.opp)||(X.DEMO?O.teams[0]:null)); if(!T) return null; const p=plans()[pid(g)]||{}; return [X.DEMO?{opp:T.team+', made-up hitters'}:g,T,O.lg,words((DB.get(g.d)||{}).msg),[...ASK.filter(([k])=>p[k]).map(([k,l])=>`${l}, ${p[k]}`),...(p.f?['Focus, '+p.f]:[])]]; }};
+PXMVS.series=DB;
 })();
 </script>
 <script>
@@ -15314,6 +15319,7 @@ let lp=0; function card(g,redraw){ if(Date.now()-lp>60000){ lp=Date.now(); DB.pu
   return `${now?'<a class="px-cta jb-c" href="#chart"><b>Chart today\'s game</b><span>From the stands, pitch by pitch</span></a>':''}<details class="px-fold or-me"><summary><span><b>${M.length?'Your job: '+M.map(x=>esc(x.n)+(D.length>1?', '+esc(X.nice(x.d)):'')).join('. '):'Game jobs'}</b><small>${M.length?'Tap to see who has the rest':'You have none this series'}</small></span></summary>${W.map(x=>`<div class="px-lr"><span>${esc(x.p[1])}</span><small>${D.length>1?esc(X.nice(x.d)):''}</small><b class="jb-j">${esc(x.n)}</b></div>`).join('')}${M.some(x=>/chart/i.test(x.n))?'<a class="px-back jb-l" href="#chart:learn">Practice charting first ›</a>':''}</details>`; }
 window.PXJ={card,pull:()=>DB.pull()};
 X.page('jobs',{name:'Game Jobs',pitcher:false,hide:true,draw,icon:'<path d="M9 4h6v3H9zM7 5H5v15h14V5h-2"/><path d="M8.500 13l2 2 4-4"/>'});
+PXMVS.jobs=DB;
 })();
 </script>
 <script>
@@ -15348,6 +15354,7 @@ let lp=0; function card(g,redraw){ if(Date.now()-lp>60000){ lp=Date.now(); DB.pu
   return `<details class="px-fold or-me"><summary><span><b>${s?'You start '+esc(lab(s)):b?'You are first in '+esc(lab(b)):'Who is pitching'}</b><small>${s||b?'Tap to see the rest of the plan':'The plan for this series'}</small></span></summary>${F.map(x=>`<div class="px-lr ro-l"><span>${esc(lab(x))}</span><b class="jb-j">${x.s?esc(x.s[1]):'Not picked'}${x.r?`<small>then ${esc(x.r[1])}</small>`:''}</b></div>`).join('')}</details>`; }
 window.PXRO={card,all,ids:(g,d)=>new Set(gs(g,d).flatMap(x=>[x.s,x.r]).filter(Boolean).map(x=>x[0])),pull:()=>DB.pull()};
 X.page('rotation',{name:'Pitching Plan',pitcher:false,hide:true,draw,icon:'<path d="M4 6h10M4 12h7M4 18h10"/><circle cx="18" cy="12" r="3"/>'});
+PXMVS.rot=DB;
 })();
 </script>
 <script>
@@ -15422,6 +15429,7 @@ let lp=0; function card(g,fold,redraw){ if(Date.now()-lp>60000){ lp=Date.now(); 
   return has&&r.on?fold('trip',n,esc(next(g,r)||'Times, and what to bring'),`<div class="tr-s">${sheet(g,r)}</div>`):''; }
 window.PXTR={card};
 X.page('trip',{name:'Trip Sheet',pitcher:false,hide:true,draw,icon:'<rect x="4" y="4" width="16" height="13" rx="3"/><path d="M4 11h16M7.500 17v2.500M16.500 17v2.500M8 14h.01M16 14h.01"/>'});
+PXMVS.trip=DB;
 })();
 </script>
 <script>
@@ -15682,6 +15690,58 @@ mark();
 })();
 </script>
 <script>
+// ===== A game moves or gets called off: one change from a coach, and every page follows =====
+// The schedule is written into the app, so a rainout used to need a new build. Rows sched_<first day of the game, jv- in front for JV>: {off:1} or {d, e, t}. Games a coach added are changed where they were added.
+(function(){
+const X=PX, DB=X.store('sched_'), isX=g=>!!g.x, all=[...SCHED.filter(g=>!isX(g)),...JV_SCHED].map(g=>({g,jv:!!g.jv,id:(g.jv?'jv-':'')+g.d,o:{d:g.d,e:g.e,t:g.t}}));
+const good=d=>/^20\d\d-\d\d-\d\d$/.test(String(d||'')), find=id=>all.find(x=>x.id===id), row=x=>{ const r=DB.get(x.id); return r&&(r.off||good(r.d))?r:null; };
+const byDay=(a,b)=>a.d<b.d?-1:a.d>b.d?1:0;
+function apply(){ [[SCHED,false],[JV_SCHED,true]].forEach(([L,jv])=>{ const ex=L.filter(isX), on=[]; all.filter(x=>x.jv===jv).forEach(x=>{ const r=row(x), g=x.g, set=(k,v)=>{ if(v) g[k]=v; else delete g[k]; };
+    const d=r&&!r.off?r.d:x.o.d; g.d=d; set('e',r&&!r.off?(good(r.e)&&r.e>d?r.e:''):x.o.e); set('t',r&&!r.off&&r.t?r.t:x.o.t); set('k',d!==x.o.d?x.o.d:''); if(!r||!r.off) on.push(g); });
+  L.splice(0,L.length,...[...on,...ex].sort(byDay)); }); }
+const snap=()=>[...SCHED,...JV_SCHED].map(g=>[g.opp,g.d,g.e,g.t].join()).join('|');
+const redo=()=>{ const was=snap(); apply(); if(snap()!==was&&/^(clubhouse|schedule|series)$/.test(document.body.dataset.tab||'')&&!(typeof midTask==='function'&&midTask())) showTab(); };
+let at=0; const fresh=()=>{ if(X.DEMO||!X.signed()||Date.now()-at<180000) return; at=Date.now(); DB.pull(true).then(ch=>{ if(ch) redo(); }).catch(()=>{}); };
+const draw0=window.PX_DRAW; window.PX_DRAW=function(){ draw0.apply(this,arguments); fresh(); };
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) fresh(); });
+// what the coaches set up for the old days goes with the game: message, pitching plan, trip sheet and game jobs
+const later=(d,n)=>ymd(addDays(parse(d),n)), copy=x=>JSON.parse(JSON.stringify(x));
+function carry(from,to){ const n=Math.round((parse(to)-parse(from))/864e5), S=window.PXMVS||{}; if(!n) return []; const shift=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[good(k)?later(k,n):k,v]));
+  const W=[]; ['series','rot','trip'].forEach(k=>{ const r=S[k]&&S[k].get(from); if(!r) return; const c={...copy(r),id:to}; if(c.G) c.G=shift(c.G); if(c.D) c.D=shift(c.D); W.push([S[k],c]); });
+  return W; }
+function jobsFor(from,end,to){ const J=(window.PXMVS||{}).jobs, n=Math.round((parse(to)-parse(from))/864e5), W=[]; if(!J||!n) return W; for(let d=from,i=0;d<=end&&i<7;d=later(d,1),i++){ const r=J.get(d); if(r) W.push([J,{...copy(r),id:later(d,n)}]); } return W; }
+const t12=v=>{ const m=/^(\d\d):(\d\d)$/.exec(v||''); return m?`${(+m[1]%12)||12}:${m[2]} ${+m[1]<12?'AM':'PM'}`:''; }, t24=v=>{ const m=/^(\d+):(\d\d)\s*(AM|PM)/i.exec(v||''); return m?String((+m[1]%12)+(/PM/i.test(m[3])?12:0)).padStart(2,'0')+':'+m[2]:''; };
+const nm=x=>(x.jv?'JV ':'')+gameVs(x.g), was=x=>sRange(x.o);
+const line=x=>{ const r=row(x); return r.off?`Called off. It was ${was(x)}.`:r.d===x.o.d&&(r.e||'')===(x.o.e||'')?`First pitch is now ${r.t||'not set'}.`:`Moved from ${was(x)} to ${sRange(x.g)}${r.t?', '+r.t:''}.`; };
+const changed=()=>all.filter(row).sort((a,b)=>byDay(a.o,b.o));
+let pick='', said=null;
+function sheet(){ const L=all.filter(x=>(x.g.e||x.g.d)>=TODAY||(x.o.e||x.o.d)>=later(TODAY,-14)).sort((a,b)=>byDay(a.g,b.g)), x=find(pick)||L[0]; if(!x) return toast('No games left on the schedule'); pick=x.id; const g=x.g, r=row(x);
+  showSheet(`<div class="addgame mv-s"><h3>Change a game</h3><label class="ag-f"><span>Game</span><select id="mvG">${L.map(y=>`<option value="${y.id}" ${y===x?'selected':''}>${esc(nm(y))}, ${sRange(y.g)}${row(y)?row(y).off?' (called off)':' (changed)':''}</option>`).join('')}</select></label>
+  ${said?`<p class="hint" role="status">${esc(said.t)}</p>${said.c?'<button type="button" class="btn ghost" data-mv="chat">Put it in the staff chat</button>':''}`:r?`<p class="hint">${esc(line(x))}</p>`:''}
+  ${r&&r.off?'':`<div class="ag-2"><label class="ag-f"><span>First day</span><input type="date" id="mvD" value="${g.d}"></label><label class="ag-f"><span>Last day</span><input type="date" id="mvE" value="${g.e||g.d}"></label></div><label class="ag-f"><span>First pitch</span><input type="time" id="mvT" value="${t24(g.t)}"></label><button type="button" class="btn big" data-mv="save">Save the change</button><button type="button" class="btn ghost" data-mv="off">Call it off</button>`}
+  ${r?'<button type="button" class="btn ghost" data-mv="back">Put it back like it was</button>':''}</div>`,'Change a game'); }
+async function save(x,r,msg){ const from=x.g.d, end=x.g.e||x.g.d, to=r.off?'':r.d||x.o.d, W=to&&to!==from&&!x.jv?[...carry(from,to),...jobsFor(from,end,to)]:[];
+  const rec={id:x.id,...r}; DB.keepLocal({...rec,upd:new Date().toISOString()}); W.forEach(([d,c])=>d.keepLocal({...c,upd:new Date().toISOString()})); apply(); said={t:msg(),c:true,m:`Schedule change: ${nm(x)}. ${row(x)?line(x):`It is back on for ${sRange(x.g)}.`}`}; const text=said.t; renderSchedule(); sheet();
+  const ok=await DB.put({...rec}); for(const [d,c] of W) await d.put(c); if(ok===false&&said&&said.t===text){ said.t='Saved on this phone. It sends when you have a signal.'; if(document.querySelector('.mv-s')) sheet(); } }
+document.addEventListener('change',e=>{ const t=e.target; if(t.id==='mvG'){ pick=t.value; said=null; sheet(); } else if(t.id==='mvD'){ const x=find(pick), z=document.getElementById('mvE'); if(x&&z&&good(t.value)) z.value=later(t.value,Math.round((parse(x.g.e||x.g.d)-parse(x.g.d))/864e5)); } });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-mv]'); if(!b||!X.side()) return; const k=b.dataset.mv, x=find(pick), v=i=>(document.getElementById(i)||{}).value||'';
+  if(k==='open'){ said=null; pick=''; sheet(); return; } if(!x) return;
+  if(k==='chat'){ if(said&&X.toChat('staff',said.m)) closeSheet(); return; }
+  if(k==='off') return void save(x,{off:1},()=>'Called off. It is off the schedule for everyone.');
+  if(k==='back') return void save(x,{},()=>'Back to how it was.');
+  const d=v('mvD'), en=v('mvE')||d, t=t12(v('mvT')); if(!good(d)) return toast('Pick the first day'); if(en<d) return toast('The last day is before the first day'); if(later(d,9)<en) return toast('That is more than ten days. Check the last day.');
+  if(!x.jv&&SCHED.some(g=>g!==x.g&&g.d===d)) return toast('Another game already starts that day. Move that one first.');
+  if(d===x.g.d&&en===(x.g.e||x.g.d)&&t===(x.g.t||'')) return toast('Nothing changed yet');
+  save(x,{d,e:en>d?en:'',t},()=>'Saved. Everyone sees the new day, and your plans moved with it.'); });
+const rs=renderSchedule; renderSchedule=function(){ rs.apply(this,arguments); const el=document.getElementById('schedBody'); if(!el) return; const tools=el.querySelector('.addg'), C=changed(), board=tools||el.querySelector('.tvb'); if(!board) return;
+  const list=C.length?`<div class="addg-list">${C.map(x=>`<div class="addg-row">${teamLogo(x.g)}<span><b>${esc(nm(x))}</b><br>${esc(line(x))}</span></div>`).join('')}</div>`:'';
+  if(tools) tools.insertAdjacentHTML('beforeend',`<button type="button" class="btn ghost mv-b" data-mv="open">Move or call off a game</button>${list}`); else if(list) el.insertAdjacentHTML('beforeend',`<section class="addg"><div class="addg-h"><b>Schedule changes</b></div>${list}</section>`); };
+const ex=syncExtraGames; syncExtraGames=function(){ ex.apply(this,arguments); apply(); };
+window.PXMV={apply,changed,key:g=>g.k||g.d};
+apply();
+})();
+</script>
+<script>
 // ===== Film Tag: coaches put up short clips of our own pitchers and say what each pitch was; everybody watches and names it =====
 // film_ rows hold the answer; the clip itself sits in the Pitching staff chat's private folder (staff/film-...), which the whole staff may open. Each phone keeps its copy, so a clip downloads once.
 (function(){
@@ -15802,6 +15862,7 @@ if(typeof HELP!=='undefined') HELP.splice(1,0,
   ['Coaches: how do I get ready to meet with a pitcher?','<p>Open <b>Outing Review</b>, pick him, and tap <b>Meet with him</b>. You get his last 30 days and where he stands on our goals. Print it to write on, or type what you agreed on and put it in his chat. Nothing goes until you press Send.</p>'],
   ['Coaches: how do I put up film for the staff to tag?','<p>Open <b>Games</b>, then <b>Film Tag</b>, and tap <b>Add a clip</b>. Pick one pitch, ten seconds at most, and say what it was. With three clips up, every pitcher can play. Each phone downloads a clip once.</p>'],
   ['Coaches: can I add my own quiz question?','<p>Yes. Open <b>Games</b>, scroll to <b>Your questions</b> and tap <b>Write a question</b>. It is in Today\'s Ten for every pitcher that day, and you can see how many got it right.</p>'],
+  ['Coaches: a game got rained out. How do I change it?','<p>Open <b>Schedule</b>, scroll to <b>Coach tools</b> and tap <b>Move or call off a game</b>. Every page follows, and your pitching plan, trip sheet and message move with it.</p>'],
   ['Coaches: how do I set who throws when?','<p>Open <b>At Practice</b>, then <b>Bullpen Order</b>. It starts from everyone with a bullpen on his plan. Each pitcher sees his time, mound and catcher at the top of his own At Practice page.</p>'],
   ['What works with no signal?','<p>Once you have signed in on a phone, the app opens without signal. You can log throws, chart a game, play the flash cards and read This Series. Everything you log is kept on the phone and sends by itself when signal comes back. The next two opponents are saved when you open the app with signal in the week before a series. Chat, video and cards need signal.</p>'],
   ['Coaches: how do I release the cards?','<p>Open <b>Cards</b> and tap <b>Release</b>. Let them out right away, or pick a time and pitchers see a countdown until then. Until you release them, only coaches can see the set.</p>'],
@@ -15842,7 +15903,7 @@ check(); window.PXN={show};
 (function(){
 const X=PX, low=s=>String(s||'').toLowerCase().replace(/[’']/g,'');
 // other words people would type for a page
-const W={practice:'throws log throwing catch long toss live today',twoweeks:'two weeks build up building pitch count ramp break logged days threw throwing history who has been throwing',rested:'rest available ready tired who can throw pitch smart bullpen arms',chart:'live bp scrimmage intrasquad charting score game book pitches stat line excel csv spreadsheet download export every pitch paper photo box score website presto official season totals series weekend recap print blank deleted bring back',compete:'hit the glove three innings fill the zone competition bullpen games',clock:'slide step stretch delivery runner steal time to plate stopwatch',twenty:'pitch clock routine breathing between pitches timer',radar:'velo velocity speed gun mph',mymonth:'your month december january recap wrapped totals throws miles',penmate:'chart teammate bullpen pen target miss glove command partner',order:'bullpen order mound times who throws when catcher',partners:'catch partner pairs playing catch',pclock:'practice plan timer horn schedule minutes',tv:'scoreboard live scrimmage intrasquad locker room board television screen leaderboard',series:'listen read out loud audio bus bus hotel trip travel my plan game jobs next opponent scouting message hitters to know park weather print dugout sheet paper',rotation:'starters starter rotation pitching plan who starts reliever',jobs:'who charts radar gun video jobs duties',trip:'bus travel hotel wear bring road trip',gameday:'warm up warmup first pitch weather song',songs:'walk up music warm-up song playlist',goalcard:'weekly report card grades green yellow red goals staff era k/9 marty scorecard',outings:'my stats goals how i pitched review scout',sit:'one on one meeting player sheet print',games:'quiz learn play todays ten tag it stat check whose pitch teammate',whois:'who is it puzzle daily clue',hilo:'higher lower',teamquiz:'kahoot trivia live quiz tv meeting everybody',duel:'bus two players pass the phone',cup:'navy red teams points',lookup:'print stat sheet poster wall new rules 2027 double base rule book count counts ahead behind stats meaning definition glossary what does mean',cards:'packs binder trade doubles baseball cards release',film:'video clips tag pitch film',switches:'hide pages turn off pitchers see',opponents:'scouting report lineup hitters stat table teams',schedule:'games calendar dates times',chat:'message text coaches staff',stats:'velo leaderboard era velo moments',classes:'class schedule school',pens:'bullpen chart target miss script',home:'staff board everyone logs',recap:'monday recap week summary',alerts:'notifications bell reminders','coach-view':'every pitcher glance week plan workload',leaders:'velo velocity era whip season fall moments',cheats:'coach cheat sheet'};
+const W={practice:'throws log throwing catch long toss live today',twoweeks:'two weeks build up building pitch count ramp break logged days threw throwing history who has been throwing',rested:'rest available ready tired who can throw pitch smart bullpen arms',chart:'live bp scrimmage intrasquad charting score game book pitches stat line excel csv spreadsheet download export every pitch paper photo box score website presto official season totals series weekend recap print blank deleted bring back',compete:'hit the glove three innings fill the zone competition bullpen games',clock:'slide step stretch delivery runner steal time to plate stopwatch',twenty:'pitch clock routine breathing between pitches timer',radar:'velo velocity speed gun mph',mymonth:'your month december january recap wrapped totals throws miles',penmate:'chart teammate bullpen pen target miss glove command partner',order:'bullpen order mound times who throws when catcher',partners:'catch partner pairs playing catch',pclock:'practice plan timer horn schedule minutes',tv:'scoreboard live scrimmage intrasquad locker room board television screen leaderboard',series:'listen read out loud audio bus bus hotel trip travel my plan game jobs next opponent scouting message hitters to know park weather print dugout sheet paper',rotation:'starters starter rotation pitching plan who starts reliever',jobs:'who charts radar gun video jobs duties',trip:'bus travel hotel wear bring road trip',gameday:'warm up warmup first pitch weather song',songs:'walk up music warm-up song playlist',goalcard:'weekly report card grades green yellow red goals staff era k/9 marty scorecard',outings:'my stats goals how i pitched review scout',sit:'one on one meeting player sheet print',games:'quiz learn play todays ten tag it stat check whose pitch teammate',whois:'who is it puzzle daily clue',hilo:'higher lower',teamquiz:'kahoot trivia live quiz tv meeting everybody',duel:'bus two players pass the phone',cup:'navy red teams points',lookup:'print stat sheet poster wall new rules 2027 double base rule book count counts ahead behind stats meaning definition glossary what does mean',cards:'packs binder trade doubles baseball cards release',film:'video clips tag pitch film',switches:'hide pages turn off pitchers see',opponents:'scouting report lineup hitters stat table teams',schedule:'games calendar dates times rainout rained out postponed cancelled canceled called off move makeup',chat:'message text coaches staff',stats:'velo leaderboard era velo moments',classes:'class schedule school',pens:'bullpen chart target miss script',home:'staff board everyone logs',recap:'monday recap week summary',alerts:'notifications bell reminders','coach-view':'every pitcher glance week plan workload',leaders:'velo velocity era whip season fall moments',cheats:'coach cheat sheet'};
 const OLD=()=>{ const o={}; document.querySelectorAll('#clubBody [data-clubgo]').forEach(b=>{ const k=b.dataset.clubgo, n=(b.querySelector('b')||b).textContent.trim(); if(k&&k[0]!=='@'&&!/^\d*$/.test(n)&&n.length<30&&!o[k]) o[k]=n; }); (window.CM_MORE||[]).forEach(([k,n])=>{ o[k]=o[k]||n; }); return o; };
 function index(){ const L=[], o=OLD(); PX_TABS().forEach(k=>{ delete o[k]; L.push({n:PX_NAME(k),w:W[k],go:k,t:'Page'}); }); Object.entries(o).forEach(([k,n])=>L.push({n,w:W[k],go:k,t:'Page'})); { const b=document.querySelector('#clubBody [data-ppgo]'); if(b) L.push({n:'Practice Plan',w:'make a plan practice today schedule',pp:1,t:'Page'}); }
   if(X.side()) staff().filter(({a})=>!a.coachProg).forEach(({id,a})=>L.push({n:a.name||'',pl:id,t:'Pitcher'}));
