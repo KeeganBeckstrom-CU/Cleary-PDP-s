@@ -266,7 +266,7 @@ td.n{color:var(--muted);white-space:normal;width:46%;font-variant-numeric:tabula
 .tablewrap tr.sel td{background:rgba(0,43,92,.08)}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .ex{font:600 10.5px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:6px}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;border:1px solid #002B5C;z-index:10}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;border:1px solid #2A5C9E;z-index:400;width:max-content;max-width:calc(100vw - 32px);text-align:center}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion: reduce){ *{transition:none!important} .card:hover{transform:none} }
 
@@ -6181,8 +6181,11 @@ document.addEventListener('click',e=>{
   e.preventDefault(); openSheet(a.dataset.drill,a.dataset.reps,a.dataset.routine,a.getAttribute('href'));
 });
 document.getElementById('sheetClose').addEventListener('click',closeSheet);
-document.getElementById('sheetBackdrop').addEventListener('click',closeSheet);
-document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !document.getElementById('sheet').hidden) closeSheet(); });
+// a stray tap outside does not throw away what he typed. Close still does.
+function sheetWords(){ return [...document.querySelectorAll('#sheetBody textarea,#sheetBody input[type=text],#sheetBody input:not([type])')].some(e=>e.value.trim().length>2&&e.value!==e.defaultValue); }
+function leaveSheet(){ if(sheetWords()) toast('What you typed is still here. Tap Close to leave it.'); else closeSheet(); }
+document.getElementById('sheetBackdrop').addEventListener('click',leaveSheet);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !document.getElementById('sheet').hidden) leaveSheet(); });
 
 // progress ring
 function ring(done,total){
@@ -6445,7 +6448,7 @@ function renderLegend(){
 function render(){ clearCache(); renderSetup(); renderProgSeg(); renderRailSum(); renderWhyWeek(); renderNews(); if(window.renderPenBanner) window.renderPenBanner(); renderWeek(); renderMonth(); renderLegend(); renderDetail(); if(window.renderPersonal) window.renderPersonal(); }
 
 // ===== Events =====
-function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),2000); }
+function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),Math.max(2000,String(t).length*65)); }
 document.getElementById('month').innerHTML=MONTHS.map(k=>{ const d=parse(k+'-01'); return `<option value="${k}">${MON[d.getMonth()]} ${d.getFullYear()}</option>`; }).join('');
 document.getElementById('month').addEventListener('change',e=>{ goMonth(e.target.value); render(); });
 document.getElementById('name').addEventListener('input',e=>{ S.name=e.target.value; save(); if(window.renderPersonal) window.renderPersonal(); });
