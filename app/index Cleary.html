@@ -14241,6 +14241,8 @@ function earn(){ const b=box(); let n=0; const add=k=>{ if(!b.got[k]){ b.got[k]=
   const g=X.mineOf('pxg','clyPXg',null); if(g&&g.day&&g.day.k===TODAY) add('t'+TODAY);
   if(!X.side()&&!X.DEMO) try{ PXMT.mine().forEach(x=>add('m'+x.c)); }catch(e){}
   const old=ymd(addDays(parse(TODAY),-20)); Object.keys(b.got).forEach(k=>{ if(/^[lt]\d/.test(k)&&k.slice(1)<old){ delete b.got[k]; b.base=(b.base||0)+1; } });
+  // His photo cards came in: any drawn one turns into the photo card of the same color, so nobody loses a pull.
+  if(SET&&!X.DEMO&&typeof CLEARY_ROSTER!=='undefined') Object.keys(b.own).forEach(k=>{ const m=/^r-(.+)-([a-z]+)$/.exec(k); if(!m||SET.cards.some(c=>c.id===k)) return; const r=CLEARY_ROSTER.find(x=>String(x.id)===m[1]), c=r&&SET.cards.find(x=>x.s===m[2]&&samePerson(x.n,r.n||r.name)); if(c){ b.own[c.id]=(b.own[c.id]||0)+b.own[k]; delete b.own[k]; n++; } });
   if(n) keep(b); return b; }
 const left=b=>free()?1:Math.max(0,Object.keys(b.got).length+(b.base||0)-b.used);
 // five doubles buy a pack. The most common ones go first, and he always keeps one of each.
