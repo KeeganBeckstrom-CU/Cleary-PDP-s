@@ -15544,14 +15544,16 @@ const C={new:async b=>{ b.disabled=true; const t=b.dataset.v, Q=await deal(t); i
 
 // ---------- the pitcher's side ----------
 let seen='', t0=0, sum={}, lastAsk=0, me=null; const mine=()=>obj(X.mineOf('pxtq',KEY+'p',null)), row=()=>X.DEMO&&!X.side()?fake():DB.get('live');
-const on=r=>!!r&&['lobby','ask','show'].includes(r.st)&&typeof r.g==='string'&&Date.now()-Date.parse(r.upd||0)<12e5;
+let was='', movedAt=-1e9; // a quiz that changes while this phone watches is going on now, whatever this phone's clock says
+const fresh=r=>{ const u=String(r.upd||''); if(u!==was){ if(was) movedAt=performance.now(); was=u; } return Date.now()-Date.parse(u||0)<12e5||performance.now()-movedAt<12e5; };
+const on=r=>!!r&&typeof r.g==='string'&&fresh(r)&&['lobby','ask','show'].includes(r.st);
 const join=r=>{ if(X.look()||me===r.g) return; me=r.g; if(mine().g!==r.g) X.mineSet('pxtq',KEY+'p',{g:r.g,A:{}},true); };
 const say=i=>{ const v=obj(mine().A)[i]; return mine().g===(row()||{}).g&&Array.isArray(v)?v:null; };
 async function follow(){ const r=row(); if(X.DEMO){ draw(); return; } if(Date.now()-lastAsk<(on(r)?1500:4000)) { clockP(); return; } lastAsk=Date.now(); if(await DB.one('live')) draw(); else clockP(); }
 const leftP=()=>Math.max(0,Math.ceil(SEC-(performance.now()-t0)/1000)), clockP=()=>{ const e=document.getElementById('tqC'); if(!e) return; const n=leftP(); e.textContent=n; if(!n&&document.querySelector('[data-tqa]:not(:disabled)')) draw(); };
 function total(r){ if(sum.g!==r.g){ sum={g:r.g,n:0,p:0,d:{}}; try{ const s=JSON.parse(sessionStorage.getItem(KEY)); if(s&&s.g===r.g) sum=s; }catch(e){} } if(r.st==='show'&&!sum.d[r.i]){ sum.d[r.i]=1; const v=say(r.i); if(v){ const ok=v[0]===r.a; if(ok) sum.n++; sum.p+=pts(ok,v[1]); } try{ sessionStorage.setItem(KEY,JSON.stringify(sum)); }catch(e){} } return sum; }
 function playerHTML(){ const r=row(), back='<a class="px-back" href="#games">‹ Games</a>';
-  if(r&&r.st==='end'&&total(r)&&(sum.n||Object.keys(sum.d).length)&&Date.now()-Date.parse(r.upd||0)<12e5) return back+`<div class="gm-over"><p>You finished with</p><b>${sum.p}</b><h1>${X.n1(sum.n,'right answer')}</h1></div><h2 class="px-t">Top five</h2>${board(Array.isArray(r.top)?r.top.filter(Array.isArray):[])}`;
+  if(r&&r.st==='end'&&total(r)&&(sum.n||Object.keys(sum.d).length)&&fresh(r)) return back+`<div class="gm-over"><p>You finished with</p><b>${sum.p}</b><h1>${X.n1(sum.n,'right answer')}</h1></div><h2 class="px-t">Top five</h2>${board(Array.isArray(r.top)?r.top.filter(Array.isArray):[])}`;
   if(!on(r)) return back+`<div class="gm-over tq-l"><h1>No quiz right now</h1><p>A coach starts it. Leave this page open and it comes up by itself.</p></div>`;
   join(r); const S=total(r); if(r.st==='lobby') return back+`<div class="gm-over tq-l"><p>Team Quiz</p><h1 class="tq-h">You're in</h1><p>It starts when your coach is ready.</p></div>`;
   const k=r.g+r.i, o=(Array.isArray(r.o)?r.o:[]).slice(0,4).map(String); if(seen!==k){ seen=k; t0=performance.now(); } const v=say(r.i), sh=r.st==='show', out=!sh&&!v&&!leftP();
