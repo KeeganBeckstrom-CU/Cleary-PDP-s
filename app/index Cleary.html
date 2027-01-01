@@ -715,6 +715,7 @@ body.gated,body.drawer-open{overflow:hidden}
 .hkpis .bad{border-color:var(--hi)} .hkpis .bad b{color:var(--hi-t)}
 .nchip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--ink)}
 .nchip:hover{border-color:var(--accent);color:var(--accent)}
+.alall summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;flex-wrap:wrap} .alall summary::after{content:'\203A';margin-left:auto;color:#9CC8FF;font-size:20px;transition:transform .15s} .alall[open] summary::after{transform:rotate(90deg)} .alall .hint{display:flex;flex-wrap:wrap;gap:2px 14px;margin:0} .alall .linkbtn{min-height:40px}
 .halert{display:flex;flex-direction:column;gap:2px}
 .halert .linkbtn{align-self:flex-start;padding:2px 0;font-size:14px}
 .hmound{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;color:var(--ink);text-align:left}
@@ -5223,7 +5224,9 @@ function coachHome(){
   const need=rows.filter(r=>r.sev==='hi'||r.sev==='mo');
   const mound=rows.filter(r=>onMound(r.p));
   const own=rows.filter(r=>r.a.program==='personal').length;
-  const alerts=rows.flatMap(r=>r.al.map(al=>({r,al}))).filter(x=>x.al.sev!=='of').sort((x,y)=>SEV_RANK[x.al.sev]-SEV_RANK[y.al.sev]||x.r.a.name.localeCompare(y.r.a.name));
+  const alerts=rows.flatMap(r=>r.al.map(al=>({r,al}))).filter(x=>x.al.sev!=='of').sort((x,y)=>AL_FIRST(x.al)-AL_FIRST(y.al)||SEV_RANK[x.al.sev]-SEV_RANK[y.al.sev]||x.r.a.name.localeCompare(y.r.a.name));
+  // the same missed day for four or more pitchers is one line, so it cannot push a pain report off the list
+  const sameMiss={}; alerts.forEach(x=>{ if(x.al.type==='nlmound') (sameMiss[x.al.title]=sameMiss[x.al.title]||[]).push(x); }); const missAll=Object.entries(sameMiss).filter(([,l])=>l.length>3); missAll.forEach(([,l])=>l.forEach(x=>alerts.splice(alerts.indexOf(x),1)));
   const note=S.teamNote||staff().map(x=>x.a.coach&&x.a.coach.note).filter(Boolean).sort((x,y)=>String(y.on).localeCompare(String(x.on)))[0]||null;
   const SR={hi:0,mo:1,of:2,ok:3};
   let list=rows.filter(r=>hGrade==='all'||r.a.grade===hGrade);
@@ -5254,7 +5257,7 @@ function coachHome(){
   </div>
   ${(()=>{ const nr=rows.filter(r=>unreadForCoach(r.id,r.a)); return false&&nr.length?`<section class="panel stack" style="gap:8px"><span class="lbl">New replies</span><div class="chips">${nr.map(r=>`<button type="button" class="nchip" data-chat="${r.id}" style="padding:5px 12px">💬 ${esc(r.a.name)} <b class="newbadge">${unreadForCoach(r.id,r.a)}</b></button>`).join('')}</div></section>`:''; })()}
   ${notLoggedPanel(notLogged)}
-  ${alerts.length?`<section class="panel stack" style="gap:8px"><div class="lrow"><span class="lbl">Alerts</span><span class="hint">Most urgent first</span></div>${alerts.slice(0,6).map(({r,al})=>`<div class="halert"><button type="button" class="linkbtn" data-hpid="${r.id}">${esc(r.a.name)}</button>${alertRow(r.id,al,false)}</div>`).join('')}${alerts.length>6?`<p class="hint">+${alerts.length-6} more in Coach's View.</p>`:''}</section>`:''}
+  ${alerts.length||missAll.length?`<section class="panel stack" style="gap:8px"><div class="lrow"><span class="lbl">Alerts</span><span class="hint">Most urgent first</span></div>${alerts.slice(0,6).map(({r,al})=>`<div class="halert"><button type="button" class="linkbtn" data-hpid="${r.id}">${esc(r.a.name)}</button>${alertRow(r.id,al,false)}</div>`).join('')}${alerts.length>6?`<p class="hint">+${alerts.length-6} more in Coach's View.</p>`:''}${missAll.map(([h,l])=>`<details class="halert alall"><summary><b>${l.length} pitchers:</b> ${esc(h)}</summary><p class="hint">${l.map(x=>`<button type="button" class="linkbtn" data-hpid="${x.r.id}">${esc(x.r.a.name)}</button>`).join(' ')}</p></details>`).join('')}</section>`:''}
   ${mound.length?`<section class="panel stack" style="gap:8px"><span class="lbl">On the mound today</span>${(innerWidth<=760&&!mdAll&&mound.length>8?mound.slice(0,6):mound).map(r=>`<button type="button" class="hmound" data-hpid="${r.id}"><b>${esc(r.a.name)}</b>${planChip(r.p)}${r.x?'<span class="lg-yes">✓ Logged</span>':''}</button>`).join('')}${innerWidth<=760&&mound.length>8?`<button type="button" class="linkbtn" id="mdMore" style="align-self:flex-start" aria-expanded="${mdAll}">${mdAll?'Show fewer':`Show all ${mound.length}`}</button>`:''}</section>`:''}
   <section class="panel stack">
     <div class="toolbar"><h2 class="h2" style="font-size:22px">Roster · ${rows.length}${own?` <span class="hint" style="font:500 13px var(--body);text-transform:none">${own} in recovery on his own plan</span>`:''}</h2>
@@ -6787,6 +6790,7 @@ function flagRulesHTML(){ const R=rules(), on=k=>R[k]!==0&&R[k]!==false;
     on('moundOn')?['hi',`A bullpen or live day in the last week has no log (short boxes don't count).`]:null,
     ['mo',`${R.above} or more days in a week logged harder than the plan.`]].filter(Boolean);
   return `<ul class="flagrules">${li.map(([c,t])=>`<li><span class="dot ${c}"></span>${esc(t)}</li>`).join('')}</ul><p class="hint" style="margin:6px 0 0">Workload ratio = throws in the last 7 days ÷ his weekly average over 28 days (needs 14 logged days). Mark an alert handled and it stays hidden until something new happens, it gets worse, or 7 days pass.</p><button type="button" class="btn ghost sm" id="tdRules" style="margin-top:8px">Change alert rules</button>`; }
+const AL_FIRST=al=>al.type==='pain'?0:al.type==='nlmound'?2:1;
 function alertsFor(a,m,end){
   if(a.pre) return [];
   end=end||todayD; const R=rules(), out=[]; m=m||cvM(a,end);
@@ -12649,7 +12653,9 @@ function msgSheet(id){ const m=M.find(x=>x.id===id); if(!m) return; const can=ca
 // ---------- the bell ----------
 const gone=()=>jget('clyBellGone',{}), LK={nlmound:1,load:1};
 // Missed bullpens and workload are worked out on the coach's own phone, from the same rules as Coach's View
-function local(){ if(DEMO||!F.coach) return []; const out=[], g=gone(); try{ staff().forEach(({id,a})=>{ if(a.pre||a.ex) return; splitAlerts(id,a,cvM(a)).open.forEach(x=>{ const k=id+x.sig; if(LK[x.type]&&!g[k]) out.push({local:k,title:`${cvName(a.name)}: ${x.title.replace(' · no log','').toLowerCase()}`,inside:x.detail,go:'log:'+id.slice(2),who:a.name,at:''}); }); }); }catch(e){} return out; }
+function local(){ if(DEMO||!F.coach) return []; const out=[], g=gone(); try{ staff().forEach(({id,a})=>{ if(a.pre||a.ex) return; splitAlerts(id,a,cvM(a)).open.forEach(x=>{ const k=id+x.sig; if(LK[x.type]&&!g[k]) out.push({local:k,title:`${cvName(a.name)}: ${x.title.replace(' · no log','').replace(/^./,c=>c.toLowerCase())}`,inside:x.detail,go:'log:'+id.slice(2),who:a.name,at:'',sig:x.sig,ty:x.type,h:x.title}); }); }); }catch(e){}
+  // one missed day for four or more pitchers, or four or more workload jumps, is one line in the bell
+  const B={}; out.forEach(x=>{ const k='all:'+(x.ty==='load'?'load:'+ymd(weekStart(todayD)):x.sig); (B[k]=B[k]||[]).push(x); }); return Object.entries(B).flatMap(([k,l])=>l.length<4?l:g[k]?[]:[{local:k,title:l[0].ty==='load'?`${l.length} pitchers: workload up this week`:`${l.length} pitchers: ${l[0].h.replace(' \u00b7 no log','').replace(/^./,c=>c.toLowerCase())}`,inside:l.map(x=>cvName(x.who)).join(', '),go:'week',who:'',at:''}]); }
 const chatLines=()=>F.chats.filter(c=>c.unread&&!c.muted&&c.last&&c.last.at>(gone().chats||'')).map(c=>({chat:c.id,title:c.title,inside:c.unread>1?`${c.unread} new messages`:words(c.last),go:'chat:'+c.id,at:c.last.at,c}));
 const rest=()=>[...chatLines(),...F.alerts.filter(a=>!a.need)].sort((a,b)=>a.at<b.at?1:-1).concat(local());
 const whoA=a=>{ const t=F.chats.find(c=>c.id==='p-'+a.about); return t?ava(initials(t.title)):ava('CU','t'); };
