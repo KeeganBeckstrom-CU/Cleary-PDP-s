@@ -9217,6 +9217,7 @@ async function loadMine(user){
   SENT=remoteHas?snapOf(S,LOG.entries):snapOf({},{});
   if(held){ Object.entries(held.d).forEach(([k,v])=>{ if(v===null) delete LOG.entries[k]; else LOG.entries[k]={...(LOG.entries[k]||{}),...v}; }); Object.entries(held.s).forEach(([k,v])=>{ if(v===null) delete S[k]; else S[k]=v; }); setTimeout(pushNow,0); }
   S.coach = (row&&row.coach_edits)||{weeks:{},overrides:{}};
+  NO_SIGNAL=false; if(remoteHas) keepMine({settings:row.settings,logs:row.logs,coach_edits:row.coach_edits});
   const metaGrade=user.user_metadata&&user.user_metadata.grade;
   if(!S.grade && metaGrade){ S.grade=metaGrade; if(remoteHas) setTimeout(pushNow,0); }
   S.name = ME.full_name || S.name;
@@ -9227,19 +9228,20 @@ async function loadMine(user){
 let SENT=null; const HELD='clyHeld1', snapOf=(s,l)=>{ const {coach,...x}=s||{}, m=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,JSON.stringify(v)])); return {s:m(x),d:m(l)}; };
 function heldBack(uid){ try{ const h=JSON.parse(localStorage.getItem(HELD)); return h&&h.u===uid?h:null; }catch(e){ return null; } }
 function holdBack(){ if(!ME||window.VIEW_AS||!SENT) return; const n=snapOf(S,LOG.entries), h={u:ME.id,d:{},s:{}}; ['d','s'].forEach(p=>{ new Set([...Object.keys(n[p]),...Object.keys(SENT[p])]).forEach(k=>{ if(n[p][k]!==SENT[p][k]) h[p][k]=n[p][k]===undefined?null:JSON.parse(n[p][k]); }); }); try{ if(Object.keys(h.d).length||Object.keys(h.s).length) localStorage.setItem(HELD,JSON.stringify(h)); else localStorage.removeItem(HELD); }catch(e){} }
-const sendHeld=()=>{ if(sb&&ME&&!window.VIEW_AS&&SENT&&heldBack(ME.id)&&navigator.onLine!==false) pushNow().catch(()=>{}); };
+const sendHeld=()=>{ if(NO_SIGNAL) return backOnline(); if(sb&&ME&&!window.VIEW_AS&&SENT&&heldBack(ME.id)&&navigator.onLine!==false) pushNow().catch(()=>{}); };
 addEventListener('online',()=>setTimeout(sendHeld,800)); setInterval(()=>{ if(!document.hidden) sendHeld(); },30000);
 async function pushNow(){
   if(!sb||!ME||window.VIEW_AS) return;   // never push a pitcher you're viewing into your own account
   const {coach, ...settings}=S;   // coach changes live in their own column; never send them back
-  holdBack(); const sending=snapOf(S,LOG.entries), who=ME.id;
+  holdBack(); if(NO_SIGNAL){ setSyncState('error'); return; }   // opened from the saved copy: the account is read again before anything is sent over it
+  const sending=snapOf(S,LOG.entries), who=ME.id, wire={s:JSON.stringify(settings),l:JSON.stringify(LOG.entries)};
   const {error}=await sb.from('player_data').upsert({user_id:ME.id, settings, logs:LOG.entries, updated_at:new Date().toISOString()});
-  if(!error&&ME&&ME.id===who){ SENT=sending; holdBack(); }
+  if(!error&&ME&&ME.id===who){ SENT=sending; holdBack(); keepMine({settings:JSON.parse(wire.s),logs:JSON.parse(wire.l),coach_edits:S.coach}); }
   setSyncState(error?'error':'saved');
 }
 function setSyncState(st){
   const el=document.getElementById('syncState'); if(!el) return;
-  el.textContent = st==='saving'?'Saving…':st==='error'?'Not saved, check your connection':'Saved';
+  el.textContent = st==='saving'?'Saving…':st==='error'?(NO_SIGNAL?'Saved on this phone, sends when you have a signal':'Not saved, check your connection'):'Saved';
   el.className='sync '+st;
 }
 window.queueSync=function(){ if(!sb||!ME) return; holdBack(); setSyncState('saving'); clearTimeout(syncTimer); syncTimer=setTimeout(pushNow,900); };
@@ -9252,7 +9254,7 @@ async function loadTeam(){
   if(q.error && /coach_edits/.test(q.error.message||'')){ window.HAS_COACH_COL=false; q=await sb.from('profiles').select('id,full_name,role,player_data(settings,logs,updated_at)').neq('team','wln').order('full_name'); }
   const {data,error}=q;
   note.hidden=false;
-  if(error){ note.innerHTML=`<h2 class="h2" style="font-size:20px">Couldn't load the staff</h2><p class="hint">${esc(error.message)}</p>`; return; }
+  if(error){ if(!Object.keys(C.athletes||{}).some(k=>k.startsWith('u-'))) staffKept(); note.innerHTML=`<h2 class="h2" style="font-size:20px">Couldn't load the staff</h2><p class="hint">${esc(error.message)}</p>`; return; }
   C.athletes={}; C.examplesRemoved=true;
   if(window.HAS_COACH_COL===false) toast('Coach edits are off until the Supabase setup step is run.');
   (data||[]).filter(p=>p.role!=='coach'||progOn(p.id)).forEach(p=>{
@@ -9260,7 +9262,7 @@ async function loadTeam(){
     if(!st.pid&&p.role!=='coach') return;   // signed up but has not picked a profile yet (coaches with a program have no roster profile)
     C.athletes['u-'+p.id]={ ...st, pid:st.pid||null, name:p.full_name||'Unnamed pitcher', role:st.role||'SP', grade:st.grade||null, penDay:(st.penDay==null?null:st.penDay), team:st.team||null, ht:st.ht||null, wt:st.wt||null, velo:st.velo||null, throws:st.throws||null, phone:st.phone||null, arsenal:st.arsenal||[], program:st.program||null, weeks:st.weeks||{}, overrides:st.overrides||{}, coach:(pd&&pd.coach_edits)||{weeks:{},overrides:{}}, logs:tidyLogs(pd&&pd.logs), ...(st.pxg?{pxg:unTag(st.pxg)}:{}), ...(st.pxc?{pxc:unTag(st.pxc)}:{}), sent:pd&&pd.updated_at?pd.updated_at.slice(0,10):null, syncAt:(pd&&pd.updated_at)||null, ...(p.role==='coach'?{coachProg:true}:{}) };
   });
-  const nAcct=Object.keys(C.athletes).length; seedRoster(true);
+  keepStaff(); const nAcct=Object.keys(C.athletes).length; seedRoster(true);
   note.innerHTML=`<div class="lrow"><div><h2 class="h2" style="font-size:20px">Live staff data</h2><p class="hint">${nAcct} of ${CLEARY_ROSTER.length} pitchers have accounts. The rest show their preloaded profile. Logs show up here as players save them.</p></div><button class="btn ghost sm" type="button" id="cvRefresh">Refresh</button></div>`;
   document.getElementById('cvRefresh').onclick=()=>loadTeam().then(renderCoach);
 }
@@ -9284,13 +9286,30 @@ async function loadTeamData(){
   if(D) applyTeamData(D);
   return TEAM_DATA_ON;
 }
+// ---- no signal: a phone that is still signed in opens from the copy it kept at the last good load. Signing out takes the copy away. ----
+let NO_SIGNAL=false, backBusy=false; const MINE='clyMe1', STAFF='clyStaff1', offErr=e=>navigator.onLine===false||/fetch|network|load failed|timed? ?out|abort/i.test(String(e&&(e.message||e)));
+function readKept(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
+function keepMine(row){ if(!ME||window.VIEW_AS) return; try{ localStorage.setItem(MINE,JSON.stringify({u:ME.id,me:{id:ME.id,full_name:ME.full_name,role:ME.role,email:ME.email},row})); }catch(e){} }
+// the staff, with three weeks of logs: what practice, rest and the charts need
+function keepStaff(){ if(!ME||ME.role!=='coach') return; const from=ymd(addDays(todayD,-21)), A={}; Object.entries(C.athletes).forEach(([id,a])=>{ if(id.startsWith('u-')) A[id]={...a,logs:Object.fromEntries(Object.entries(a.logs||{}).filter(([k])=>k>=from))}; }); try{ localStorage.setItem(STAFF,JSON.stringify({u:ME.id,A})); }catch(e){ try{ localStorage.removeItem(STAFF); }catch(x){} } }
+function staffKept(){ const k=readKept(STAFF); if(!k||!ME||k.u!==ME.id) return false; C.athletes=k.A; C.examplesRemoved=true; seedRoster(true); return true; }
+function openKept(user){ const k=readKept(MINE); if(!k||!user||k.u!==user.id||!k.row) return false; const D=readKept('clyTeam1'); if(!D) return false;
+  ME={...k.me}; NO_SIGNAL=true; S={ name:'', role:'SP', weeks:{}, overrides:{}, ...clone(k.row.settings||{}) }; LOG.entries=tidyLogs(clone(k.row.logs||{})); SENT=snapOf(S,LOG.entries);
+  const h=heldBack(user.id); if(h){ Object.entries(h.d).forEach(([d,v])=>{ if(v===null) delete LOG.entries[d]; else LOG.entries[d]={...(LOG.entries[d]||{}),...v}; }); Object.entries(h.s).forEach(([d,v])=>{ if(v===null) delete S[d]; else S[d]=v; }); }
+  S.coach=k.row.coach_edits||{weeks:{},overrides:{}}; S.name=ME.full_name||S.name; if(!TEAM_DATA_ON) applyTeamData(D); applyAccountUI(); if(ME.role==='coach') staffKept();
+  hideGate(); render(); showTab(); noSig(); setSyncState(h?'error':'saved'); return true; }
+function noSig(){ let b=document.getElementById('noSig'); if(!NO_SIGNAL){ if(b) b.remove(); return; } if(!b){ b=document.createElement('div'); b.id='noSig'; b.setAttribute('role','status'); b.textContent='No signal'; document.body.append(b); toast('No signal. This is what your phone saved. What you log is sent when you are back.'); } }
+// signal again: read the account fresh, put what was logged meanwhile on top, then send it
+async function backOnline(){ if(!NO_SIGNAL||backBusy||!sb||window.VIEW_AS||navigator.onLine===false) return; backBusy=true; try{ const {data,error}=await sb.auth.getSession(); if(!data||!data.session){ if(!error||!offErr(error)){ if(!error&&!storedUser()){ NO_SIGNAL=false; noSig(); showGate('in'); } } return; } await loadMine(data.session.user); if(ME.role==='coach') await loadTeam(); noSig(); setSyncState('saved'); redrawSafe(); sendHeld(); }catch(e){} finally{ backBusy=false; } }
+function storedUser(){ try{ const v=JSON.parse(localStorage.getItem(sb.auth.storageKey)||'null'); return v&&v.refresh_token&&v.user||null; }catch(e){ return null; } }
+// never under somebody who is typing or has a sheet open
+function redrawSafe(){ const s=document.getElementById('sheet'), a=document.activeElement; if((!s||s.hidden)&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){ const y=scrollY; render(); showTab(); scrollTo(0,y); } }
+const inTime=(p,ms)=>new Promise((ok,no)=>{ const t=setTimeout(()=>no(new Error('timed out')),ms); p.then(v=>{ clearTimeout(t); ok(v); },e=>{ clearTimeout(t); no(e); }); });
 async function afterLogin(user){
   showGate('loading');
   try{
-    await loadMine(user);
-    await loadTeamData();
-    applyAccountUI();
-    if(ME.role==='coach') await loadTeam();
+    const all=(async()=>{ await loadMine(user); await loadTeamData(); applyAccountUI(); if(ME.role==='coach') await loadTeam(); })();
+    try{ await inTime(all,navigator.onLine===false?50:readKept(MINE)?9000:60000); }catch(e){ if(offErr(e)&&openKept(user)){ all.then(()=>{ noSig(); setSyncState(heldBack(ME.id)?'error':'saved'); redrawSafe(); },()=>{}); return; } if(/timed out/.test(e.message)) await all; else throw e; }
     hideGate();
     render(); showTab();
     toast(`Hey, ${niceFirst(ME.full_name)||'there'}!`);
@@ -9302,7 +9321,8 @@ async function afterLogin(user){
 function clearLocal(){
   SENT=null;   // signing out: stop comparing, and leave anything unsent waiting for this person's next sign-in
   S={ name:'', role:'SP', weeks:{}, overrides:{} }; LOG.entries={}; C={athletes:{},examplesRemoved:true,edits:{}};
-  try{ localStorage.removeItem('clySched2'); localStorage.removeItem('clyLogs1'); localStorage.removeItem('clyCoach2'); localStorage.removeItem('clyCoach3'); localStorage.removeItem('clyTeam1'); localStorage.removeItem('clyCal1'); }catch(e){}
+  try{ localStorage.removeItem('clySched2'); localStorage.removeItem('clyLogs1'); localStorage.removeItem('clyCoach2'); localStorage.removeItem('clyCoach3'); localStorage.removeItem('clyTeam1'); localStorage.removeItem('clyCal1'); ['clyMe1','clyStaff1','clyOpp1'].forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  NO_SIGNAL=false; noSig();
 }
 
 if(CLOUD){
@@ -9316,10 +9336,12 @@ if(CLOUD){
       if(event==='PASSWORD_RECOVERY'){ showGate('reset'); }
       if(event==='SIGNED_OUT'){ ME=null; if(window.labForget) window.labForget(); clearLocal(); applyAccountUI(); showGate('in'); }
     });
-    sb.auth.getSession().then(({data})=>{
+    // with no signal a sign-in older than an hour cannot be renewed, so the saved one is used until it can
+    const was=storedUser(), kept=()=>gate.dataset.mode!=='reset'&&was&&storedUser()&&openKept(was);
+    inTime(sb.auth.getSession(),navigator.onLine===false&&was?50:was?9000:60000).then(({data,error})=>{
       if(gate.dataset.mode==='reset') return;
-      if(data&&data.session) afterLogin(data.session.user); else showGate('in');
-    });
+      if(data&&data.session) afterLogin(data.session.user); else if(!(error&&offErr(error)&&kept())) showGate('in');
+    },()=>{ if(!kept()) sb.auth.getSession().then(({data})=>{ if(gate.dataset.mode==='reset') return; if(data&&data.session) afterLogin(data.session.user); else showGate('in'); }); });
   }
   let gGradeSel='';
   document.getElementById('gGrade').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; gGradeSel=b.dataset.v; document.querySelectorAll('#gGrade button').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
@@ -12794,6 +12816,7 @@ sync(); let tries=0; const t0=setInterval(()=>{ if(F||OK===false||++tries>60) re
 .pa-l{padding:6px} .pa-l>div{display:flex;gap:6px;padding:3px 0} .pa-l button{flex:1 1 0;min-width:0;min-height:48px;padding:6px 10px;border:0;border-radius:11px;background:rgba(122,190,255,.13);color:#fff;font:600 15.5px/1.2 var(--body);overflow-wrap:anywhere} .pa-l button small{display:block;margin-top:2px;color:#FFD98A;font-size:13px;font-weight:500} .pa-l button[aria-pressed=true],.pa-n button[aria-pressed=true]{background:#0B4F9E;box-shadow:inset 0 0 0 2px #9FD0FF} .pa-me{margin:0 0 10px;padding:10px 12px;border-radius:14px;background:rgba(11,79,158,.42)} .pa-me b{display:block;font:700 21px/1.15 var(--display)} .pa-me small{display:block;margin-top:3px;font-size:14px;color:#E4ECFA} .lkb-pa span i{opacity:.65;font-style:normal}
 .pa-o{position:fixed;left:50%;width:min(480px,100vw - 24px);margin:0 0 0 calc(min(480px,100vw - 24px)/-2);bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;padding:8px;border-radius:16px;background:#071737;box-shadow:0 10px 30px rgba(0,0,0,.55)} .pa-l button span{display:block}
 .lkb-c.lkb-pa{grid-template-columns:repeat(3,1fr)} .lkb-pa span{display:block!important} @media (max-aspect-ratio:1/1){ .lkb-c.lkb-pa{grid-template-columns:1fr} }
+#noSig{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:60;padding:6px 12px;border-radius:99px;background:#FFC46B;color:#1a1205;font:700 14px/1.2 var(--body);pointer-events:none}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -13276,7 +13299,17 @@ function tagQ(lv){ const L=LV[lv], arms=[armOf(false),armOf(lv>=2&&Math.random()
 const LABD=typeof LAB_DATA!=='undefined'?LAB_DATA:''; let OPP=null, oppErr='', oppT=null;
 const FAKE=['Reyes','Park','Dorsey','Whitlock','Amaro','Quinn','Beltz','Sloan','Haskins','Orr','Vance','Tully'];
 function fakeOpp(){ let z=41; const r=(a,b)=>{ z=(z*16807)%2147483647; return a+z/2147483647*(b-a); }, lg={fp:31,sw:41,miss:22,klook:31,gb:46,gsp:[52,16,32],airp:[35,28,37],ppa:3.700}; const T=n=>({team:n,hit:FAKE.map((f,i)=>{ const gl=Math.round(r(22,72)), gr=Math.round(r(8,(95-gl)*.8)), al=Math.round(r(18,58)), ar=Math.round(r(12,(96-al)*.8)); return {name:f,num:String(i*3+2),s:{gs:[gl,100-gl-gr,gr],air:[al,100-al-ar,ar],fp:Math.round(r(14,52)),sw:Math.round(r(33,50)),miss:Math.round(r(8,38)),klook:Math.round(r(15,58)),gb:Math.round(r(28,66)),bip:80,sb:[Math.round(r(0,16)),Math.round(r(16,20))],pa:120},h:{pa:120+i,avg:+r(.21,.36).toFixed(3),slg:+r(.29,.56).toFixed(3),k:+r(6,30).toFixed(1),bb:+r(4,17).toFixed(1),hr:Math.round(r(0,9)),sb:Math.round(r(0,16))}}; })}); return {lg,teams:[T('Lakeside'),T('North Valley')]}; }
-async function loadOpp(){ if(OPP) return OPP; if(X.DEMO) return OPP=fakeOpp(); await labVaultReady(); const get=n=>fetch(LABD+n+'.json',{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }); const [o,s]=await Promise.all([get('opp_2027'),get('scout_2027')]);
+// The next two opponents stay on the phone for the bus, and go away at sign-out. OPP.kept means this is that copy, so the full list is tried again.
+const OK='clyOpp1', two=()=>[...new Set(SCHED.filter(g=>(g.e||g.d)>=TODAY).map(g=>g.opp))].slice(0,2);
+function keepOpp(o,notes){ try{ const L=two(), T=o.teams.filter(t=>L.includes(t.team)); if(T.length) localStorage.setItem(OK,JSON.stringify({u:ME.id,d:TODAY,lg:o.lg,teams:T,notes:notes?Object.fromEntries(L.map(k=>[k,notes[k]||{}])):(keptOpp()||{}).notes||{}})); }catch(e){} }
+function keptOpp(){ const k=X.jget(OK,null); return k&&typeof ME!=='undefined'&&ME&&k.u===ME.id&&Array.isArray(k.teams)?k:null; }
+let oppAt=0; async function loadOpp(){ if(OPP&&!(OPP.kept&&navigator.onLine!==false&&Date.now()-oppAt>20000)) return OPP; if(X.DEMO) return OPP=fakeOpp(); oppAt=Date.now(); try{ await (navigator.onLine===false&&keptOpp()?Promise.reject(new Error('offline')):keptOpp()?inTime(netOpp(),9000):netOpp()); if(OPP&&!OPP.kept) keepOpp(OPP); }catch(e){ const k=keptOpp(); if(OPP) return OPP; if(!k) throw e; OPP={lg:k.lg,teams:k.teams,kept:1}; } return OPP; }
+// notes the coaches typed: the live ones, or the copy for the bus
+async function notes(){ try{ const n=await (navigator.onLine===false?Promise.reject(new Error('offline')):inTime(scoutRow(),9000)); if(OPP&&!OPP.kept) keepOpp(OPP,n); return n; }catch(e){ const k=keptOpp(); if(k) return k.notes||{}; throw e; } }
+// a few days before a series, save it without being asked
+function pack(){ if(X.DEMO||!X.signed()||navigator.onLine===false) return; const g=nextGame(), k=keptOpp(); if(!g||Math.round((parse(g.d)-todayD)/864e5)>6||k&&k.d===TODAY&&k.teams.some(t=>t.team===g.opp)) return; loadOpp().then(notes).catch(()=>{}); }
+setTimeout(pack,20000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(pack,6000); });
+async function netOpp(){ await labVaultReady(); const get=n=>fetch(LABD+n+'.json',{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }); const [o,s]=await Promise.all([get('opp_2027'),get('scout_2027')]);
   OPP={lg:s.lg,teams:o.teams.map(t=>({team:t.team,iso:t.iso,hit:t.players.filter(p=>p.h&&p.h.pa>=50).map(p=>({name:p.name,num:p.num,b:p.b,h:p.h,s:((s.teams[t.team]||{}).hit||{})[p.name]||null})).sort((a,b)=>b.h.pa-a.h.pa)})).filter(t=>t.hit.length>=4)}; return OPP; }
 const nextOpp=()=>{ const n=(SCHED.find(g=>(g.e||g.d)>=TODAY&&OPP.teams.some(t=>t.team===g.opp))||{}).opp; return OPP.teams.find(t=>t.team===(oppT||n))||OPP.teams[0]; };
 const nm=p=>`${p.num?'#'+p.num+' ':''}${p.name}`;
@@ -13351,7 +13384,7 @@ function faceHTML(){ const f=raft, p=f.hit[f.i]; if(f.done){ const st=f.n?Math.r
 
 // ---------- Flash Cards: their hitters, with the coaches' own notes on the back ----------
 // their nine: the spots coaches set in Opponents first, then their most-used hitters. Anyone marked gone is left out.
-async function nine(){ await loadOpp(); const T=nextOpp(); let ed={}; if(!X.DEMO) try{ ed=(await scoutRow())[T.team]||{}; }catch(e){} else ed={a:{n:T.hit[0].name,spot:3,note:'Stood on top of the plate last fall.'},b:{n:T.hit[2].name,spot:1}};
+async function nine(){ await loadOpp(); const T=nextOpp(); let ed={}; if(!X.DEMO) try{ ed=(await notes())[T.team]||{}; }catch(e){} else ed={a:{n:T.hit[0].name,spot:3,note:'Stood on top of the plate last fall.'},b:{n:T.hit[2].name,spot:1}};
   const nk=s=>String(s||'').toLowerCase().replace(/[^a-z]/g,''), E=Object.fromEntries(Object.values(ed).filter(x=>x&&x.n).map(x=>[nk(x.n),x])), L=T.hit.map(p=>({p,e:E[nk(p.name)]||{}})).filter(x=>!x.e.gone&&!x.e.skip), set=L.filter(x=>+x.e.spot>=1&&+x.e.spot<=9).sort((a,b)=>a.e.spot-b.e.spot); return {T,Q:[...set,...L.filter(x=>!set.includes(x))].slice(0,Math.max(9,set.length)),set:set.length}; }
 async function study(){ if(!await needOpp()) return; const {T,Q:A,set}=await nine(), Q=set>=5?A.slice(0,set):A; fc={T,Q,n:Q.length,got:0,again:0,up:false}; R=raft=null; draw(); scrollTo(0,0); }
 function factsOf({p,e}){ const s=p.s, lg=OPP.lg, o=[]; o.push(['At the plate',`${p.h.avg.toFixed(3).replace(/^0/,'')} average, ${p.h.hr} home run${p.h.hr===1?'':'s'}, ${p.h.sb||0} stolen base${p.h.sb===1?'':'s'}`]); if(s){ const d=[['fp',`Swings at ${Math.round(s.fp)}% of first pitches. Most hitters: ${Math.round(lg.fp)}%`,s.fp-lg.fp],['miss',`Misses on ${Math.round(s.miss)}% of his swings. Most hitters: ${Math.round(lg.miss)}%`,(s.miss-lg.miss)*1.3],['klook',`${Math.round(s.klook)}% of his strikeouts are looking. Most hitters: ${Math.round(lg.klook)}%`,(s.klook-lg.klook)*.6]].filter(x=>!isNaN(x[2])).sort((a,b)=>Math.abs(b[2])-Math.abs(a[2]))[0]; if(d) o.push(['What stands out',d[1]]); const n=(s.gs||[]).reduce((a,b)=>a+b,0); if(n>=20){ const m=s.gs.indexOf(Math.max(...s.gs)); o.push(['Ground balls',`${Math.round(s.gs[m]/n*100)}% go ${['to the left side','up the middle','to the right side'][m]}`]); } } if(e.note) o.push(['Coaches\' note',e.note]); return o; }
@@ -13385,7 +13418,7 @@ X.page('games',{name:'Games',draw,icon:'<path d="M7 8h10a5 5 0 0 1 4.500 7l-.8 2
 function play(id,Q){ raft=fc=null; flown=-1; R={id,lv:0,Q:Q.map(shapeQ),i:0,sc:0,st:0,ok:0,ans:null,miss:[],t:performance.now()}; location.hash='games:mine'; draw(); scrollTo(0,0); }
 function open(id,team){ if(team) oppT=team; R=raft=fc=null; location.hash='games:mine'; draw(); scrollTo(0,0); if(id==='study') study(); else start(id); }
 const pool=()=>mix([...termQ(),...callQ(),...PXL.whereQ()]).map(shapeQ);
-window.PXG={nm,pool,counts,redraw,nine,tip,missed,boardNow:()=>BOARD&&BOARD.k===wkOf(TODAY)?BOARD.rows:(board(),[]),play,open,TERMS,CALLS,CALC,oppQ,loadOpp,tagQ,pitchOf,armOf};
+window.PXG={notes,nm,pool,counts,redraw,nine,tip,missed,boardNow:()=>BOARD&&BOARD.k===wkOf(TODAY)?BOARD.rows:(board(),[]),play,open,TERMS,CALLS,CALC,oppQ,loadOpp,tagQ,pitchOf,armOf};
 })();
 </script>
 <script>
@@ -13691,7 +13724,7 @@ function html(){ const g=cur(), c=X.side(); if(!g) return X.intro('No games left
   ${c?staffPlans(g):''}`; }
 function drawIt(){ X.body('series').innerHTML=html(); }
 const typing=()=>{ const a=document.activeElement; return a&&a.closest&&a.closest('#seriesBody')&&/TEXTAREA|INPUT|SELECT/.test(a.tagName); };
-function draw(){ if(!X.on('series')) return; X.sub2(false); drawIt(); const again=()=>{ if(X.on('series')&&!typing()){ const y=scrollY; drawIt(); scrollTo(0,y); } }; if(!O) PXG.loadOpp().then(async o=>{ if(X.side()) try{ NT=X.DEMO?{[o.teams[0].team]:{a:{n:o.teams[0].hit[0].name,spot:3,note:'Stood on top of the plate last fall.'}}}:await scoutRow()||{}; }catch(e){} O=o; err=''; again(); if(!PRK){ if(X.DEMO) PRK={parks:new Proxy({},{get:()=>({hr:.86,usual:48,low:33,high:62})})}; else try{ const q=await fetch((typeof LAB_DATA!=='undefined'?LAB_DATA:'')+'parks_2027.json',{cache:'no-cache'}); if(q.ok) PRK=await q.json(); }catch(e){} again(); } }).catch(()=>{ err='Their numbers did not load. Check your connection and open this page again.'; again(); }); Promise.all([DB.pull(),PL.pull(),PXC.DB.pull()]).then(ch=>{ if(ch.some(Boolean)) again(); }); }
+function draw(){ if(!X.on('series')) return; X.sub2(false); drawIt(); const again=()=>{ if(X.on('series')&&!typing()){ const y=scrollY; drawIt(); scrollTo(0,y); } }; if(!O) PXG.loadOpp().then(async o=>{ if(X.side()) try{ NT=X.DEMO?{[o.teams[0].team]:{a:{n:o.teams[0].hit[0].name,spot:3,note:'Stood on top of the plate last fall.'}}}:await PXG.notes()||{}; }catch(e){} O=o; err=''; again(); if(!PRK){ if(X.DEMO) PRK={parks:new Proxy({},{get:()=>({hr:.86,usual:48,low:33,high:62})})}; else try{ const q=await fetch((typeof LAB_DATA!=='undefined'?LAB_DATA:'')+'parks_2027.json',{cache:'no-cache'}); if(q.ok) PRK=await q.json(); }catch(e){} again(); } }).catch(()=>{ err='Their numbers did not load. Check your connection and open this page again.'; again(); }); Promise.all([DB.pull(),PL.pull(),PXC.DB.pull()]).then(ch=>{ if(ch.some(Boolean)) again(); }); }
 const say=t=>{ const e=document.getElementById('srS'); if(e) e.textContent=t; };
 document.addEventListener('input',e=>{ const t=e.target; if(!t.matches) return; if(t.matches('[data-srm]')){ clearTimeout(saidT); const g=cur(), v=t.value; DB.keepLocal({id:g.d,msg:v,upd:new Date().toISOString()}); say('Saving'); saidT=setTimeout(async()=>say(await DB.put({id:g.d,msg:v})?'Saved. Pitchers can see it.':'Saved on this phone. It sends when you have a signal.'),700); }
   else if(t.matches('[data-srk]')){ clearTimeout(plT); const x={id:t.dataset.srk,n:t.value.trim()}, s=v=>{ const e=document.getElementById('srK'); if(e) e.textContent=v; }; PL.keepLocal({...x,upd:new Date().toISOString()}); s('Saving'); plT=setTimeout(async()=>s(await PL.put(x)?'Saved. Pitchers can see it.':'Saved on this phone. It sends when you have a signal.'),700); }
@@ -14161,6 +14194,7 @@ if(typeof HELP!=='undefined') HELP.splice(1,0,
   ['How do I time my warm-up before a game?','<p>Open <b>This Series</b>, then <b>Game Day</b>. Put in first pitch and it tells you when to start each part. Tap <b>Change it</b> to make the list yours.</p>'],
   ['Coaches: can I add my own quiz question?','<p>Yes. Open <b>Games</b>, scroll to <b>Your questions</b> and tap <b>Write a question</b>. It is in Today\'s Ten for every pitcher that day, and you can see how many got it right.</p>'],
   ['Coaches: how do I set who throws when?','<p>Open <b>At Practice</b>, then <b>Bullpen Order</b>. It starts from everyone with a bullpen on his plan. Each pitcher sees his time, mound and catcher at the top of his own At Practice page.</p>'],
+  ['What works with no signal?','<p>Once you have signed in on a phone, the app opens without signal. You can log throws, chart a game, play the flash cards and read This Series. Everything you log is kept on the phone and sends by itself when signal comes back. The next two opponents are saved when you open the app with signal in the week before a series. Chat, video and cards need signal.</p>'],
   ['Coaches: how do I set throwing partners?','<p>Open <b>At Practice</b>, then <b>Partners</b>. It pairs pitchers whose plans go about the same distance and avoids pairs from recent practices. Tap two names to swap them. Each pitcher sees his partner at the top of At Practice.</p>'],
   ['Coaches: how do I get game stats in?','<p>Open <b>Game Chart</b>. Chart it live on your phone, type it in later, or tap <b>Add stat lines</b> to bring in an Excel or CSV file. <b>Season totals</b> can save it all back out as a spreadsheet.</p>']);
 check(); window.PXN={show};
