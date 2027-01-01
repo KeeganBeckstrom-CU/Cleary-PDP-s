@@ -12,3 +12,5 @@ pub const CACHE: str = ""
 pub const PICTURES: [str; 7] = ["clubhouse.jpg", "clubhouse-phone.jpg", "tex/wood.jpg", "tex/cork.jpg", "tex/hardboard.jpg", "tex/brick.jpg", "tex/whiteboard.jpg"]
 /// Turns the navy in the app's own styles into a warm near-black, so the color blends in screens/ carry the look. Team logos and opponents' colors are untouched.
 pub const WARM: bool = false
+/// Clips only the sample view plays. The live site already has them in img/, the test copy needs them copied.
+pub const SAMPLES: [str; 4] = ["img/film-fb.mp4", "img/film-cb.mp4", "img/film-sl.mp4", "img/film-ch.mp4"]
