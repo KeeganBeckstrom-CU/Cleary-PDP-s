@@ -14246,7 +14246,7 @@ function trade(){ const b=earn(); if(nDup(b)<DUP) return; let n=DUP; for(const c
 const A32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', enc=(n,k)=>{ let s=''; for(let i=0;i<k;i++){ s=A32[n%32]+s; n=Math.floor(n/32); } return s; }, dec=s=>[...s].reduce((a,c)=>a*32+A32.indexOf(c),0);
 const hash=s=>{ let h=2166136261; for(const c of s) h=Math.imul(h^c.charCodeAt(0),16777619)>>>0; h^=h>>>13; h=Math.imul(h,1540483477)>>>0; return (h^h>>>15)>>>0; };
 const mates=()=>(X.DEMO||typeof CLEARY_ROSTER==='undefined'?staff().map(({a})=>a.name):CLEARY_ROSTER.filter(r=>!r.test).map(r=>r.n||r.name)).sort((a,b)=>a.localeCompare(b));
-const myName=()=>{ const n=X.DEMO?'Adam Voss':S&&S.name||''; return mates().find(m=>samePerson(m,n))||n; }, seal=(id,non,to)=>enc(hash(id+'|'+non+'|'+to.toLowerCase())%1048576,4);
+const myName=()=>{ const n=X.DEMO?'Adam Voss':(rosterOf(S)||{}).n||S&&S.name||''; return mates().find(m=>samePerson(m,n))||n; }, seal=(id,non,to)=>enc(hash(id+'|'+non+'|'+to.toLowerCase())%1048576,4);
 const pretty=c=>c.slice(0,4)+'-'+c.slice(4), canGive=()=>!X.side()&&!X.look();
 function giveSheet(id){ const c=SET.cards.find(x=>x.id===id); if(!c) return; const me=myName(); showSheet(`<div class="px px-sh"><h2>Give this double</h2><p class="px-sub">${esc(c.n)}, ${cap(c)}</p><label class="px-in"><span>Who gets it?</span><select id="ccTo"><option value="">Pick a teammate</option>${mates().filter(n=>n!==me).map(n=>`<option>${esc(n)}</option>`).join('')}</select></label><button type="button" class="px-send" data-cc="give2" data-id="${esc(id)}">Get the code</button><p class="px-note" id="ccSay" role="status">It leaves your binder now. You keep one.</p></div>`,'Give this double'); }
 function give(id){ const to=document.getElementById('ccTo').value, b=box(), i=SET.cards.findIndex(c=>c.id===id), c=SET.cards[i]; if(!to){ document.getElementById('ccSay').textContent='Pick a teammate first.'; return; } if(!c||!(b.own[id]>1)||!canGive()) return closeSheet(); const non=enc(Math.floor(Math.random()*1024),2), k=enc(i,2)+non+seal(id,non,to); b.own[id]--; b.out=[{k,c:id,to,d:TODAY},...(Array.isArray(b.out)?b.out:[])].slice(0,12); keep(b); draw();
@@ -14276,7 +14276,7 @@ const cap=c=>`${esc(c.t||SN[c.s][1])}${SN[c.s][2]?' '+SN[c.s][2]:''}`;
 let P=null;      // {cards,i,up}
 function pull(){ const by=r=>SET.cards.filter(c=>RANK[c.s]===r), roll=min=>{ const x=Math.random(); let r=x<.004?5:x<.02?4:x<.1?3:x<.36?2:x<.64?1:0; r=Math.max(r,min); while(r>0&&!by(r).length) r--; return pickOf(by(r)); }, out=[];
   for(let i=0;i<5;i++){ let c,n=0; do c=i<3?pickOf(by(0)):roll(i===4?2:1); while(out.includes(c)&&n++<20); out.push(c); }
-  const me=!box().used&&mineX()&&SET.cards.find(c=>c.s==='base'&&samePerson(c.n,S.name)); if(me&&!out.includes(me)) out[0]=me;      // his first pack always has his own card in it
+  const me=!box().used&&mineX()&&SET.cards.find(c=>c.s==='base'&&[S.name,(rosterOf(S)||{}).n].some(n=>n&&samePerson(c.n,n))); if(me&&!out.includes(me)) out[0]=me;      // his first pack always has his own card in it
   return out.sort((a,b)=>RANK[a.s]-RANK[b.s]); }
 function open(){ const b=earn(); if(!SET||left(b)<1) return; const cards=pull(), fresh=cards.map(c=>!b.own[c.id]); cards.forEach(c=>b.own[c.id]=(b.own[c.id]||0)+1); b.used++; keep(b); P={cards,fresh,i:0,up:false}; draw(); scrollTo(0,0); }
 // ---------- pages ----------
@@ -15699,9 +15699,10 @@ mark();
 (function(){
 const X=PX, DB=X.store('sched_'), isX=g=>!!g.x, all=[...SCHED.filter(g=>!isX(g)),...JV_SCHED].map(g=>({g,jv:!!g.jv,id:(g.jv?'jv-':'')+g.d,o:{d:g.d,e:g.e,t:g.t}}));
 const good=d=>/^20\d\d-\d\d-\d\d$/.test(String(d||'')), find=id=>all.find(x=>x.id===id), row=x=>{ const r=DB.get(x.id); return r&&(r.off||good(r.d))?r:null; };
+const okT=t=>/^\d{1,2}:\d\d [AP]M$/.test(String(t||'')), hex=c=>/^#[0-9a-f]{3,8}$/i.test(String(c||''));
 const byDay=(a,b)=>a.d<b.d?-1:a.d>b.d?1:0;
 function apply(){ [[SCHED,false],[JV_SCHED,true]].forEach(([L,jv])=>{ const ex=L.filter(isX), on=[]; all.filter(x=>x.jv===jv).forEach(x=>{ const r=row(x), g=x.g, set=(k,v)=>{ if(v) g[k]=v; else delete g[k]; };
-    const d=r&&!r.off?r.d:x.o.d; g.d=d; set('e',r&&!r.off?(good(r.e)&&r.e>d?r.e:''):x.o.e); set('t',r&&!r.off&&r.t?r.t:x.o.t); set('k',d!==x.o.d?x.o.d:''); if(!r||!r.off) on.push(g); });
+    const d=r&&!r.off?r.d:x.o.d; g.d=d; set('e',r&&!r.off?(good(r.e)&&r.e>d?r.e:''):x.o.e); set('t',r&&!r.off&&okT(r.t)?r.t:x.o.t); set('k',d!==x.o.d?x.o.d:''); if(!r||!r.off) on.push(g); });
   L.splice(0,L.length,...[...on,...ex].sort(byDay)); }); }
 const snap=()=>[...SCHED,...JV_SCHED].map(g=>[g.opp,g.d,g.e,g.t].join()).join('|');
 const redo=()=>{ const was=snap(); syncExtraGames(); restoreExtraTeams(); if(snap()!==was&&/^(clubhouse|schedule|series)$/.test(document.body.dataset.tab||'')&&!(typeof midTask==='function'&&midTask())) showTab(); };
@@ -15716,7 +15717,7 @@ function carry(from,to){ const n=Math.round((parse(to)-parse(from))/864e5), S=wi
 function jobsFor(from,end,to){ const J=(window.PXMVS||{}).jobs, n=Math.round((parse(to)-parse(from))/864e5), W=[]; if(!J||!n) return W; for(let d=from,i=0;d<=end&&i<7;d=later(d,1),i++){ const r=J.get(d); if(r) W.push([J,{...copy(r),id:later(d,n)}]); } return W; }
 const t12=v=>{ const m=/^(\d\d):(\d\d)$/.exec(v||''); return m?`${(+m[1]%12)||12}:${m[2]} ${+m[1]<12?'AM':'PM'}`:''; }, t24=v=>{ const m=/^(\d+):(\d\d)\s*(AM|PM)/i.exec(v||''); return m?String((+m[1]%12)+(/PM/i.test(m[3])?12:0)).padStart(2,'0')+':'+m[2]:''; };
 const nm=x=>(x.jv?'JV ':'')+gameVs(x.g), was=x=>sRange(x.o);
-const line=x=>{ const r=row(x); return r.off?`Called off. It was ${was(x)}.`:r.d===x.o.d&&(r.e||'')===(x.o.e||'')?`First pitch is now ${r.t||'not set'}.`:`Moved from ${was(x)} to ${sRange(x.g)}${r.t?', '+r.t:''}.`; };
+const line=x=>{ const r=row(x); return r.off?`Called off. It was ${was(x)}.`:r.d===x.o.d&&(r.e||'')===(x.o.e||'')?`First pitch is now ${okT(r.t)?r.t:'not set'}.`:`Moved from ${was(x)} to ${sRange(x.g)}${okT(r.t)?', '+r.t:''}.`; };
 const changed=()=>all.filter(row).sort((a,b)=>byDay(a.o,b.o));
 let pick='', said=null;
 function sheet(){ const L=all.filter(x=>(x.g.e||x.g.d)>=TODAY||(x.o.e||x.o.d)>=later(TODAY,-14)).sort((a,b)=>byDay(a.g,b.g)), x=find(pick)||L[0]; if(!x) return toast('No games left on the schedule'); pick=x.id; const g=x.g, r=row(x);
@@ -15741,7 +15742,7 @@ const rs=renderSchedule; renderSchedule=function(){ rs.apply(this,arguments); co
   const list=C.length?`<div class="addg-list">${C.map(x=>`<div class="addg-row">${teamLogo(x.g)}<span><b>${esc(nm(x))}</b><br>${esc(line(x))}</span></div>`).join('')}</div>`:'';
   if(tools) tools.insertAdjacentHTML('beforeend',`<button type="button" class="btn ghost mv-b" data-mv="open">Move or call off a game</button>${list}`); else if(list) el.insertAdjacentHTML('beforeend',`<section class="addg"><div class="addg-h"><b>Schedule changes</b></div>${list}</section>`); };
 const ex=syncExtraGames; syncExtraGames=function(){ ex.apply(this,arguments); apply(); };
-const old=extraGames, key=g=>g.d+'|'+g.opp, rows=()=>DB.all().filter(r=>r.x&&r.g&&good(r.g.d)&&r.g.opp).map(r=>({...r.g,sid:r.id}));
+const old=extraGames, key=g=>g.d+'|'+g.opp, rows=()=>DB.all().filter(r=>r.x&&r.g&&good(r.g.d)&&r.g.opp).map(r=>{ const g=r.g; return {d:g.d,opp:String(g.opp).slice(0,50),at:g.at==='home'?'home':'away',t:okT(g.t)?g.t:'',n:+g.n||1,lg:typeof g.lg==='number'?g.lg:null,...(good(g.e)&&g.e>g.d?{e:g.e}:{}),...(/^data:image\/[a-z+]+;base64,[\w+\/=]+$/.test(String(g.img||''))?{img:g.img}:{}),...(g.neutral?{neutral:1}:{}),...(g.whac?{whac:1}:{}),...(Array.isArray(g.col)&&hex(g.col[0])&&hex(g.col[1])?{col:[g.col[0],g.col[1],String(g.col[2]||'').replace(/[^A-Z]/g,'').slice(0,4)]}:{}),sid:r.id}; });
 extraGames=function(){ const R=rows(), have=new Set(R.map(key)); return [...R,...old().filter(g=>!have.has(key(g)))]; };
 const oldSave=saveExtraGames; saveExtraGames=function(list){ const now=extraGames(), keep=new Set(list.map(key)), have=new Set(now.map(key)), mine=old();
   list.filter(g=>!have.has(key(g))).forEach((g,i)=>DB.put({id:'x-'+Date.now().toString(36)+i,x:1,g})); now.filter(g=>g.sid&&!keep.has(key(g))).forEach(g=>DB.drop(g.sid));
@@ -15755,7 +15756,7 @@ syncExtraGames(); restoreExtraTeams();
 // Row roster_off: {ids, n} is anyone who left the team. He drops off every list, nothing he logged is deleted, and he can be put back.
 // The list of pitchers is written into the app. A coach adds a man here (row roster_<id>: {n, g, h}), and a new pitcher can add himself when he signs up. The id comes from the name, so the two always meet.
 (function(){
-const X=PX, DB=X.store('roster_'), sq=n=>String(n||'').replace(/\s+/g,' ').trim().slice(0,50), two=n=>/^[\p{L}'.-]+( [\p{L}'.-]+)+$/u.test(n);
+const X=PX, DB=X.store('roster_'), sq=n=>String(n||'').replace(/[<>&"`]/g,'').replace(/\s+/g,' ').trim().slice(0,50), two=n=>/^[\p{L}'.-]+( [\p{L}'.-]+)+$/u.test(n);
 const pid=n=>'new-'+n.normalize('NFKD').toLowerCase().replace(/[^a-z ]/g,'').trim().replace(/ +/g,'-').slice(0,40), isNew=p=>/^new-[a-z-]+$/.test(String(p||''));
 const mk=(id,n,g,h)=>({id,n,g:+g||null,h:h==='L'?'L':h==='R'?'R':'',ht:null,wt:null,town:'',hs:'',v:[null,null],p:[],s:{sp:null,fps:null,k:null,bb:null,csw:null,baa:null,ep:null},add:1});
 function join(id,n,g,h){ if(!isNew(id)||!sq(n)) return false; const r=ROSTER_BY_ID[id]; if(r){ if(r.add) Object.assign(r,{n:sq(n),g:+g||null,h:h==='L'||h==='R'?h:''}); return false; } const m=mk(id,sq(n),g,h); ROSTER_BY_ID[id]=m; CLEARY_ROSTER.push(m); return true; }
