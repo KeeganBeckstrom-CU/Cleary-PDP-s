@@ -8223,23 +8223,34 @@ let _tgRs; addEventListener('resize',()=>{ clearTimeout(_tgRs); _tgRs=setTimeout
 
 
 // ---- auto-update: when a player comes back to the app, load the newest version without closing it ----
+// True while a refresh would wipe something he is in the middle of: words typed but not saved, a form that is open, or a game he is playing.
+// It only counts if he touched the screen in the last half hour, so a phone left on a desk overnight still turns to the new day.
+let touchedAt=0; ['pointerdown','input'].forEach(k=>document.addEventListener(k,()=>{ touchedAt=Date.now(); },true));
+function midTask(){
+  const ago=Date.now()-touchedAt, tab=document.body.dataset.tab||'', sh=document.getElementById('sheet'), typed=e=>/^(textarea|text|search|number|email|tel|url|password|date|time)$/.test(e.type)&&e.getClientRects().length&&e.value.trim()&&e.value!==e.defaultValue;
+  if(ago>18e5) return false;
+  if(sh&&!sh.hidden&&sh.querySelector('textarea,input,select,[aria-pressed]')) return true;
+  if([...document.querySelectorAll('#gate input,#tab-'+(tab||'x')+' :is(input,textarea)')].some(typed)) return true;
+  return ago<18e4&&/^(games|hilo|whois|duel|teamquiz|compete|film)$/.test(tab);
+}
 (function(){
   const cur=window.APP_BUILD; if(!cur) return;
-  let busy=false, last=0;
+  let busy=false, last=0, wait='';
+  const load=b=>{ sessionStorage.setItem('cu_upd_'+b,'1'); location.reload(); };   // the mark means it never loops
   async function check(){
     if(busy||Date.now()-last<20000) return; busy=true; last=Date.now();
     try{
       if(SW_REG) SW_REG.update().catch(()=>{});
       const j=await fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json());
       if(j&&j.build&&j.build!==cur&&!sessionStorage.getItem('cu_upd_'+j.build)){
-        sessionStorage.setItem('cu_upd_'+j.build,'1');   // never loop
-        location.reload();
+        if(midTask()) wait=j.build; else load(j.build);   // if he is busy, it happens the next time he changes pages
       }
     }catch(e){}
     busy=false;
   }
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') check(); });
   addEventListener('pageshow',e=>{ if(e.persisted) check(); });
+  addEventListener('hashchange',()=>setTimeout(()=>{ if(wait&&!midTask()) load(wait); },600));
   setTimeout(check,1500);
 })();
 
@@ -9451,6 +9462,7 @@ if(CLOUD){
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){ if(sb&&ME&&syncTimer){ clearTimeout(syncTimer); pushNow(); } return; }
   const now=new Date(); now.setHours(0,0,0,0);
+  if(ymd(now)!==TODAY&&midTask()) return;   // the check every minute, just below, picks it up when he is done
   if(ymd(now)!==TODAY){
     if(!window.VIEW_AS) try{ localStorage.setItem('clySched2',JSON.stringify(S)); localStorage.setItem('clyLogs1',JSON.stringify(LOG)); }catch(e){}
     location.reload();
@@ -9458,7 +9470,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 setInterval(()=>{ if(document.visibilityState==='visible'&&window.refreshCoach) window.refreshCoach(); },60000);
 if(!CLOUD) setTimeout(maybePick,0);
-setInterval(()=>{ const now=new Date(); now.setHours(0,0,0,0); if(ymd(now)!==TODAY && document.visibilityState==='visible' && !document.querySelector('#ppForm input:focus, #ppForm textarea:focus')) location.reload(); }, 60000);
+setInterval(()=>{ const now=new Date(); now.setHours(0,0,0,0); if(ymd(now)!==TODAY && document.visibilityState==='visible' && !document.querySelector('#ppForm input:focus, #ppForm textarea:focus') && !midTask()) location.reload(); }, 60000);
 
 </script>
 <style id="lkLooksCss">
