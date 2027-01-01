@@ -11451,8 +11451,8 @@ function rosterName(){ if(coachSelf()){ const list=CLEARY_ROSTER.filter(r=>!r.te
 
 function statsHTML(){
   if(!STD) return `<section class="panel"><p class="hint">Loading stats from the Pitching Lab…</p></section>`;
-  if(STD.err==='lock') return `<section class="panel"><p class="hint">The Pitching Lab's numbers open with your sign-in. Sign out and back in, then open this tab again. If it still won't open, ask Coach to check that your Lab key is set up.</p></section>`;
   if(STD.err&&LAB_LOCKED()) return LAB_LOCKED();
+  if(STD.err==='lock') return `<section class="panel"><p class="hint">The Pitching Lab's numbers open with your sign-in. Sign out and back in, then open this tab again. If it still won't open, ask Coach to check that your Lab key is set up.</p></section>`;
   if(STD.err) return `<section class="panel"><p class="hint">Couldn't reach the Pitching Lab right now. Try again in a minute.</p></section>`;
   const coach=coachSelf(), name=rosterName(), R=ROSTER_BY_ID[coach?sv.pick:pidOf(S)]||null, first=String(name).split(' ')[0]||'Pitcher';
   const years=careerOf(name), lastYr=years[years.length-1];
