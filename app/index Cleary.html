@@ -13159,6 +13159,7 @@ body[data-off~="games"] [data-srx="study"],body[data-off~="games"] [data-srx="op
 .ta-t{color:var(--muted)}.ta-d em{color:var(--lt-t)}
 @media (max-width:640px){.ta-row{grid-template-columns:36px 1fr auto;row-gap:0}.ta-row .ta-av{grid-row:1/3}.ta-row .ta-n{grid-row:1/3}.ta-row .ta-d{display:block;text-align:right;grid-column:3;grid-row:1}.ta-row .ta-t{grid-column:3;grid-row:2;font-weight:500}}
 #cvBody .cards.pcut>.pcard:nth-of-type(n+7){display:none}
+a.px-cta{text-decoration:none} .px-row+.px-seg{margin-top:10px}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -15687,7 +15688,7 @@ function paper(){ const f=facts(pid), {m,s}=f, R=pen||[]; return `<style>@page{s
   ${s.pick?`<p>He picked <b>${s.pick.name.toLowerCase()}</b> as the one thing to get better at.</p>`:''}
   ${lines('In his words',3)}${lines('What is going well',3)}${lines('What to work on',3)}${said.trim()?`<h3>What we agreed on</h3><p class="sit-say">${esc(said.trim())}</p>`:lines('What we agreed on',3)}</div>`; }
 function load(){ const n=++T, id=pid; if(!id) return; PXR.sheet(id).pen().then(r=>{ if(n!==T||id!==pid) return; pen=r; const e=document.getElementById('sitPen'); if(e) e.innerHTML=penTxt(r); }).catch(()=>{}); }
-function drawIt(){ X.body('sit').innerHTML=html(); load(); }
+function drawIt(){ X.body('sit').innerHTML='<a class="px-back" href="#outings">‹ Outing Review</a>'+html(); load(); }
 function draw(){ if(!X.on('sit')) return; if(!X.side()) return; const s=X.sub()[0]; if(s&&s!==pid&&C.athletes[s]){ pid=s; pen=null; said=''; } X.sub2(false); drawIt(); PXC.DB.pull().then(ch=>{ if(ch&&X.on('sit')&&!X.body('sit').contains(document.activeElement)) drawIt(); }).catch(()=>{}); }
 document.addEventListener('change',e=>{ if((e.target.dataset||{}).sit==='who'){ const v=e.target.value, go=()=>{ pen=null; said=''; location.hash='sit:'+v; }; go(); } });
 document.addEventListener('input',e=>{ if(e.target.id==='sitT') said=e.target.value; });
