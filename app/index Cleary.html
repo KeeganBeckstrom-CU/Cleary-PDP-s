@@ -13178,6 +13178,8 @@ body[data-off~="games"] [data-srx="study"],body[data-off~="games"] [data-srx="op
 a.px-cta{text-decoration:none} .px-row+.px-seg{margin-top:10px}
 
 .gm-wp{display:flex;align-items:center;gap:14px;margin-top:10px}.gm-wp .shape{width:min(200px,56%)}.gm-wp p{margin:0;font-size:14px;line-height:1.7;color:var(--muted)}.gm-wp p b{font:700 20px var(--display);color:var(--ink,#fff)}
+.lkb-cd{display:flex;align-items:center;gap:2.6em;min-height:0} .lkb-cd .cc-c{flex:none;width:min(40vw,44vh)} .lkb-cd b{display:block;font:700 2.6em/1 var(--display);color:#fff;margin-bottom:.3em;overflow-wrap:anywhere} .lkb-cd span{display:block;color:#B9C9E3} .lkb-cd p{margin-top:1em!important}
+@media (max-aspect-ratio:1/1){.lkb-cd{flex-direction:column;align-items:flex-start;gap:1em} .lkb-cd .cc-c{width:min(56vw,36vh)}}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
@@ -14275,7 +14277,10 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
   else if(a==='done'){ P=null; draw(); } else if(a==='see') see(t.dataset.id); else if(a==='bf'){ bf=t.dataset.v; draw(); } });
 addEventListener('hashchange',()=>{ if(!/^#cards$/.test(location.hash)) P=null; });
 // for the other pages: are the cards out, and does he have a pack waiting?
-window.PXPK={same:samePerson,set:()=>SET,face,out:async()=>{ await OUT.pull().catch(()=>{}); return isOut()&&load().then(()=>true,()=>false); },at,row:()=>{ if(!SET||X.side()||!isOut()) return ''; const n=left(earn()); return n>0?`<a class="px-row" href="#cards"><span><b>${n===1?'You have a pack to open':'You have '+n+' packs to open'}</b><small>Logging today earned you one</small></span><em>›</em></a>`:''; }};
+// the locker room board: one pitcher's card a day, in a different color each time. Only ours, and only once the cards are out.
+async function ofDay(){ await OUT.pull().catch(()=>{}); if(!isOut()) return null; await load(); const n=Math.floor(Date.parse(TODAY+'T12:00:00Z')/864e5), L=SET.cards.filter(c=>c.s==='base').sort((a,b)=>a.no-b.no), b=L[(n*7)%L.length]; if(!b) return null; const s=['aqua','gold','green','red'][n%4], c=SET.cards.find(x=>x.s===s&&x.n===b.n)||b;
+  return {n:c.n,pos:c.pos||'',s:SN[c.s][1]+(SN[c.s][2]?', '+SN[c.s][2]:''),h:c.f?`<div class="cc-c"><img class="in" src="${await pic(c.f)}" alt=""></div>`:face(c)}; }
+window.PXPK={ofDay,same:samePerson,set:()=>SET,face,out:async()=>{ await OUT.pull().catch(()=>{}); return isOut()&&load().then(()=>true,()=>false); },at,row:()=>{ if(!SET||X.side()||!isOut()) return ''; const n=left(earn()); return n>0?`<a class="px-row" href="#cards"><span><b>${n===1?'You have a pack to open':'You have '+n+' packs to open'}</b><small>Logging today earned you one</small></span><em>›</em></a>`:''; }};
 X.page('cards',{name:'Cards',draw,icon:'<rect x="8" y="3.500" width="11.500" height="16" rx="2"/><path d="M8 6.500 5.200 7.200a1.800 1.800 0 0 0-1.300 2.200l2.700 9.900a1.800 1.800 0 0 0 1.900 1.300M13.800 8.500l1 2.100 2.200.300-1.600 1.600.4 2.300-2-1.100-2 1.100.4-2.300-1.600-1.600 2.200-.300z"/>'});
 })();
 </script>
@@ -15049,8 +15054,10 @@ const now=()=>PXPC.slide(sl), mom=()=>PXMT.slide(sl);
 let lives=[],onePull=0;
 function liveSl(c){ const g=PXC.replay(c), q=g.pit[g.pid]||{}, w=g.ab?g.ab.who:g.who, nm=w.n||(w.num?'#'+w.num:''), rest=g.pens.filter(p=>p!==g.pid&&g.pit[p]&&g.pit[p].n).slice(-6), bp=c.type==='Live BP', b=g.b||0, k=g.s||0;
   return sl('live',PXC.name(g.pid,c),`<p class="lkb-s">${bp?'Live BP':`Scrimmage, inning ${g.inn}, ${X.n1(g.outs,'out')}`}${nm?`. Hitting: ${esc(nm)}`:''}</p><div class="lkb-v"><div class="lkb-ct" aria-label="${b} ball${b===1?'':'s'}, ${k} strike${k===1?'':'s'}"><b>${b}-${k}</b><span>count</span></div><div class="lkb-3"><div><b>${q.n||0}</b><span>pitches</span></div><div><b>${q.n?Math.round(q.s/q.n*100)+'%':'–'}</b><span>strikes</span></div><div><b>${q.k||0}</b><span>strikeouts</span></div></div></div>${rest.length?`<div class="lkb-c lkb-vr">${rest.map(p=>`<span>${esc(PXC.name(p,c))}<em>${g.pit[p].n} pitches, ${g.pit[p].k||0} K</em></span>`).join('')}</div>`:''}`); }
-const slides=()=>[...(lives=PXC.liveNow()).map(c=>()=>liveSl(c)),now,today,pairs,order,throwing,mom,cup,comp,radar,next,hitter,clock,season,quiz,word].map(f=>{ try{ return f(); }catch(e){ return null; } }).filter(Boolean);
-async function fresh(){ if(Date.now()-pulled<30000) return; pulled=Date.now(); if(!O) PXG.loadOpp().then(async o=>{ O=o; N9=await PXG.nine(); }).catch(()=>{}); if(!X.DEMO){ await Promise.allSettled([PXA.fetchNew(),PXC.DB.pull(),PXD.DB.pull(),PXK.DB.pull(),PXV.pull(),PXO.pull(),PXPA.pull(),PXU.pull(),PXPC.pull(),PXS.DB.pull()]); if(typeof calLoad==='function') calLoad(); pracLoad(); } }
+let CD=null, cdAt='';
+function card(){ return CD?sl('card','Card of the day',`<div class="lkb-cd">${CD.h}<div><b>${esc(CD.n)}</b><span>${esc(CD.pos)}</span><span>${esc(CD.s)}</span><p class="lkb-m">Log your day to earn a pack.</p></div></div>`):null; }
+const slides=()=>[...(lives=PXC.liveNow()).map(c=>()=>liveSl(c)),now,today,pairs,order,throwing,mom,cup,comp,radar,next,hitter,clock,season,quiz,card,word].map(f=>{ try{ return f(); }catch(e){ return null; } }).filter(Boolean);
+async function fresh(){ if(Date.now()-pulled<30000) return; pulled=Date.now(); if(cdAt!==TODAY&&window.PXPK) PXPK.ofDay().then(c=>{ CD=c; if(c) cdAt=TODAY; }).catch(()=>{}); if(!O) PXG.loadOpp().then(async o=>{ O=o; N9=await PXG.nine(); }).catch(()=>{}); if(!X.DEMO){ await Promise.allSettled([PXA.fetchNew(),PXC.DB.pull(),PXD.DB.pull(),PXK.DB.pull(),PXV.pull(),PXO.pull(),PXPA.pull(),PXU.pull(),PXPC.pull(),PXS.DB.pull()]); if(typeof calLoad==='function') calLoad(); pracLoad(); } }
 function paint(){ const el=document.getElementById('tvB'); if(!el) return; const L=own?own():slides(); i=(i+L.length)%L.length; const s=L[i], h=`<header><span>Cleary Pitching</span><time>${new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</time></header><section data-k="${s.k}"><h1>${esc(s.h)}</h1>${s.b}</section><footer>${L.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</footer>`; if(el._h!==h){ el._h=h; el.innerHTML=h; } fit(el); }
 // long names or a long plan: step the type down until it all fits the screen
 function fit(el){ const s=el.querySelector('section'); let z=1; s.style.fontSize='1em'; while(s.scrollHeight>s.clientHeight+2&&z>.5){ z-=.06; s.style.fontSize=z.toFixed(2)+'em'; } }
