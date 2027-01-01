@@ -11049,7 +11049,7 @@ function laneHTML(L,i){
   const list=staff().filter(({a})=>!a.ex).sort((x,y)=>x.a.name.split(' ').slice(-1)[0].localeCompare(y.a.name.split(' ').slice(-1)[0]));
   const mound=id=>{ try{ const p=planFor(ath(id),PEN_DAY); return p&&(['pen','sb','live'].includes(p.kind)||p.pl); }catch(e){ return false; } };
   const opts=[...list.filter(x=>mound(x.id)),...list.filter(x=>!mound(x.id))];
-  const sel=`<select data-penwho="${i}"><option value="">Pick a pitcher…</option>${opts.map(({id,a})=>`<option value="${esc(id)}" ${L&&L.id===id?'selected':''}>${esc(a.name)}${mound(id)?' · mound day':''}</option>`).join('')}</select>`;
+  const sel=`<select data-penwho="${i}" aria-label="Pitcher"><option value="">Pick a pitcher…</option>${opts.map(({id,a})=>`<option value="${esc(id)}" ${L&&L.id===id?'selected':''}>${esc(a.name)}${mound(id)?' · mound day':''}</option>`).join('')}</select>`;
   if(!L) return `<section class="panel pl-lane empty"><span class="lbl">Pitcher ${i+1}</span>${sel}<p class="hint">Mound-day pitchers are listed first.</p></section>`;
   L._i=i; const a=ath(L.id), st=stats(L.pitches), ars=arsenalT(a);
   if(!L.type) L.type=ars[0]||'FB';
@@ -11111,7 +11111,7 @@ function scriptsHTML(){ const cs=custom();
 window.renderPens=function(){ const el=document.getElementById('pensBody'); if(!el) return; if(!PEN_DAY) PEN_DAY=TODAY;
   if(!isCoachUser()){ el.innerHTML='<section class="panel"><p class="hint">Coaches only.</p></section>'; return; }
   el.innerHTML=`<section class="pl-hero"><img src="cu-logo.svg" alt="Cleary"><div><small>Cleary Cougars · Coaches only</small><h2>Bullpens</h2><p>🎯 Target: tap or drag the spot. ⚾ Landed: tap where it ended up. Saves after every pitch.</p></div>
-      <div class="pl-ctl"><input type="date" id="penDay" value="${PEN_DAY}"><div class="seg3" id="penMode"><button type="button" data-n="1" aria-pressed="${!PEN_TWO}">1 pitcher</button><button type="button" data-n="2" aria-pressed="${PEN_TWO}">2 at a time</button></div></div></section>
+      <div class="pl-ctl"><input type="date" id="penDay" aria-label="Day" value="${PEN_DAY}"><div class="seg3" id="penMode"><button type="button" data-n="1" aria-pressed="${!PEN_TWO}">1 pitcher</button><button type="button" data-n="2" aria-pressed="${PEN_TWO}">2 at a time</button></div></div></section>
     <div class="pl-lanes ${PEN_TWO?'two':''}">${laneHTML(LANES[0],0)}${PEN_TWO?laneHTML(LANES[1],1):''}</div>
     ${scriptsHTML()}
     <section class="panel stack" style="gap:10px"><h2 class="h2" style="font-size:19px">Bullpen history</h2>${histHTML()}</section>`;
