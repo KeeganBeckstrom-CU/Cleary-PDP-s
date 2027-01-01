@@ -3716,7 +3716,7 @@ async function scoutRow(){ const c=scoutDb(); if(!c) throw new Error('signin'); 
 const SCOUT_F=['gone','b','t','num','path','type','note','spot','skip','add','pos','pnote'];
 const scKey=n=>String(n).normalize('NFKD').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g,'').replace(/[^a-z ]/g,'').trim();   // the Lab's own key for a player
 function scoutPut(all,[team,name,patch]){ const t=all[team]={...all[team]}, k=scKey(name), v={n:name,...t[k]}; Object.keys(patch).forEach(f=>{ if(patch[f]) v[f]=patch[f]; else delete v[f]; }); if(SCOUT_F.some(f=>v[f])) t[k]=v; else delete t[k]; }
-const scoutWait=()=>{ try{ return JSON.parse(localStorage.getItem('clyOppWait')||'[]'); }catch(e){ return []; } }, scoutHold=l=>{ try{ localStorage.setItem('clyOppWait',JSON.stringify(l)); }catch(e){} };
+let scoutMem=null; const scoutWait=()=>{ if(scoutMem) return [...scoutMem]; try{ return JSON.parse(localStorage.getItem('clyOppWait')||'[]'); }catch(e){ return []; } }, scoutHold=l=>{ try{ localStorage.setItem('clyOppWait',JSON.stringify(l)); scoutMem=null; }catch(e){ scoutMem=l; } };   // scoutMem: a phone with no space left
 let scoutBusy=null;
 function scoutFlush(){ if(scoutBusy) return scoutBusy; if(!isCoachUser()||!scoutWait().length) return Promise.resolve();
   scoutBusy=(async()=>{ while(scoutWait().length){ const l=scoutWait(), c=scoutDb(); if(!c) throw new Error('signin'); const now=await scoutRow(); l.forEach(w=>scoutPut(now,w));
@@ -11013,8 +11013,8 @@ const LS='cu_pens_local';
 const lsAll=()=>{ try{ return JSON.parse(localStorage.getItem(LS)||'{}'); }catch(e){ return {}; } };
 const meName=()=>(typeof ME!=='undefined'&&ME&&ME.full_name)||'';
 // Every bullpen is written on the phone first and taken off once the team has it, so a dead spot or a closed app never loses pitches. Kept for the coach who charted it.
-const PK='clyPens1', pk=()=>{ try{ const k=JSON.parse(localStorage.getItem(PK)||'null'); return k&&ME&&k.u===ME.id?k:{u:ME&&ME.id,rows:{},del:[]}; }catch(e){ return {u:ME&&ME.id,rows:{},del:[]}; } };
-const pkSet=k=>{ try{ if(Object.keys(k.rows).length||k.del.length) localStorage.setItem(PK,JSON.stringify(k)); else localStorage.removeItem(PK); }catch(e){} };
+let pkMem=null; const PK='clyPens1', pk=()=>{ if(pkMem&&ME&&pkMem.u===ME.id) return JSON.parse(JSON.stringify(pkMem)); try{ const k=JSON.parse(localStorage.getItem(PK)||'null'); return k&&ME&&k.u===ME.id?k:{u:ME&&ME.id,rows:{},del:[]}; }catch(e){ return {u:ME&&ME.id,rows:{},del:[]}; } };
+const pkSet=k=>{ try{ if(Object.keys(k.rows).length||k.del.length) localStorage.setItem(PK,JSON.stringify(k)); else localStorage.removeItem(PK); pkMem=null; }catch(e){ pkMem=k; } };
 const lost=e=>navigator.onLine===false||/fetch|network|load failed|timed? ?out|abort/i.test(String(e&&(e.message||e))); let penTold=false, penBusy=false;
 async function penSend(row){ let r; try{ r=navigator.onLine===false?{error:{message:'network'}}:await inTime(sb.from('pen_sessions').upsert(row),12000); }catch(e){ r={error:e||{message:'network'}}; }
   if(r.error&&lost(r.error)) return 'wait'; const k=pk(), h=k.rows[row.id]; if(h&&h.updated_at===row.updated_at){ delete k.rows[row.id]; pkSet(k); } if(r.error){ toast('Bullpen not saved: '+r.error.message); return false; } return true; }
