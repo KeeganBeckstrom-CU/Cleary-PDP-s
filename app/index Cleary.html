@@ -12516,6 +12516,7 @@ later();
 // Until that file has been run, nothing here turns on and the old chat above keeps working. The test site uses sample pitchers and saves nothing.
 (function(){
 const DEMO=!!window.PREVIEW_DB||!window.CLOUD_MODE, $=(s,r=document)=>r.querySelector(s), EMO=['👍','🔥','💪','😂','❤️','✅'];
+const MADE=window.PREVIEW_DB&&window.WLN_SUPABASE_URL?' <i class="nc-made">made up on the test site</i>':'';   // signed in on the test site: the numbers are real but these messages are samples
 let F=null, OK=DEMO?true:null, M=[], more=false, openId='', reply=null, editing=null, file=null, q='', found=null, findT=0, last=0, busy=false, jump=null, hit='', URLS={}, sending={};
 const looking=()=>!!window.VIEW_AS, side=()=>isCoachUser()&&!looking(), on=()=>OK===true&&!!F;
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
@@ -12593,7 +12594,7 @@ renderChat=function(){ const el=$('#chatBody'); if(!el) return; flip(); openId=(
   const c=F.chats.find(x=>x.id===openId); if(openId&&!c&&!/^p-/.test(openId)) openId=''; document.body.classList.toggle('nc-in',!!openId);
   if(openId) return drawChat(); $('#ctIn')&&($('#ctIn').id='');
   if($('#ctList',el)){ $('#ctList').innerHTML=listHTML(); return; }
-  el.innerHTML=`<div class="nc-find"><input type="search" id="ctQ" placeholder="Search messages" aria-label="Search messages" value="${esc(q)}">${F.coach?`<button type="button" class="nc-ib" data-ct="new" aria-label="Message a pitcher">${ic(PLUS)}</button>`:''}<button type="button" class="nc-ib" data-ct="prefs" aria-label="Phone alerts">${ic(GEAR)}</button></div><div id="ctList">${listHTML()}</div>`; };
+  el.innerHTML=`<div class="nc-find"><input type="search" id="ctQ" placeholder="Search messages" aria-label="Search messages" value="${esc(q)}">${F.coach?`<button type="button" class="nc-ib" data-ct="new" aria-label="Message a pitcher">${ic(PLUS)}</button>`:''}<button type="button" class="nc-ib" data-ct="prefs" aria-label="Phone alerts">${ic(GEAR)}</button></div>${MADE?`<p class="hint">Messages here are${MADE}.</p>`:''}<div id="ctList">${listHTML()}</div>`; };
 function newChat(){ const have=F.chats.filter(c=>/^p-/.test(c.id)).sort((a,b)=>a.title.localeCompare(b.title)), pre=DEMO?[]:staff().filter(({a})=>a.pre).map(({a})=>a.name).sort();
   showSheet(`<h3 class="cm-mh">Message a pitcher</h3><div class="cm-rows">${have.map(c=>`<button type="button" class="cm-row" data-ctgo="${esc(c.id)}">${ava(initials(c.title),'s')}<span>${esc(c.title)}</span></button>`).join('')}</div>${pre.length?`<p class="hint" style="margin-top:14px">No account yet, so they can't get messages: ${esc(pre.join(', '))}.</p>`:''}`,'Message a pitcher'); }
 
@@ -12660,7 +12661,7 @@ const chatLines=()=>F.chats.filter(c=>c.unread&&!c.muted&&c.last&&c.last.at>(gon
 const rest=()=>[...chatLines(),...F.alerts.filter(a=>!a.need)].sort((a,b)=>a.at<b.at?1:-1).concat(local());
 const whoA=a=>{ const t=F.chats.find(c=>c.id==='p-'+a.about); return t?ava(initials(t.title)):ava('CU','t'); };
 function drawBell(){ const el=$('#alertsBody'); if(!el) return; if(!on()){ el.innerHTML=`<p class="nc-none">${OK===false?'Alerts are not set up yet.':missed?'No signal. Your alerts will show up when it comes back.':'Loading your alerts…'}</p>`; return; } const N=needs(), R=rest();
-  el.innerHTML=`<div class="nc-bar"><button type="button" class="nc-b g" data-ct="prefs">${ic(GEAR)}Phone alerts</button></div>${N.length?`<h3 class="nc-h">Needs you</h3>${N.map(a=>`<section class="nc-need ${a.kind==='pain'?'hot':''}"><b>${esc(a.title)}</b><p>${esc(a.inside)}</p><div>${a.kind==='pain'?`<button type="button" class="nc-b" data-go="chat:p-${esc(a.about)}">Message ${esc(first((F.chats.find(c=>c.id==='p-'+a.about)||{title:'him'}).title))}</button><button type="button" class="nc-b g" data-ctdone="${a.id}">Mark handled</button><button type="button" class="nc-b t" data-go="${esc(a.go)}">Open</button>`:`<button type="button" class="nc-b" data-go="${esc(a.go)}">Review it</button>`}</div></section>`).join('')}`:''}
+  el.innerHTML=`<div class="nc-bar"><button type="button" class="nc-b g" data-ct="prefs">${ic(GEAR)}Phone alerts</button></div>${N.length?`<h3 class="nc-h">Needs you${MADE}</h3>${N.map(a=>`<section class="nc-need ${a.kind==='pain'?'hot':''}"><b>${esc(a.title)}</b><p>${esc(a.inside)}</p><div>${a.kind==='pain'?`<button type="button" class="nc-b" data-go="chat:p-${esc(a.about)}">Message ${esc(first((F.chats.find(c=>c.id==='p-'+a.about)||{title:'him'}).title))}</button><button type="button" class="nc-b g" data-ctdone="${a.id}">Mark handled</button><button type="button" class="nc-b t" data-go="${esc(a.go)}">Open</button>`:`<button type="button" class="nc-b" data-go="${esc(a.go)}">Review it</button>`}</div></section>`).join('')}`:''}
     ${R.length?`<h3 class="nc-h">${F.coach?'Good to know':'New'}<button type="button" data-ct="clear">Clear all</button></h3>${R.map(a=>`<div class="nc-row"><button type="button" class="nc-tap" data-go="${esc(a.go)}" ${a.id?`data-read="${a.id}"`:''}>${a.c?cAva(a.c):a.who?ava(initials(a.who)):whoA(a)}<span class="nc-m"><b>${esc(a.title)}</b><span>${esc(a.inside)}</span></span>${a.at?`<time>${when(a.at)}</time>`:''}</button>${a.chat?'':`<button type="button" class="nc-x" data-ctx="${esc(a.id||'')}" data-loc="${esc(a.local||'')}" aria-label="Clear ${esc(a.title)}">${ic(X)}</button>`}</div>`).join('')}`:''}${!N.length&&!R.length?`<p class="nc-none"><b>You're caught up.</b><br>${F.coach?'Pain reports, outing reports and new messages show up here.':'Plan changes, outing reviews and new messages show up here.'}</p>`:''}`; }
 window.renderAlerts=()=>{ flip(); drawBell(); if(on()&&!looking()) unlock(()=>true); sync(); };
 async function clearOne(id,loc){ try{ if(loc){ const g=gone(); g[loc]=1; jset('clyBellGone',g); } else await call('alert_clear',{aid:id}); F.alerts=F.alerts.filter(a=>a.id!==id); paint(); drawBell(); }catch(e){ oops(e); } }
@@ -12686,7 +12687,7 @@ async function sample(){ const reg=await navigator.serviceWorker.ready, c=F.coac
 // ---------- the clubhouse ----------
 function paintClub(){ const ibs=$('#clubBody .cm-ibs'); if(!ibs) return; let b=$('.nc-bell',ibs), n=bellN(), dock=$('#clubBody .cm-dock'), card=$('#clubBody .nc-club'), a=on()&&F.coach&&!window.VIEW_AS?needs().find(x=>x.kind==='pain'):null;
   if(on()){ if(!b){ ibs.insertAdjacentHTML('afterbegin',`<button type="button" class="cm-ib nc-bell" data-ct="bell" title="Alerts">${ic(BELL)}<i class="nc-n"></i></button>`); b=$('.nc-bell',ibs); } b.setAttribute('aria-label',n?`Alerts, ${n} new`:'Alerts'); b.lastChild.textContent=n||''; b.lastChild.hidden=!n; } else if(b) b.remove();
-  if(card) card.remove(); if(a&&dock) (($('#clubBody .ppm'))||dock).insertAdjacentHTML('beforebegin',`<section class="nc-club"><div><small>Needs you</small><b>${esc(a.title)}</b></div><button type="button" class="nc-b" data-ct="bell">See why</button></section>`);
+  if(card) card.remove(); if(a&&dock) (($('#clubBody .ppm'))||dock).insertAdjacentHTML('beforebegin',`<section class="nc-club"><div><small>Needs you${MADE&&','}${MADE}</small><b>${esc(a.title)}</b></div><button type="button" class="nc-b" data-ct="bell">See why</button></section>`);
   const t=$('#clubBody .cm-tile[data-clubgo="chat"]'); if(t&&on()){ let i=$('.cm-new',t); const u=total(); if(u&&!i){ t.insertAdjacentHTML('beforeend','<i class="cm-new"></i>'); i=$('.cm-new',t); } if(i){ if(u) i.textContent=u; else i.remove(); } } }
 const oldClub=renderClubhouse; renderClubhouse=function(){ flip(); const r=oldClub.apply(this,arguments); paintClub(); return r; };
 
@@ -13194,6 +13195,7 @@ a.px-cta{text-decoration:none} .px-row+.px-seg{margin-top:10px}
 .ag-f,.ag-f input{min-width:0}.ag-f input{width:100%}.addg .mv-b{margin-top:12px;width:100%;color:#fff}.addg-row .tlogo{flex:none}.ag-f select{height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;width:100%;min-width:0}.mv-s .btn{width:100%}
 .mv-s .px-fold>*+*{margin-top:10px!important}.addg-row button.px-mini{font-size:14.5px;color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:0 12px;min-height:40px}
 .tab-pane p,[id^="tab-"] p,[id^="tab-"] small,#sheet p{text-wrap:pretty}
+.nc-made{font-style:normal;font-weight:500;opacity:.85}
 </style>
 <script>
 // ===== Season and practice tools (Jan 1, 2027): shared pieces =====
