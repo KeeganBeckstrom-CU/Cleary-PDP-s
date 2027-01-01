@@ -6527,6 +6527,8 @@ function metrics(entries, st, end){
   const endK=ymd(end); const keys=Object.keys(entries).filter(k=>k<=endK).sort(); const last=keys.length?keys[keys.length-1]:null;
   return {throws7,throws28,chronic,pitches7,mound7,high7,logged7,logged28,arm7,ratio,match,last};
 }
+// days with nothing logged count as zero throws, so a pitcher back from a break reads as a spike; the warning says so
+function gapDays(m){ const n=28-m.logged28; return n>=8?` · nothing logged on ${n} of the last 28 days, so his average may be low`:''; }
 function ratioState(r){
   if(r==null) return {cls:'of',label:'Need 2 wks'};
   if(r<0.8) return {cls:'no',label:'Light week'};
@@ -6790,8 +6792,8 @@ function alertsFor(a,m,end){
   end=end||todayD; const R=rules(), out=[]; m=m||cvM(a,end);
   const pk=dayKeysBack(end,3).reverse().find(k=>a.logs[k]&&a.logs[k].pn==='y');
   if(pk&&R.painOn!==0){ const x=a.logs[pk]; out.push({type:'pain',sig:'pain:'+pk,sev:'hi',title:`Pain reported${x.pa&&x.pa.length?' · '+painWhere(x.pa):''}`,detail:`Logged ${cvFmt(pk)}${x.a?` · arm feel ${x.a}/10`:''}${x.n?` · “${x.n}”`:''}`}); }
-  if(m.ratio!=null && m.ratio>R.spike) out.push({type:'load',sig:'load',sev:'hi',title:'Workload spike',detail:`${m.throws7} throws this week vs ${Math.round(m.chronic)} a week on average · ratio ${m.ratio.toFixed(2)}`});
-  else if(m.ratio!=null && m.ratio>R.caution) out.push({type:'load',sig:'load',sev:'mo',title:'Workload climbing',detail:`Ratio ${m.ratio.toFixed(2)} · ${m.throws7} throws this week`});
+  if(m.ratio!=null && m.ratio>R.spike) out.push({type:'load',sig:'load',sev:'hi',title:'Workload spike',detail:`${m.throws7} throws this week vs ${Math.round(m.chronic)} a week on average · ratio ${m.ratio.toFixed(2)}${gapDays(m)}`});
+  else if(m.ratio!=null && m.ratio>R.caution) out.push({type:'load',sig:'load',sev:'mo',title:'Workload climbing',detail:`Ratio ${m.ratio.toFixed(2)} · ${m.throws7} throws this week${gapDays(m)}`});
   if(m.armLast!=null && m.armLast<=R.armFloor && m.daysSince<=2) out.push({type:'arm',sig:'arm:'+m.last,sev:'hi',title:`Arm feel ${m.armLast}/10`,detail:`Logged ${cvFmt(m.last)}${m.noteLast?` · “${m.noteLast}”`:''}`});
   else if(m.arm7!=null && m.armBase!=null && m.armBase-m.arm7>=R.armDrop) out.push({type:'armdrop',sig:'armdrop',sev:'mo',title:'Arm feel trending down',detail:`7-day average ${m.arm7.toFixed(1)}, was ${m.armBase.toFixed(1)}`});
   { const lg=nlLogs(a);
