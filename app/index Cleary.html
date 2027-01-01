@@ -9202,6 +9202,8 @@ function applyAccountUI(){
 
 // Numbers and picks in a log are drawn straight onto coaches' pages, so markup in them is taken out as they load. Notes are left alone: they are escaped where they are shown.
 const TIDY=['t','d','p','a','r','f','s','v','i','e','pn','pa','tp','tc'], unTag=x=>typeof x==='string'?x.replace(/[<>"'`]/g,''):Array.isArray(x)?x.map(unTag):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[unTag(k),unTag(v)])):x;
+// one pitcher's damaged record must not blank a page that lists the whole staff
+const mapOf=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{}, listOf=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[], dayMap=v=>{ const o=mapOf(v); return Object.values(o).every(x=>x&&typeof x==='object')?o:Object.fromEntries(Object.entries(o).filter(([,x])=>x&&typeof x==='object')); };
 function tidyLogs(L){ Object.values(L||{}).forEach(e=>{ if(e&&typeof e==='object') TIDY.forEach(k=>{ if(typeof e[k]==='string'||e[k]&&typeof e[k]==='object') e[k]=unTag(e[k]); }); }); return L||{}; }
 async function loadMine(user){
   const {data:prof,error:pe}=await sb.from('profiles').select('id,full_name,role').eq('id',user.id).maybeSingle();
@@ -9216,7 +9218,7 @@ async function loadMine(user){
   const held=heldBack(user.id);   // what this phone saved with no signal and never got to send
   if(remoteHas){
     S={ name:'', role:'SP', weeks:{}, overrides:{}, ...row.settings };
-    LOG.entries=tidyLogs(row.logs);
+    LOG.entries=tidyLogs(dayMap(row.logs)); if(S.arsenal!=null) S.arsenal=listOf(S.arsenal);
   }
   SENT=remoteHas?snapOf(S,LOG.entries):snapOf({},{}); REV=remoteHas&&row.updated_at?+new Date(row.updated_at):null;
   if(held){ Object.entries(held.d).forEach(([k,v])=>{ if(v===null) delete LOG.entries[k]; else LOG.entries[k]={...(LOG.entries[k]||{}),...v}; }); Object.entries(held.s).forEach(([k,v])=>{ if(v===null) delete S[k]; else S[k]=v; }); setTimeout(pushNow,0); }
@@ -9270,7 +9272,7 @@ async function loadTeam(){
   (data||[]).filter(p=>p.role!=='coach'||progOn(p.id)).forEach(p=>{
     const pd=Array.isArray(p.player_data)?p.player_data[0]:p.player_data; const st=(pd&&pd.settings)||{};
     if(!st.pid&&p.role!=='coach') return;   // signed up but has not picked a profile yet (coaches with a program have no roster profile)
-    C.athletes['u-'+p.id]={ ...st, pid:st.pid||null, name:p.full_name||'Unnamed pitcher', role:st.role||'SP', grade:st.grade||null, penDay:(st.penDay==null?null:st.penDay), team:st.team||null, ht:st.ht||null, wt:st.wt||null, velo:st.velo||null, throws:st.throws||null, phone:st.phone||null, arsenal:st.arsenal||[], program:st.program||null, weeks:st.weeks||{}, overrides:st.overrides||{}, coach:(pd&&pd.coach_edits)||{weeks:{},overrides:{}}, logs:tidyLogs(pd&&pd.logs), ...(st.pxg?{pxg:unTag(st.pxg)}:{}), ...(st.pxc?{pxc:unTag(st.pxc)}:{}), sent:pd&&pd.updated_at?pd.updated_at.slice(0,10):null, syncAt:(pd&&pd.updated_at)||null, ...(p.role==='coach'?{coachProg:true}:{}) };
+    C.athletes['u-'+p.id]={ ...st, pid:st.pid||null, name:p.full_name||'Unnamed pitcher', role:st.role||'SP', grade:st.grade||null, penDay:(st.penDay==null?null:st.penDay), team:st.team||null, ht:st.ht||null, wt:st.wt||null, velo:st.velo||null, throws:st.throws||null, phone:st.phone||null, arsenal:listOf(st.arsenal), program:st.program||null, weeks:mapOf(st.weeks), overrides:mapOf(st.overrides), coach:(pd&&pd.coach_edits)||{weeks:{},overrides:{}}, logs:tidyLogs(dayMap(pd&&pd.logs)), ...(st.pxg?{pxg:unTag(st.pxg)}:{}), ...(st.pxc?{pxc:unTag(st.pxc)}:{}), sent:pd&&pd.updated_at?pd.updated_at.slice(0,10):null, syncAt:(pd&&pd.updated_at)||null, ...(p.role==='coach'?{coachProg:true}:{}) };
   });
   Object.entries(C.athletes).forEach(([k,a])=>{ COACH_SEEN[k]=JSON.stringify(a.coach||{}); });
   keepStaff(); const nAcct=Object.keys(C.athletes).length; seedRoster(true);
@@ -13163,6 +13165,11 @@ function seed(){ const L=pitchers(); if(L.length<2) return []; let z=77; const r
 // One phone charts a game at a time. If two did, and each has pitches the other does not, a coach picks which chart to keep.
 const CLASH={}, FORCE={}, starts=(a,b)=>a.length<=b.length&&a.every((e,i)=>X.canon(e)===X.canon(b[i]));
 const STAFF=X.store('chart_',seed,null,(ours,theirs)=>{ const o=ours.ev||[], t=theirs.ev||[]; if(FORCE[ours.id]||starts(t,o)){ delete CLASH[ours.id]; return ours; } if(starts(o,t)) return theirs; const nw=!CLASH[ours.id]; CLASH[ours.id]=theirs; if(nw) setTimeout(()=>{ if(X.on('chart')&&X.sub()[0]===ours.id) draw(); },0); return null; });
+// one damaged chart must not take the season pages down: pieces that make no sense are left out, and a chart with no date is not listed
+const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v), okEv=e=>obj(e)&&(e.k!=='p'||!!TN[e.t]&&typeof e.r==='string'&&e.r.length===1&&'bcfsxh'.includes(e.r)&&(e.r!=='x'||!!RN[e.res])), okDay=v=>/^\d{4}-\d\d-\d\d$/.test(v||'');
+const fit=c=>{ if(!obj(c)||!okDay(c.date)) return null; if(c.lines!==undefined&&!obj(c.lines)) delete c.lines; if(c.lines){ for(const k in c.lines) if(!obj(c.lines[k])) delete c.lines[k]; } else if(!Array.isArray(c.ev)) c.ev=[]; else if(!c.ev.every(okEv)) c.ev=c.ev.filter(okEv);
+  for(const k of ['lu','us','bp']) if(c[k]!=null&&!Array.isArray(c[k])) delete c[k]; if(c.lu&&!c.lu.every(x=>x==null||obj(x))) c.lu=c.lu.map(x=>obj(x)?x:{}); if(c.opp!=null&&typeof c.opp!=='string') c.opp=String(c.opp); if(!c.type) c.type='Game'; return c; };
+{ const a=STAFF.all, g=STAFF.get; STAFF.all=()=>a().filter(fit); STAFF.get=id=>fit(g(id)); }
 const other=c=>!X.DEMO&&X.signed()&&!own()&&c.dv&&c.dv!==X.DV&&!c.done&&(c.ev||[]).length&&Date.now()-new Date(c.upd)<12e5, at2=u=>new Date(u).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 const upTo=c=>{ const g=replay(c); return `${X.n1((c.ev||[]).filter(e=>e.k==='p').length,'pitch')}, inning ${g.inn}`; };
 const twoHTML=c=>{ const t=CLASH[c.id]; if(t) return `<div class="px-card ch-two" role="alert"><b>Two phones charted this game</b><p>Each has pitches the other does not. Which one should we keep?</p><div class="px-2"><button type="button" class="px-b" data-ch="keepme">This phone<small>${upTo(c)}</small></button><button type="button" class="px-b" data-ch="keepit">The other phone<small>${upTo(t)}</small></button></div><p class="px-note">The one you don't pick is erased.</p></div>`; return `<div class="px-card ch-two" role="status"><b>Another phone is charting this game</b><p>Its last tap was at ${at2(c.upd)}. This page follows along.</p><button type="button" class="px-mini" data-ch="takeover">Chart on this phone instead</button></div>`; };
@@ -13381,12 +13388,14 @@ window.PXC={sum:g=>{ const q=blank(); g.pens.forEach(p=>add(q,g.pit[p])); return
 (function(){
 const X=PX, K=[['catch','Catch play',60],['long','Long toss',120],['flat','Flat ground',60],['pen','Bullpen',0],['live','Live BP',0]], KN=Object.fromEntries(K.map(k=>[k[0],k[1]])), MOUND=['pen','live'], DIST=[45,60,75,90,120,150,180,210,240];
 const INTS={live:'high',pen:'high',sb:'high',toss:'high',mod:'mod',light:'light'}, now=()=>new Date().toISOString();
-const ent=()=>(LOG.entries||{})[TODAY]||null, tp=()=>(ent()||{}).tp||null;
+// a damaged throwing log is read as far as it makes sense, so one pitcher's cannot blank this page for the coaches
+const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v), fitT=t=>{ if(!obj(t)) return null; const okB=b=>obj(b)&&typeof b.k==='string'&&(b.p==null||obj(b.p)&&Object.values(b.p).every(Array.isArray)); return Array.isArray(t.b)&&t.b.every(okB)?t:{...t,b:(Array.isArray(t.b)?t.b:[]).filter(okB)}; };
+const ent=()=>(LOG.entries||{})[TODAY]||null, tp=()=>fitT((ent()||{}).tp);
 const cnt=b=>MOUND.includes(b.k)?Object.values(b.p||{}).reduce((a,x)=>a+x[0],0):b.n||0;
 const tot=t=>t?t.b.reduce((a,b)=>a+cnt(b),0):0, mound=t=>t?t.b.filter(b=>MOUND.includes(b.k)).reduce((a,b)=>a+cnt(b),0):0, far=t=>t?Math.max(0,...t.b.filter(b=>b.n).map(b=>b.d||0)):0;
 const strikes=t=>t?t.b.reduce((a,b)=>a+Object.values(b.p||{}).reduce((q,x)=>q+x[1],0),0):0;
 let pk=0, on='catch', pt=null, hist=[], D={}, lock=null;
-function put(f){ const was=ent(), x=clone(was||{}), t=x.tp||{st:now(),b:[]}; delete x.fromPlan; f(t,x); const n=tot(t), p=mound(t), d=far(t), pl=dayPlan(TODAY); x.tp=t; if(!x.at) x.at=now(); if(n) x.t=n; if(d) x.d=d; if(p) x.p=p;
+function put(f){ const was=ent(), x=clone(was||{}), t=fitT(x.tp)||{st:now(),b:[]}; delete x.fromPlan; f(t,x); const n=tot(t), p=mound(t), d=far(t), pl=dayPlan(TODAY); x.tp=t; if(!x.at) x.at=now(); if(n) x.t=n; if(d) x.d=d; if(p) x.p=p;
   if(p) x.e=t.b.some(b=>b.k==='live'&&cnt(b))?'live':'pen'; else if(x.e&&x.e!=='sb') { delete x.e; delete x.p; } if(!x.i||t.ai){ t.ai=1; x.i=p?'high':INTS[pl&&pl.kind]||'light'; }
   LOG.entries[TODAY]=x; saveLog(); draw(); }
 const block=(t,k)=>{ let b=t.b.find(z=>z.k===k); if(!b) t.b.push(b={k,...(MOUND.includes(k)?{p:{}}:{n:0,d:(K.find(z=>z[0]===k)||[])[2]})}); return b; };
@@ -13431,7 +13440,7 @@ function finSheet(){ showSheet(`<div class="px px-sh"><h2>How did it feel?</h2><
 
 // ---------- coaches: who has thrown, live ----------
 let seen='', got=0, poll=null, open=null, offl=false;
-const rows=()=>staff().filter(({a})=>!a.coachProg).map(({id,a})=>{ const e=(a.logs||{})[TODAY]||null, p=planFor(a,TODAY), t=e&&e.tp, n=t?tot(t):num(e&&e.t); return {id,a,e,p,t,n,st:e&&(t?t.fin:e.t||e.i)?'done':t?'on':'no',off:p&&/^(off|nothrow)$/.test(p.kind)}; });
+const rows=()=>staff().filter(({a})=>!a.coachProg).map(({id,a})=>{ const e=(a.logs||{})[TODAY]||null, p=planFor(a,TODAY), t=e&&fitT(e.tp), n=t?tot(t):num(e&&e.t); return {id,a,e,p,t,n,st:e&&(t?t.fin:e.t||e.i)?'done':t?'on':'no',off:p&&/^(off|nothrow)$/.test(p.kind)}; });
 async function fetchNew(){ got=Date.now(); if(X.DEMO||!X.signed()) return false; try{ let q=sb.from('player_data').select('user_id,logs,updated_at').order('updated_at',{ascending:false}).limit(60); q=q.gt('updated_at',seen||new Date(Date.now()-864e5).toISOString()); const r=await q; if(r.error) throw r.error; offl=false; (r.data||[]).forEach(x=>{ const a=C.athletes['u-'+x.user_id]; if(a){ a.logs=tidyLogs(x.logs); a.syncAt=x.updated_at; } if(x.updated_at>seen) seen=x.updated_at; }); return (r.data||[]).length>0; }catch(e){ offl=true; return false; } }
 function coachHTML(){ const R=rows(), pain=R.filter(r=>r.e&&r.e.pn==='y'), go=R.filter(r=>r.st==='on'&&!pain.includes(r)), done=R.filter(r=>r.st==='done'&&!pain.includes(r)), no=R.filter(r=>r.st==='no'&&!r.off), off=R.filter(r=>r.st==='no'&&r.off);
   const g=r=>goal(r.p), row=r=>{ const G=g(r), over=G&&G.t[1]&&r.n>G.t[1]; return `<button type="button" class="px-row" data-pr="who" data-id="${esc(r.id)}"><span><b>${esc(r.a.name)}</b><small>${esc(r.p?label(r.p):'No plan')}${r.e?` · ${X.n1(r.n,'throw')}${num(r.e.p)?`, ${num(r.e.p)} on the mound`:''}`:''}</small></span><em class="${r.e&&r.e.pn==='y'?'live':over?'warn':''}">${r.e&&r.e.pn==='y'?'Pain':over?'Over plan':r.e&&r.e.a?`Arm ${r.e.a}`:r.st==='on'?'Throwing':''}</em></button>`; }, sec=(h,L)=>L.length?`<h2 class="px-t">${h} <small>${L.length}</small></h2>${L.map(row).join('')}`:'';
@@ -14594,7 +14603,7 @@ X.page('rotation',{name:'Pitching Plan',pitcher:false,hide:true,draw,icon:'<path
 (function(){
 const X=PX, F=[['t','Song','Song title',60],['a','Artist','Who sings it',60],['s','Start it at','Like 0:45',8]], own=()=>X.mineOf('pxsg','clyPXsg',null)||{};
 const SM=['First Sample Song','Another Sample Song','Third Sample Song'], clean=v=>String(v==null?'':v).trim();
-const rows=()=>staff().filter(({a})=>!a.coachProg).map(({a},i)=>({n:a.name,...(X.DEMO?(i<3?{t:SM[i],a:'Sample Artist',s:i?'0:30':''}:{}):a.pxsg||{})})).sort((a,b)=>a.n.localeCompare(b.n));
+const rows=()=>staff().filter(({a})=>!a.coachProg).map(({a},i)=>({n:a.name,...(X.DEMO?(i<3?{t:SM[i],a:'Sample Artist',s:i?'0:30':''}:{}):Object.fromEntries(F.map(f=>[f[0],typeof (a.pxsg||{})[f[0]]==='string'?a.pxsg[f[0]]:'']))) })).sort((a,b)=>String(a.n).localeCompare(String(b.n)));
 function fold(){ const o=own(), t=clean(o.t); return `<details class="px-fold" id="sgF"><summary><span><b>My warm-up song</b><small id="sgT">${t?esc(t):'Plays at home games when you come in'}</small></span></summary>${F.map(([k,l,p,m])=>`<label class="px-in"><span>${l}</span><input data-sg="${k}" maxlength="${m}" placeholder="${p}" value="${esc(clean(o[k]))}"></label>`).join('')}<p class="px-note" id="sgS" role="status">Pick the clean version. Your coaches see it in their list.</p></details>`; }
 let q=0; document.addEventListener('input',e=>{ const t=e.target, k=(t.dataset||{}).sg; if(!k) return; const v=t.value, o={...own(),[k]:v}; if(X.mineSet('pxsg','clyPXsg',F.some(f=>clean(o[f[0]]))?o:null)===false){ t.value=clean(own()[k]); return; } const s=document.getElementById('sgT'); if(s) s.textContent=clean(o.t)||'Plays at home games when you come in'; clearTimeout(q); q=setTimeout(()=>{ const z=document.getElementById('sgS'); if(z) z.textContent='Saved.'; },600); });
 const line=r=>`${clean(r.t)}${clean(r.a)?', '+clean(r.a):''}${clean(r.s)?`, start at ${clean(r.s)}`:''}`, text=()=>'Warm-up songs\n'+rows().filter(r=>clean(r.t)).map(r=>`${r.n}: ${line(r)}`).join('\n');
