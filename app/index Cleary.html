@@ -12619,6 +12619,8 @@ function go(to){ const [k,...r]=String(to).split(':'), id=r.join(':'); try{ clos
   if(k==='log'){ location.hash='#coach-view'; setTimeout(()=>{ if(C.athletes['u-'+id]) openPitcher('u-'+id); },300); } else if(k==='aar'){ if(side()){ location.hash='#coach-view'; setTimeout(()=>{ click('#cvNav [data-v="aar"]'); setTimeout(()=>click(`[data-ocopen="${CSS.escape(id)}"]`),300); },300); } else { location.hash='#home'; setTimeout(()=>click(`[data-oaopen="${CSS.escape(id)}"]`),300); } }
   else if(k==='practice'){ location.hash='#clubhouse'; setTimeout(()=>click('[data-ppgo="live"]'),500); } else if(k==='week') location.hash='#home'; else if(k==='day') location.hash='#daily-work'; }
 const oldTab=showTab; showTab=function(){ const m=location.hash.match(/^#go=(.+)$/); if(m&&!document.body.classList.contains('gated')){ history.replaceState(null,'','#clubhouse'); oldTab.apply(this,arguments); go(decodeURIComponent(m[1])); return; } oldTab.apply(this,arguments); if(!onChat()) document.body.classList.remove('nc-in'); };
+// on slow signal the first screen can be drawn before this part is here. Once everything is in, go where the alert pointed.
+document.addEventListener('DOMContentLoaded',()=>{ if(/^#(go=|chat|alerts)/.test(location.hash)&&!document.body.classList.contains('gated')) showTab(); });
 addEventListener('hashchange',()=>{ if(/^#go=/.test(location.hash)) showTab(); else if(!onChat()) document.body.classList.remove('nc-in'); });
 
 // ---------- which alerts reach this phone ----------
@@ -15197,6 +15199,10 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 // the first row of the menu
 const menu=openClubMenu; openClubMenu=function(){ menu.apply(this,arguments); const r=document.querySelector('#sheetBody .cm-rows'); if(r&&!r.querySelector('[data-fi]')) r.insertAdjacentHTML('afterbegin',`<button type="button" class="cm-row" data-fi="open">${X.ic(X.P.lookup.icon)}<span>Find</span></button>`); };
 window.PXFI={look:q=>{ I=index(); return look(q); }};
+// on slow signal this part can arrive after the first screen was drawn. Go to the page he asked for, and never leave its button dead.
+const lost=()=>{ const h=location.hash.slice(1).split(':')[0]; return !!X.P[h]&&document.body.dataset.tab!==h&&!document.body.classList.contains('gated'); };
+if(lost()) showTab();
+document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a[href^="#"]'); if(a&&a.getAttribute('href')===location.hash&&lost()) showTab(); });
 })();
 </script>
 <!-- season and practice tools: end -->
