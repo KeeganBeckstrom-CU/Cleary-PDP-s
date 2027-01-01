@@ -9357,7 +9357,7 @@ async function afterLogin(user){
   showGate('loading');
   try{
     const all=(async()=>{ await loadMine(user); await loadTeamData(); applyAccountUI(); if(ME.role==='coach') await loadTeam(); })();
-    try{ await inTime(all,navigator.onLine===false?50:readKept(MINE)?9000:60000); }catch(e){ if(offErr(e)&&openKept(user)){ all.then(()=>{ noSig(); setSyncState(heldBack(ME.id)?'error':'saved'); redrawSafe(); },()=>{}); return; } if(/timed out/.test(e.message)) await all; else throw e; }
+    try{ await inTime(all,navigator.onLine===false?50:readKept(MINE)?6000:60000); }catch(e){ if(offErr(e)&&openKept(user)){ all.then(()=>{ noSig(); setSyncState(heldBack(ME.id)?'error':'saved'); redrawSafe(); },()=>{}); return; } if(/timed out/.test(e.message)) await all; else throw e; }
     hideGate();
     render(); showTab();
     toast(`Hey, ${niceFirst(ME.full_name)||'there'}!`);
@@ -9391,10 +9391,11 @@ if(CLOUD){
     });
     // with no signal a sign-in older than an hour cannot be renewed, so the saved one is used until it can
     const was=storedUser(), kept=()=>gate.dataset.mode!=='reset'&&was&&storedUser()&&openKept(was);
-    inTime(sb.auth.getSession(),navigator.onLine===false&&was?50:was?9000:60000).then(({data,error})=>{
+    const first=sb.auth.getSession();
+    inTime(first,navigator.onLine===false&&was?50:was&&readKept(MINE)?4000:was?9000:60000).then(({data,error})=>{
       if(gate.dataset.mode==='reset') return;
       if(data&&data.session) afterLogin(data.session.user); else if(!(error&&offErr(error)&&kept())) showGate('in');
-    },()=>{ if(!kept()) sb.auth.getSession().then(({data})=>{ if(gate.dataset.mode==='reset') return; if(data&&data.session) afterLogin(data.session.user); else showGate('in'); }); });
+    },()=>{ if(kept()) first.then(({data})=>{ if(data&&data.session) backOnline(); },()=>{}); else sb.auth.getSession().then(({data})=>{ if(gate.dataset.mode==='reset') return; if(data&&data.session) afterLogin(data.session.user); else showGate('in'); }); });
   }
   let gGradeSel='';
   document.getElementById('gGrade').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; gGradeSel=b.dataset.v; document.querySelectorAll('#gGrade button').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
@@ -13012,7 +13013,7 @@ if(open()) window.renderClasses();
 .rv-sc p{margin:6px 0;font-size:17px;line-height:1.4} .rv-sc h2:not(:first-child){margin-top:14px} .rv-sl{margin:10px 0} .rv-m{padding:12px 0;border-top:1px solid rgba(160,190,240,.16)} .rv-m>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:8px} .rv-m small{color:#B9C9E3;font-size:14px} .rv-bar{display:flex;gap:2px;height:16px;margin:8px 0 6px;border-radius:6px;overflow:hidden} .rv-m p{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:14.5px;color:#DCE8FA} .rv-m p i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%}
 .lkb-g li::before{display:none} #tvB .lkb-g em{color:#fff} #tvB .lkb-g em.ok{color:#7CE3A8}
 .px-row[disabled]{opacity:1;cursor:default}
-.px-file{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;margin:12px 0;border-radius:14px;background:#0B4F9E;color:#fff;cursor:pointer}
+.px-file{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;margin:12px 0;padding:6px 12px;border-radius:14px;background:#0B4F9E;color:#fff;cursor:pointer}
 .px-file b{font-size:17px}.px-file small{font-size:14px;color:#D6E4FA}
 .px-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .px-file:focus-within{outline:3px solid #8FC1FF;outline-offset:2px}
