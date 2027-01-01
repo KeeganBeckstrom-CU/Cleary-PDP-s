@@ -7450,6 +7450,9 @@ function cardPhotoPick(){
 
 // ---------- the card ----------
 let cardTab='stats', cardSeason='f26';
+// '27 Season shows once a game is charted (PXLD is in the season tools)
+let picked=false; const newest=n=>{ const b=s27(); return b&&b.of(n)?'s27':'f26'; }, myNewest=()=>{ const r=ROSTER_BY_ID[pidOf(S)]; if(!picked&&r) cardSeason=newest(r.n); };   // a card opens on his newest season
+const s27=()=>window.PXLD&&PXLD.card?PXLD.card():null, seasonsNow=()=>s27()?[...SEASONS,{k:'s27',n:"'27 Season",short:"2027"}]:SEASONS;
 function showCard(st,opt){
   opt=opt||{};
   const pid=pidOf(st), r=pid?ROSTER_BY_ID[pid]:null, tv=typeof topVelo==='function'?topVelo(st):(st.velo||'');
@@ -7485,25 +7488,25 @@ function showCard(st,opt){
       <div class="sc-rep"><h3>Pitch Repertoire</h3>${ars.length?ars.map(a=>{ const v=+(a.v||a.mx||0), w=v?Math.max(8,Math.min(100,(v-60)/35*100)):0; return `<div class="sc-p"><span>${esc(PITCH_NAME[a.t]||a.t)}</span><i style="--w:${w}%;--c:${P_COLOR[a.t]||'#888'}"></i><b>${v?v.toFixed(0)+'mph':'—'}</b></div>`; }).join(''):'<p class="sc-empty">No pitches on file yet.</p>'}</div>
     </div>
     <div class="sc-tabs" role="tablist">${tabs.map(([k,n])=>`<button type="button" role="tab" aria-selected="${cardTab===k}" data-cardtab="${k}">${n}</button>`).join('')}</div>
-    ${cardTab==='stats'||cardTab==='outings'?`<div class="sc-seasons">${SEASONS.map(x=>`<button type="button" aria-pressed="${cardSeason===x.k}" data-season="${x.k}">${x.n}</button>`).join('')}<span>More seasons fill in as they're played: '27 Season, '27 Fall…</span></div>`:''}
+    ${cardTab==='stats'||cardTab==='outings'?`<div class="sc-seasons">${seasonsNow().map(x=>`<button type="button" aria-pressed="${cardSeason===x.k}" data-season="${x.k}">${x.n}</button>`).join('')}${seasonsNow().length>1?'':`<span>More seasons fill in as they're played: '27 Season, '27 Fall…</span>`}</div>`:''}
     <div class="sc-body">${body}</div>
   </section>`;
 }
 function cardStats(r){
-  const s=statsFor(r,cardSeason);
-  if(!s) return '<p class="sc-empty">No stats for this season yet.</p>';
-  const tm=TEAM_FALL, cols=[['STRIKE %','sp','%'],['FPS %','fps','%'],['CSW %','csw','%'],['K','k',''],['BB','bb',''],['K:BB',null,''],['BAA','baa',''],['PEN EXEC %','ep','%']];
+  const B=cardSeason==='s27'?s27():null, s=B?B.of(r.n):statsFor(r,cardSeason);
+  if(!s) return `<p class="sc-empty">${B?'No innings in a charted game yet.':'No stats for this season yet.'}</p>`;
+  const tm=B?B.tm:TEAM_FALL, cols=[['STRIKE %','sp','%'],['FPS %','fps','%'],['CSW %','csw','%'],['K','k',''],['BB','bb',''],['K:BB',null,''],['BAA','baa',''],['PEN EXEC %','ep','%']];
   const v=(o,c)=>c[1]==null?(o.k!=null&&o.bb?(o.k/o.bb).toFixed(2):o.k!=null?'—':'—'):c[1]==='baa'?(o.baa==null?'—':baa(o.baa)):(o[c[1]]==null?'—':o[c[1]]+c[2]);
-  const rank=c=>{ const st=LB_STATS.find(x=>x.k===c[1]); if(!st||s[c[1]]==null) return ''; const list=CLEARY_ROSTER.filter(x=>!x.test&&x.s&&x.s[c[1]]!=null).map(x=>x.s[c[1]]).sort((a,b)=>st.hi?b-a:a-b); const i=list.indexOf(s[c[1]]); return i<0?'':`<em>#${i+1}</em>`; };
+  const rank=c=>{ const st=LB_STATS.find(x=>x.k===c[1]); if(!st||s[c[1]]==null) return ''; if(B&&(s.pa<15||c[1]==='k')) return ''; const list=(B?B.all.filter(x=>x.pa>=15&&x[c[1]]!=null).map(x=>x[c[1]]):CLEARY_ROSTER.filter(x=>!x.test&&x.s&&x.s[c[1]]!=null).map(x=>x.s[c[1]])).sort((a,b)=>st.hi?b-a:a-b); const i=list.indexOf(s[c[1]]); return i<0?'':`<em>#${i+1}</em>`; };
   return `<div class="sc-tbl"><table><thead><tr><th>SEASON</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead>
-    <tbody><tr class="on"><td>${SEASONS.find(x=>x.k===cardSeason).short}</td>${cols.map(c=>`<td>${v(s,c)}${rank(c)}</td>`).join('')}</tr>
+    <tbody><tr class="on"><td>${(seasonsNow().find(x=>x.k===cardSeason)||SEASONS[0]).short}</td>${cols.map(c=>`<td>${v(s,c)}${rank(c)}</td>`).join('')}</tr>
     <tr class="tm"><td>TEAM</td>${cols.map(c=>`<td>${c[1]&&tm[c[1]]!=null?tm[c[1]]+c[2]:c[1]==null&&tm.k&&tm.bb?(tm.k/tm.bb).toFixed(2):'—'}</td>`).join('')}</tr></tbody></table></div>
     <div class="sc-tiles">${cols.map(c=>`<div class="sc-tile"><span>${c[0]}</span><b>${v(s,c)}</b>${rank(c)}<small>Team ${c[1]&&tm[c[1]]!=null?tm[c[1]]+c[2]:c[1]==null&&tm.k&&tm.bb?(tm.k/tm.bb).toFixed(2):'—'}</small></div>`).join('')}</div>
-    <p class="sc-note">Live at-bats, fall 2026. <em>#</em> is his rank on the staff. Open Stats in the clubhouse to see everyone.</p>`;
+    <p class="sc-note">${B?'Our finished game charts, 2027 season.':'Live at-bats, fall 2026.'} <em>#</em> is his rank on the staff${B?', once he has faced 15 hitters':''}. Open Stats in the clubhouse to see everyone.</p>`;
 }
 function cardOutings(pid){
-  const rows=(typeof OUTINGS!=='undefined'&&OUTINGS[pid])||[];
-  if(!rows.length) return '<p class="sc-empty">No live outings charted yet.</p>';
+  const B=cardSeason==='s27'?s27():null, me=B&&ROSTER_BY_ID[pid]&&B.of(ROSTER_BY_ID[pid].n), rows=B?(me?me.out:[]):(typeof OUTINGS!=='undefined'&&OUTINGS[pid])||[];
+  if(!rows.length) return `<p class="sc-empty">${B?'No innings in a charted game yet.':'No live outings charted yet.'}</p>`;
   const p=(a,b)=>a!=null&&b?Math.round(a/b*100)+'%':'—';
   const tot=rows.reduce((t,o)=>o.map((v,i)=>i?(t[i]||0)+(v||0):'Totals'),[]);
   const line=(o,i,cls)=>`<tr class="${cls||''}"><td>${cls?'':'G'+(i+1)}</td><td class="opp">${esc(o[0])}</td><td>${o[1]??'—'}</td><td>${p(o[2],o[1])}</td><td>${p(o[3],o[4])}</td><td>${p(o[5],o[6])}</td><td>${o[7]??'—'}</td><td>${o[8]??'—'}</td><td>${p(o[9],o[10])}</td><td>${o[12]?o[11]+'-'+o[12]:'—'}</td><td>${o[12]?baa(o[11]/o[12]):'—'}</td></tr>`;
@@ -7511,7 +7514,7 @@ function cardOutings(pid){
   return `<div class="sc-tbl"><table><thead><tr><th>#</th><th>OPP</th><th>PIT</th><th>S%</th><th>FPS%</th><th>1-1%</th><th>K</th><th>BB</th><th>CSW%</th><th>H-AB</th><th>BAA</th></tr></thead>
     <tbody>${recent.map(([o,i],n)=>line(o,i,n===0?'on1':'')).join('')}${line(tot,0,'totals')}</tbody></table></div>
     <div class="sc-ocards">${recent.map(([o,i],n)=>`<div class="sc-oc ${n===0?'on':''}"><div class="sc-oc-h"><b>G${i+1} · ${esc(o[0])}</b><span>${o[1]??'—'} pitches</span></div><div class="sc-oc-g"><div><b>${p(o[2],o[1])}</b><span>Strike</span></div><div><b>${p(o[3],o[4])}</b><span>FPS</span></div><div><b>${p(o[5],o[6])}</b><span>1-1</span></div><div><b>${p(o[9],o[10])}</b><span>CSW</span></div><div><b>${o[7]??'—'}</b><span>K</span></div><div><b>${o[8]??'—'}</b><span>BB</span></div><div><b>${o[12]?o[11]+'-'+o[12]:'—'}</b><span>H-AB</span></div><div><b>${o[12]?baa(o[11]/o[12]):'—'}</b><span>BAA</span></div></div></div>`).join('')}</div>
-    <p class="sc-note">Most recent first. From the coaches' fall chart: every live inning he threw.</p>`;
+    <p class="sc-note">Most recent first. ${B?'From our finished game charts.':"From the coaches' fall chart: every live inning he threw."}</p>`;
 }
 function cardQuirks(st,edit){
   const q=st.quirks||[];
@@ -7530,7 +7533,7 @@ function cardAwards(st,pid){
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-cardtab]'); if(t){ cardTab=t.dataset.cardtab; rerenderCard(t); return; }
-  const s=e.target.closest('[data-season]'); if(s){ cardSeason=s.dataset.season; rerenderCard(s); return; }
+  const s=e.target.closest('[data-season]'); if(s){ picked=true; cardSeason=s.dataset.season; rerenderCard(s); return; }
   if(e.target.closest('[data-cardphoto]')){ cardPhotoPick(); return; }
   if(e.target.closest('[data-qopen]')){ cardTab='quirks'; renderProfile(); setTimeout(()=>{ const i=document.getElementById('qIn'); if(i){ i.scrollIntoView({block:'center',behavior:'smooth'}); i.focus(); } },60); return; }
   const qc=e.target.closest('[data-qcoach]'); if(qc){ closeSheet(); cardTab='quirks'; viewAs(qc.dataset.qcoach); setTimeout(()=>{ location.hash='profile'; setTimeout(()=>{ const i=document.getElementById('qIn'); if(i) i.focus(); },400); },300); return; }
@@ -7543,13 +7546,13 @@ function rerenderCard(btn){
   renderProfile();
 }
 // the profile tab is the card now (injury, grips and drills stay underneath)
-profileCard=function(){ return showCard(S,{editable:true}); };
+profileCard=function(){ myNewest(); return showCard(S,{editable:true}); };
 // look at anyone's card from the leaderboard
 function openPlayerCard(pid,keep){
   const r=ROSTER_BY_ID[pid]; if(!r) return;
   const a=Object.values((typeof C!=='undefined'&&C.athletes)||{}).find(x=>x&&(x.pid===pid))||{};
   const st=Object.assign({},rosterSettings(r),a,{pid});
-  if(!keep){ cardTab='stats'; cardSeason='f26'; }
+  if(!keep){ cardTab='stats'; cardSeason=newest(r.n); }
   const aid=Object.keys((C&&C.athletes)||{}).find(k=>C.athletes[k]&&C.athletes[k].pid===pid);
   const mine=pidOf(S)===pid&&!VIEWING();
   showSheet(`<div class="cardsheet">${showCard(st,{editable:false,coachEdit:isCoachUser()&&!VIEWING()&&aid?aid:(mine?null:null)})}</div>`,`${r.n} player card`);
@@ -8083,7 +8086,7 @@ showCard=function(st,opt){
   if(opt&&opt.editable&&st.photo) h=h.replace(/(<button type="button" class="sc-up" data-cardphoto>[^<]*<\/button>)/,'<div class="sc-upr">$1<button type="button" class="sc-up sc-rm" data-cardphotox>Remove photo</button></div>');
   return h;
 };
-profileCard=function(){ return showCard(S,{editable:true}); };
+profileCard=function(){ myNewest(); return showCard(S,{editable:true}); };
 // leaderboard + clubhouse card: photo if there is one, otherwise the CU logo
 const _rl5=renderLeaders; renderLeaders=function(){ _rl5(); const ph=document.querySelector('.lb-ph'); if(ph&&!ph.querySelector('img')) ph.innerHTML='<img class="cu" src="cu-logo.svg" alt="Cleary">';
   document.querySelectorAll('.lb-av').forEach(x=>{ x.innerHTML='<img src="cu-logo.svg" alt="">'; }); };
@@ -11393,8 +11396,11 @@ function statsLoad(force){
 }
 function findLine(lines,name){ const n=norm(name); let m=lines.find(x=>norm(x.name)===n); if(m) return m;
   const p=n.split(' '), last=p[p.length-1], f=(p[0]||'')[0]; const c=lines.filter(x=>{ const q=norm(x.name).split(' '); return q[q.length-1]===last&&(q[0]||'')[0]===f; }); return c.length===1?c[0]:null; }
-function careerOf(name){ const S=STD.S, T=(!STD.full&&typeof TEAM_SET!=='undefined'&&TEAM_SET&&TEAM_SET.stat_team)||{}, ys=[...new Set(Object.keys(S).concat(Object.keys(T)))].map(Number).sort((a,b)=>a-b), out=[];
-  let started=false; ys.forEach(y=>{ const splits=ST_SPLITS.map(s=>{ const blk=S[y]&&S[y][s], ln=blk?findLine(blk.lines,name):null; return {s,lbl:splitLbl(y,s),c:ln,bp:ln?(blk.bp[norm(ln.name)]||null):null}; });
+// in season, until the Lab has this spring, our finished game charts fill it in. Only read here, never put in STD (a coach's copy of STD is shared with the staff)
+const stNowY=()=>todayD.getMonth()>=6?todayD.getFullYear():todayD.getFullYear()-1;
+function stPx(y,s){ if(s!=='Spring'||+y!==stNowY()||!STD||!window.PXLD||!PXLD.spring) return null; if(STD.S[y]&&STD.S[y].Spring) return null; if(!STD.full){ const T=typeof TEAM_SET!=='undefined'&&TEAM_SET&&TEAM_SET.stat_team&&TEAM_SET.stat_team[y]; if(T&&T.Spring) return null; } try{ return PXLD.spring(+y); }catch(e){ return null; } }
+function careerOf(name){ const S=STD.S, px=stPx(stNowY(),'Spring'), T=(!STD.full&&typeof TEAM_SET!=='undefined'&&TEAM_SET&&TEAM_SET.stat_team)||{}, ys=[...new Set(Object.keys(S).concat(Object.keys(T),px?[String(stNowY())]:[]))].map(Number).sort((a,b)=>a-b), out=[];
+  let started=false; ys.forEach(y=>{ const splits=ST_SPLITS.map(s=>{ const blk=(S[y]&&S[y][s])||(px&&y===stNowY()&&s==='Spring'?px:null), ln=blk?findLine(blk.lines,name):null; return {s,lbl:splitLbl(y,s),c:ln,bp:ln?(blk.bp[norm(ln.name)]||null):null}; });
     if(!started&&!splits.some(x=>x.c)) return; started=true; out.push({y,year:yrLbl(y),splits}); });
   if(!out.length){ const y=ys.length?ys[ys.length-1]:(new Date().getMonth()>=6?new Date().getFullYear():new Date().getFullYear()-1); out.push({y,year:yrLbl(y),splits:ST_SPLITS.map(s=>({s,lbl:splitLbl(y,s),c:null,bp:null}))}); }
   return out; }
@@ -11402,12 +11408,13 @@ function stTeamCopy(){ const out={}; for(const y in STD.S) for(const sp in STD.S
 function stShareTeam(){   // a coach with the whole Lab keeps the pitchers' copy of the staff totals current
   try{ if(typeof isCoachUser!=='function'||!isCoachUser()||typeof saveTeamSet!=='function') return; const ready=typeof loadTeamSet==='function'?loadTeamSet():Promise.resolve();
     ready.then(()=>{ const next=stTeamCopy(); if(JSON.stringify(TEAM_SET.stat_team||null)===JSON.stringify(next)&&TEAM_SET.stat_root===STD.rootY) return; TEAM_SET.stat_team=next; TEAM_SET.stat_root=STD.rootY||null; saveTeamSet().catch(()=>{}); }); }catch(e){} }
+const stC=P=>({...sumLines(P.lines),pitches:P.lines.reduce((a,l)=>a+(l.cswP||0),0)}), stE=P=>{ const e=P.lines.reduce((a,l)=>[a[0]+l.e2[0],a[1]+l.e2[1]],[0,0]); return e[1]>0?Math.round(e[0]/e[1]*1000)/10:null; };   // the staff's strike % counts only pitches whose result was charted
 function teamOf(y,split){
-  if(!STD.full){ const T=(typeof TEAM_SET!=='undefined'&&TEAM_SET&&TEAM_SET.stat_team&&TEAM_SET.stat_team[y])||null; if(!T) return null;
-    const parts=split==='Year'?ST_SPLITS.filter(s=>T[s]).map(s=>T[s]):(T[split]?[T[split]]:[]); if(!parts.length) return null;
-    const c=sumLines(parts.map(p=>p.c)); c.g=parts.every(p=>p.tg)?parts.reduce((a,p)=>a+p.tg,0):null; return derive(c); }
-  const blk=STD.S[y]; if(!blk) return null; const parts=split==='Year'?ST_SPLITS.filter(s=>blk[s]).map(s=>blk[s]):(blk[split]?[blk[split]]:[]), list=parts.flatMap(b=>b.lines);
-  if(!list.length) return null; const c=sumLines(list); c.g=parts.every(b=>b.tg)?parts.reduce((a,b)=>a+b.tg,0):null; return derive(c); }   // team G = team games, so FP/G is per team game
+  if(!STD.full){ const T=(typeof TEAM_SET!=='undefined'&&TEAM_SET&&TEAM_SET.stat_team&&TEAM_SET.stat_team[y])||(stPx(y,'Spring')?{}:null); if(!T) return null; const P=stPx(y,'Spring'), TT=P?{...T,Spring:{c:stC(P),tg:P.tg}}:T;
+    const parts=split==='Year'?ST_SPLITS.filter(s=>TT[s]).map(s=>TT[s]):(TT[split]?[TT[split]]:[]); if(!parts.length) return null;
+    const c=sumLines(parts.map(p=>p.c)); c.g=parts.every(p=>p.tg)?parts.reduce((a,p)=>a+p.tg,0):null; if(P&&split==='Spring') c.ov={early:stE(P)}; return derive(c); }
+  const P=stPx(y,'Spring'), blk=P?{...STD.S[y],Spring:{...P,lines:[stC(P)]}}:STD.S[y]; if(!blk) return null; const parts=split==='Year'?ST_SPLITS.filter(s=>blk[s]).map(s=>blk[s]):(blk[split]?[blk[split]]:[]), list=parts.flatMap(b=>b.lines);
+  if(!list.length) return null; const c=sumLines(list); c.g=parts.every(b=>b.tg)?parts.reduce((a,b)=>a+b.tg,0):null; if(P&&split==='Spring') c.ov={early:stE(P)}; return derive(c); }   // team G = team games, so FP/G is per team game
 
 const status=(v,g)=>{ if(v==null) return 'na'; const d=g[3]*(v-g[2]); if(d>=-1e-9) return 'g'; if(d>=-g[4]-1e-9) return 'y'; return 'r'; };
 const gatedD=d=>!d||((d.pitches||0)<50&&(d.ipn||0)<5);
@@ -11425,7 +11432,7 @@ function statsHTML(){
   const coach=coachSelf(), name=rosterName(), R=ROSTER_BY_ID[coach?sv.pick:pidOf(S)]||null, first=String(name).split(' ')[0]||'Pitcher';
   const years=careerOf(name), lastYr=years[years.length-1];
   let Y=years.find(x=>x.y===sv.year)||null;
-  if(!Y){ Y=lastYr; const withD=[...years].reverse().find(x=>x.splits.some(s=>s.c)); if(withD){ Y=withD; sv.split=[...withD.splits].reverse().find(s=>s.c).s; } else sv.split='Fall'; sv.year=Y.y; }
+  if(!Y){ Y=lastYr; const withD=[...years].reverse().find(x=>x.splits.some(s=>s.c)); if(withD){ Y=withD; sv.split=[...withD.splits].reverse().find(s=>s.c).s; } else sv.split=todayD.getMonth()>=6?'Fall':'Spring'; sv.year=Y.y; }
   if(!['Fall','Winter','Spring','Year'].includes(sv.split)) sv.split='Year';
   const sp=sv.split==='Year'?null:Y.splits.find(s=>s.s===sv.split), yearSplits=Y.splits.filter(s=>s.c);
   const d=sv.split==='Year'?(yearSplits.length?derive(sumLines(yearSplits.map(s=>s.c))):null):(sp&&sp.c?derive(sp.c):null), gated=gatedD(d);
@@ -11473,7 +11480,7 @@ function statsHTML(){
     <div class="st-seg" role="group" aria-label="Table"><button type="button" data-sttbl="std" aria-pressed="${sv.tbl==='std'}">Standard</button><button type="button" data-sttbl="proc" aria-pressed="${sv.tbl==='proc'}">Process</button></div></div>
     <div class="st-scroll"><table class="st-br"><thead><tr><th scope="col" style="text-align:left">Year</th><th scope="col" style="text-align:left">Season</th>${cols.map(k=>`<th scope="col">${HD[k]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
     ${noIp.v?`<p class="st-sub" style="margin:10px 0 0">Seasons charted without innings (like Fall '26) leave ERA, WHIP and the per-9 stats blank.</p>`:''}
-    <p class="st-sub" style="margin:6px 0 0">Early + Ahead fills in once pitch-by-pitch charting tracks it. Data: <a href="${LAB_URL}" target="_blank" rel="noopener">Cleary Pitching Lab</a>.</p></section>
+    <p class="st-sub" style="margin:6px 0 0">${stPx(stNowY(),'Spring')?`${splitLbl(stNowY(),'Spring')} comes from our finished game charts until the Pitching Lab has it. Early + Ahead comes from those charts. `:'Early + Ahead comes from our game charts. '}Data: <a href="${LAB_URL}" target="_blank" rel="noopener">Cleary Pitching Lab</a>.</p></section>
   <div class="st-key"><span><i class="st-g"></i>Green: meets or beats the goal</span><span><i class="st-y"></i>Yellow: close (inside the band)</span><span><i class="st-r"></i>Red: below the standard</span><span><i class="st-x"></i>Gray: under 5 IP / 50 pitches</span></div>
 </div>`;
 }
@@ -15096,7 +15103,15 @@ let on=null, by='era';
 const games=()=>PXC.DB.all().filter(c=>c.done&&(c.type==='Game'||X.DEMO));      // the sample view has no games yet, so it counts its live outings
 function lines(){ const T={}; games().forEach(c=>{ const g=PXC.replay(c); g.pens.forEach(p=>{ const q=g.pit[p]; if(!q||(!q.n&&!q.pa)) return; const o=T[p]=T[p]||{p,n:PXC.name(p,c),q:{},g:0}; o.g++; for(const k in q) if(typeof q[k]==='number') o.q[k]=(o.q[k]||0)+q[k]; }); }); return Object.values(T); }
 // one teammate's season in a sentence, for the back of his card
-window.PXLD={one:same=>{ const o=lines().find(o=>same(o.n)), q=o&&o.q; return q?`${X.n1(o.g,X.DEMO?'outing':'game')}, ${ip(q.outs)} innings, ${X.n1(q.k,'strikeout')}, ${X.n1(q.bb,'walk')}${q.outs?`, ${two(q.er*27/q.outs)} ERA`:''}`:''; }};
+// this spring's lines for the Stats page, in the shape the Lab's own seasons use. Real games only. Read only: nothing here is saved, and the Lab's spring wins once it is there
+function spring(y){ const P={}, D=new Set(); games().forEach(c=>{ if(+c.date.slice(0,4)!==y+1||+c.date.slice(5,7)>7) return; const g=PXC.replay(c); D.add(c.id); g.pens.forEach((p,i)=>{ const q=g.pit[p]; if(!q||(!q.n&&!q.pa&&!q.outs)) return; const o=P[p]=P[p]||{n:PXC.name(p,c),q:PXC.sum({pens:[],pit:{}}),g:0,gs:0,no:{},out:[]}; const sn=q.n-(q.nx||0); o.out.push([c.date,[c.opp||'Game',q.n,sn?q.s:null,q.fps,q.pa-(q.nf||0),q.oow,q.oo,q.k,q.bb,sn?q.s-q.w+q.m:null,sn,q.h,q.ab]]); o.g++; if(!i) o.gs++; PXC.addTo(o.q,PXC.sum({pens:[p],pit:g.pit})); ['hbp','n'].forEach(k=>{ if(PXC.gone(c,p,k)) o.no[k]=1; }); }); });
+  const L=Object.values(P); if(!L.length) return null; const bp={}, lines=L.map(({n,q,g,gs,no,out})=>{ const seen=q.n-(q.nx||0), e=q.pa-(q.ne||0), key=n.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim(); Object.entries(q.p||{}).forEach(([k,x])=>{ if(x.t) (bp[key]=bp[key]||{})[k]={n:x.t,s:x.s,sw:x.w,wh:x.m}; });
+    return {name:n,g,gs,w:null,l:null,sv:null,ipn:q.outs/3,h:q.h,r:q.r,er:q.er,bb:q.bb,hbp:no.hbp?null:q.hbp,k:q.k,pa:q.pa,ab:q.ab,hAb:q.h,pitches:no.n?null:q.n,strikes:seen?q.s:null,first:q.pa-(q.nf||0),fps1:q.fps,cswP:seen,csw:q.s-q.w+q.m,swing:q.w,miss:q.m,ooN:q.oo,ooS:q.oow,ov:{strike:seen?q.s/seen*100:null,early:e>0?(q.early+q.ahead)/e*100:null},e2:[q.early+q.ahead,e],out:out.sort((a,b)=>a[0].localeCompare(b[0])).map(z=>z[1])}; });
+  return {lines,bp,tg:D.size,px:1}; }
+const r0=(a,b)=>b>0?Math.round(a/b*100):null, tile=l=>({pa:l.pa,sp:r0(l.strikes,l.cswP),fps:r0(l.fps1,l.first),csw:r0(l.csw,l.cswP),k:l.k,bb:l.bb,baa:l.ab?l.h/l.ab:null,ep:null,out:l.out});
+// the same numbers for the back of the locker card
+let cM=null, cK=''; function card(){ const y=todayD.getMonth()>=6?todayD.getFullYear():todayD.getFullYear()-1, k=y+'|'+games().map(c=>c.id+String(c.upd||'')+(c.ev||[]).length).join(); if(k===cK) return cM; cK=k; const S=games().length?spring(y):null; if(!S) return cM=null; const nn=n=>String(n||'').toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim(), all=S.lines.map(l=>({n:nn(l.name),...tile(l)})), T=S.lines.reduce((a,l)=>{ ['strikes','cswP','fps1','first','csw','k','bb','h','ab','pa'].forEach(z=>a[z]=(a[z]||0)+(+l[z]||0)); return a; },{}); return cM={all,tm:{...tile(T),baa:T.ab?(T.h/T.ab).toFixed(3).replace(/^0/,''):null},of:n=>all.find(x=>x.n===nn(n))||null}; }
+window.PXLD={spring,card,one:same=>{ const o=lines().find(o=>same(o.n)), q=o&&o.q; return q?`${X.n1(o.g,X.DEMO?'outing':'game')}, ${ip(q.outs)} innings, ${X.n1(q.k,'strikeout')}, ${X.n1(q.bb,'walk')}${q.outs?`, ${two(q.er*27/q.outs)} ERA`:''}`:''; }};
 const meId=()=>window.VIEW_AS||(X.DEMO?null:typeof ME!=='undefined'&&ME?'u-'+ME.id:null);
 function html(){ const s=ST.find(x=>x[0]===by), f=s[2], G=window.OAX?OAX.goals(TODAY).g[by]:null, L=lines().map(o=>({...o,v:f(o.q)})), dir=s[4]?1:-1, ok=L.filter(o=>o.v!=null&&(s[5]||o.q.pa>=MIN)).sort((a,b)=>dir*(a.v-b.v)||b.q.outs-a.q.outs), few=L.filter(o=>!ok.includes(o)).sort((a,b)=>b.q.outs-a.q.outs), n=games().length, me=meId();
   let r=0,prev; const row=(o,i,lo)=>{ if(!lo&&o.v!==prev){ r=i+1; prev=o.v; } return `<div class="px-lr ${o.p===me?'me':''}"><span><i>${lo?'':r}</i>${esc(o.n)}</span><small>${ip(o.q.outs)} IP</small><b class="${!lo&&G?(o.v>=+G[0]?'ok':''):''}">${o.v==null?'–':s[3](o.v)}</b></div>`; };
@@ -15112,6 +15127,8 @@ const old=renderLeaders; renderLeaders=function(){ const el=document.getElementB
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-lds]'); if(b){ on=b.dataset.lds==='1'; renderLeaders(); } });
 document.addEventListener('change',e=>{ if(e.target.dataset.ld!==undefined){ by=e.target.value; renderLeaders(); const s=document.querySelector('[data-ld]'); if(s) s.focus(); } });
 if(X.on('leaders')) renderLeaders();
+// Stats page: ask for new charts when it opens, and draw again only if something came in
+let askS=0; const rs=window.renderStats; if(rs) window.renderStats=function(){ const r=rs.apply(this,arguments); if(!X.DEMO&&Date.now()-askS>20000){ askS=Date.now(); PXC.DB.pull().then(ch=>{ if(ch&&X.on('stats')&&!document.querySelector('#statsBody input')) rs(); }).catch(()=>{}); } return r; };
 })();
 </script>
 <script>
