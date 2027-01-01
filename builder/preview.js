@@ -12,6 +12,17 @@
     var h=new Headers(init&&init.headers), one=/vnd\.pgrst\.object/.test(h.get('Accept')||'');   // answer as if it saved, so every screen can be tried
     var rows=body===null?[]:[].concat(body); return Promise.resolve(json(one?rows[0]||{}:rows,200));
   };
+  // The card set on the test site, until it is in the Pitching Lab. Everything in lab-cards/ is locked; only a signed-in coach's key opens it.
+  window.CARDS_PREVIEW=async function(client){
+    var b64=function(s){ return Uint8Array.from(atob(s),function(c){ return c.charCodeAt(0); }); }, S=crypto.subtle, base=new URL('lab-cards/',document.baseURI).href;
+    var open=function(k,u){ return S.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12)); };
+    var j=await (await real(base+'set.json',{cache:'no-cache'})).json(), q=await client.from('lab_keys').select('id,key'), row=(q.data||[]).find(function(r){ return r.id==='coach'; }); if(!row) return null;
+    var priv=await S.importKey('jwk',Object.assign({},row.key,{key_ops:['deriveBits']}),{name:'ECDH',namedCurve:'P-256'},false,['deriveBits']), pub=await S.importKey('raw',b64(j.w.e),{name:'ECDH',namedCurve:'P-256'},false,[]);
+    var hk=await S.importKey('raw',await S.deriveBits({name:'ECDH',public:pub},priv,256),'HKDF',false,['deriveKey']);
+    var kek=await S.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(0),info:new TextEncoder().encode('cleary-lab')},hk,{name:'AES-GCM',length:256},false,['decrypt']);
+    var k=await S.importKey('raw',await open(kek,b64(j.w.k)),'AES-GCM',false,['decrypt']), plain=new Response(await open(k,b64(j.d)));
+    var set=await new Response(plain.body.pipeThrough(new DecompressionStream('gzip'))).json(); set.base=base+'c/'; return set;
+  };
   if(!demo) window.WLN_SUPABASE_URL=window.PREVIEW_DB;      // only now that saves are blocked
   document.addEventListener('DOMContentLoaded',function(){
     var go=function(v){ if(v) localStorage.setItem('demo','1'); else localStorage.removeItem('demo'); location.href=location.pathname; };
