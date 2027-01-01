@@ -3747,7 +3747,7 @@ window.oppFrameReady=w=>{ if(!OPPF||OPPF.el.contentWindow!==w) return; const d=w
   d.addEventListener('click',e=>{ const a=e.target.closest('a[href]'); if(!a||a.dataset.i!==undefined) return; e.preventDefault(); if(!/^#/.test(a.getAttribute('href'))) window.open(a.href,'_blank','noopener'); }); };
 const oppFail=()=>{ const el=document.getElementById('oppBody'); OPPF=null; if(el) el.innerHTML='<p class="hint opp-note">The opponents did not load. Check your connection, then go back and open this again.</p>'; };
 window.oppFrameFail=w=>{ if(OPPF&&OPPF.el.contentWindow===w) oppFail(); };
-function oppFrame(){ const v=String(Math.floor(Date.now()/6e5)), css=n=>`<link rel="stylesheet" href="${n}.css?v=${v}">`, js=n=>`<script src="js/${n}.js?v=${v}" onerror="parent.oppFrameFail(window)"><\/script>`;
+function oppFrame(){ const v=String(Math.floor(Date.now()/6e5)), css=n=>`<link rel="stylesheet" href="${LAB_URL}${n}.css?v=${v}">`, js=n=>`<script src="${LAB_URL}js/${n}.js?v=${v}" onerror="parent.oppFrameFail(window)"><\/script>`;
   if(!document.getElementById('oppsheetCss')) document.head.prepend(Object.assign(document.createElement('link'),{id:'oppsheetCss',rel:'stylesheet',media:'print',href:LAB_URL+'css/oppsheet.css?v='+v}));
   const f=document.createElement('iframe'); f.className='opp-frame'; f.title='2027 opponents'; f.setAttribute('scrolling','no');
   f.srcdoc=`<!DOCTYPE html><html lang="en" class="mx" data-mxteam="lab"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${LAB_URL}">${['css/hm','css/nav','css/season','css/oppsheet','css/oppuse','modern/base','modern/lab-polish','modern/lab'].map(css).join('')}
@@ -3758,6 +3758,7 @@ function oppFrame(){ const v=String(Math.floor(Date.now()/6e5)), css=n=>`<link r
 window.addEventListener('popstate',e=>{ if(location.hash!=='#opponents') return; scoutOpp=(e.state||{}).opp||null; if(document.body.dataset.tab==='opponents'){ renderOpponents(); window.scrollTo(0,0); } });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&OPPF&&Date.now()-OPPF.at>18e5&&document.body.dataset.tab==='opponents'){ oppStale=true; renderOpponents(); } });   // back after half an hour: read the newest notes
 function renderOpponents(){ const el=document.getElementById('oppBody'); if(!el) return; scoutSend();
+  if(window.PREVIEW_SIGNIN){ OPPF=null; el.innerHTML='<h2 class="h2">2027 opponents</h2><p class="hint opp-note">The scouting pages are locked, so they only open once you sign in.</p><button type="button" class="btn" data-pvsignin>Sign in</button>'; return; }   // test site, looking around
   if(OPPF&&(OPPF.reads!==oppReads()||(oppStale&&(!OPPF.drawn||Date.now()-OPPF.at>6e4)))) OPPF=null; oppStale=false;
   if(!OPPF){ OPPF=oppFrame(); el.replaceChildren(OPPF.el); return; }
   const w=OPPF.el.contentWindow, s=w.document.querySelector('.o27-pick select'); if(s&&s.value!==(scoutOpp||'')) w.labOpp27(scoutOpp||''); }
@@ -4284,6 +4285,7 @@ document.addEventListener('change',e=>{ if(e.target&&e.target.id==='grWho'){ grW
 
 // ===== 2026 season from the Cleary Pitching Lab (Synergy) =====
 // Read live from the Pitching Lab site (same GitHub Pages address), so this card updates whenever the Lab's data does.
+const LAB_LOCKED=()=>window.PREVIEW_SIGNIN?'<section class="panel"><p class="hint">These numbers are locked, so they only open once you sign in.</p><button type="button" class="btn" data-pvsignin>Sign in</button></section>':'';
 const LAB_DATA='/cleary-pitching-lab/data/', LAB_URL='/cleary-pitching-lab/';
 // The Lab's data is locked. js/vault.js (from the Lab's site) opens it with this app's own sign-in: coaches get everything, a player gets only his own numbers.
 // It answers any fetch() of LAB_DATA, so nothing that reads the Lab had to change.
@@ -10092,6 +10094,7 @@ function labHTML(){
   const pid=labPidNow(), r=ROSTER_BY_ID[pid];
   const picker=coachSelf()?`<div class="lab-pick" role="group" aria-label="Pick a returner">${LAB_IDS.map(id=>`<button type="button" data-labpick="${id}" aria-pressed="${id===pid}">${esc((ROSTER_BY_ID[id]||{n:id}).n)}</button>`).join('')}</div>`:'';
   if(!LABX) return `${picker}<section class="panel"><p class="hint">Loading the Pitching Lab…</p></section>`;
+  if(LABX.err&&LAB_LOCKED()) return picker+LAB_LOCKED();
   if(LABX.err) return `${picker}<section class="panel"><h2 class="h2" style="font-size:20px">Couldn't reach the Pitching Lab</h2><p class="hint">Check your connection and open this tab again.${isCoachUser()?` <a href="${LAB_URL}" target="_blank" rel="noopener">Open the Pitching Lab ›</a>`:''}</p></section>`;
   const nm=String(r?r.n:'').toLowerCase(), P=LABX.p.find(x=>String(x.name).toLowerCase()===nm);
   if(!P) return `${picker}<section class="panel"><p class="hint">No 2026 game data in the Lab for ${esc(r?r.n:'this pitcher')}.</p></section>`;
@@ -11405,6 +11408,7 @@ function rosterName(){ if(coachSelf()){ const list=CLEARY_ROSTER.filter(r=>!r.te
 function statsHTML(){
   if(!STD) return `<section class="panel"><p class="hint">Loading stats from the Pitching Lab…</p></section>`;
   if(STD.err==='lock') return `<section class="panel"><p class="hint">The Pitching Lab's numbers open with your sign-in. Sign out and back in, then open this tab again. If it still won't open, ask Coach to check that your Lab key is set up.</p></section>`;
+  if(STD.err&&LAB_LOCKED()) return LAB_LOCKED();
   if(STD.err) return `<section class="panel"><p class="hint">Couldn't reach the Pitching Lab right now. Try again in a minute.</p></section>`;
   const coach=coachSelf(), name=rosterName(), R=ROSTER_BY_ID[coach?sv.pick:pidOf(S)]||null, first=String(name).split(' ')[0]||'Pitcher';
   const years=careerOf(name), lastYr=years[years.length-1];
