@@ -12971,9 +12971,9 @@ if(open()) window.renderClasses();
 .px-who em small{font-size:14px;font-weight:600;color:#B9C9E3} .px-w.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))} .px-lim{margin:6px 0 0;padding:8px 14px;border-radius:12px;background:rgba(255,217,138,.14);color:#FFE3A6;font-size:14.5px;line-height:1.35} .px-lim.hot{background:#A60B38;color:#fff}
 .mt-2{display:grid;grid-template-columns:1fr .95fr;gap:2.5em;align-items:center} .mt-r{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:.32em 0;border-bottom:1px solid rgba(122,190,255,.22);font-size:1.25em} .mt-r small{margin-left:.7em;color:#B9C9E3;font-size:.72em} .mt-r b{font:700 1.6em/1 var(--display)} .mt-f{display:block;width:100%;max-height:44vh} .mt-f path{stroke:#020A1C;stroke-width:1.5} .mt-f text{fill:#fff;font:700 11px/1 var(--display);text-anchor:middle} .mt-f text:nth-of-type(n+4){font-size:8.500px} .mt-k{margin:.4em 0 0;color:#B9C9E3;font-size:.85em;text-align:center} .mt-o+.mt-k{text-align:left} .mt-n{margin:.7em 0 0;padding:.5em .8em;border-radius:.5em;background:rgba(166,11,56,.55);font-size:1.2em;line-height:1.3} .mt-o{list-style:none;margin:0 0 1em;padding:0;display:grid;gap:.5em;font-size:1.8em;font-weight:600}
 @media (max-aspect-ratio:1/1){ .mt-2{grid-template-columns:1fr;gap:1em} .mt-f{max-height:32vh} }
-.gm-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px} .gm-tiles .gm-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:112px;margin:0;padding:14px;text-align:left} .gm-tiles .gm-card b{display:block;font:700 21px/1.1 var(--display)} .gm-tiles .gm-card small{display:block;margin-top:3px;font-size:14px;color:#C9D7EE} .gm-tiles .gm-card svg{width:26px;height:26px} .gm-tiles .gm-card:nth-child(3):last-child{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:14px}
+.gm-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px} .gm-tiles .gm-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:112px;margin:0;padding:14px;text-align:left} .gm-tiles .gm-card b{display:block;font:700 21px/1.1 var(--display)} .gm-tiles .gm-card small{display:block;margin-top:3px;font-size:14px;color:#C9D7EE} .gm-tiles .gm-card svg{width:26px;height:26px} .gm-tiles .gm-card:last-child:nth-child(odd){grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:14px}
 .sr-d{margin:0 0 10px;padding:2px 14px;border-radius:16px;background:rgba(8,24,56,.88);box-shadow:inset 0 0 0 1px rgba(122,190,255,.22)} .sr-d>summary{min-height:56px} .sr-d>summary b,.sr-d>summary small{display:block} .sr-d>summary small{margin-top:2px;font-weight:400;font-size:14.5px;color:#C9D7EE} .sr-d[open]{padding-bottom:12px}
-@media (min-width:700px){ .gm-tiles{grid-template-columns:repeat(4,1fr)} .gm-tiles .gm-card:nth-child(3):last-child{grid-column:auto;min-height:112px;flex-direction:column;align-items:flex-start;gap:8px} }
+@media (min-width:700px){ .gm-tiles{grid-template-columns:repeat(4,1fr)} .gm-tiles:has(>:nth-child(5)){grid-template-columns:repeat(5,1fr)} .gm-tiles .gm-card:last-child:nth-child(odd){grid-column:auto;min-height:112px;flex-direction:column;align-items:flex-start;gap:8px} }
 
 .pr-nm small{display:block;margin-top:2px;color:#A9BBD9;font-size:13px;font-weight:500} .pr-nm small.warn{color:#FFC46B} .rs-h{margin:12px 0 6px;color:#FFC46B;font:600 15px/1.2 var(--body)}
 
@@ -13499,16 +13499,17 @@ const G={ tag:{n:'Tag It',b:'Name the pitch',s:'Watch the pitch, then name it. T
   opp:{n:'Know the Lineup',b:'Ten questions',s:'Ten questions on who swings early, who misses and where they hit it.',t:'Next opponent',i:'<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'},
   study:{n:'Flash Cards',b:'One hitter at a time',s:'One hitter at a time. Say what you know, then turn the card over.',t:'Next opponent',i:'<rect x="7" y="3" width="12" height="16" rx="2"/><path d="M5 6v13a2 2 0 0 0 2 2h9"/>'},
   where:{n:'Where Do You Go?',b:'Fielding and backups',s:'The ball is hit. Where does the pitcher need to be?',t:'Fielding',i:'<path d="M12 20 4 12l8-8 8 8z"/><circle cx="12" cy="12" r="1.5"/>'},
+  balk:{n:'Balk or Not',b:'Moves, step-offs and the clock',s:'You make the move. What does the umpire call?',t:'Rules',i:'<path d="M4 17h16"/><path d="M12 17V5M12 5l6 3-6 3"/>'},
   call:{n:'What Do You Throw?',b:'Pick the pitch',s:'A count, a runner, a hitter. Pick the pitch the way we teach it.',t:'Pitch calling',i:'<path d="M5 4h14v12H9l-4 4z"/><path d="M9 9h6M9 12h4"/>'},
   terms:{n:'Stat Check',b:'What our numbers mean',s:'What our numbers mean, and whether they met the goal.',t:'Our stats',i:'<path d="M4 20h16M7 17v-5M12 17V6M17 17v-8"/>'} };
 G.mine={n:'Your Outing',s:'',hide:1};
 let R=null, raft=null, fc=null;
 const shapeQ=q=>{ q.o=q.opts||(q.keep||mix([q.a,...new Set(q.w.filter(x=>x!==q.a))])); return q; };
-async function start(id,lv){ let Q; if(id==='tag') Q=tagQ(lv||1); else if(id==='terms') Q=mix([...mix(termQ()).slice(0,6),...mix(CALC).slice(0,4).map(f=>({k:'Do the math',...f()}))]); else if(id==='call') Q=mix(callQ()).slice(0,10); else if(id==='opp'){ if(!await needOpp()) return; Q=oppQ(nextOpp()); } else if(id==='where') Q=mix(PXL.whereQ()).slice(0,10); else if(id==='day'){ if(window.PXAQ) await Promise.race([PXAQ.pull(true),new Promise(r=>setTimeout(r,2500))]); Q=dayQ(); }
+async function start(id,lv){ let Q; if(id==='tag') Q=tagQ(lv||1); else if(id==='terms') Q=mix([...mix(termQ()).slice(0,6),...mix(CALC).slice(0,4).map(f=>({k:'Do the math',...f()}))]); else if(id==='call') Q=mix(callQ()).slice(0,10); else if(id==='opp'){ if(!await needOpp()) return; Q=oppQ(nextOpp()); } else if(id==='where') Q=mix(PXL.whereQ()).slice(0,10); else if(id==='balk') Q=mix(PXL.ruleQ()).slice(0,10); else if(id==='day'){ if(window.PXAQ) await Promise.race([PXAQ.pull(true),new Promise(r=>setTimeout(r,2500))]); Q=dayQ(); }
   R={id,lv,Q:Q.map(shapeQ),i:0,sc:0,st:0,ok:0,ans:null,miss:[],t:performance.now()}; draw(); }
 async function needOpp(){ try{ oppErr=''; await loadOpp(); return true; }catch(e){ oppErr='The opponent numbers did not load. Check your connection and try again.'; draw(); return false; } }
 // Today's Ten: the same ten for everybody, picked by the date
-function dayQ(){ let z=[...TODAY].reduce((a,c)=>(a*31+c.charCodeAt(0))%2147483647,7); const r=()=>(z=(z*16807)%2147483647)/2147483647, m=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }; const own=window.PXAQ?PXAQ.today():[]; return m([...own,...m([...m(termQ()).slice(0,4),...m(callQ()).slice(0,4),...m(PXL.whereQ()).slice(0,2)]).slice(own.length)]); }
+function dayQ(){ let z=[...TODAY].reduce((a,c)=>(a*31+c.charCodeAt(0))%2147483647,7); const r=()=>(z=(z*16807)%2147483647)/2147483647, m=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }; const own=window.PXAQ?PXAQ.today():[]; return m([...own,...m([...m(termQ()).slice(0,4),...m(callQ()).slice(0,4),...m(PXL.whereQ()).slice(0,1),...m(PXL.ruleQ()).slice(0,1)]).slice(own.length)]); }
 // What he has seen and missed this week and last, by question, so coaches can see what the staff has not got yet
 function tally(){ const L=R.seen||[]; if(!L.length) return; const g=mine(), w=wkOf(TODAY), was=ymd(addDays(parse(w),-7)), q=g.mq||{}; for(const k in q) if(k!==w&&k!==was) delete q[k]; const o=q[w]=q[w]||{}; L.forEach(([i,ok])=>{ const x=o[i]=o[i]||[0,0]; x[0]++; if(!ok) x[1]++; }); g.mq=q; R.seen=[]; keep(g); }
 const askOf=i=>{ if(String(i)[0]==='q') return window.PXAQ?PXAQ.get(String(i).slice(1)):null; const b={t:TERMS,c:CALLS}[String(i)[0]], x=b&&b[+String(i).slice(1)]; return x?{q:x[0],a:b===TERMS?x[1]:x[3],y:x[x.length-1],c:b===CALLS?x[1]:''}:null; };
@@ -13571,7 +13572,7 @@ async function board(){ if(X.DEMO){ BOARD={k:wkOf(TODAY),rows:people().slice(0,8
 
 function homeHTML(){ const g=mine(), d=unTag(g.day||{}), did=d.k===TODAY, run=did||d.k===ymd(addDays(todayD,-1))?d.run||0:0, B=BOARD&&BOARD.k===wkOf(TODAY)?BOARD.rows:[], team=OPP?nextOpp().team:X.DEMO?'Lakeside':(nextGame()||{}).opp;
   return X.intro('Two minutes at a time. Learn what we look at and who we play.')+`<button type="button" class="px-cta gm-day" data-gm="start" data-id="day" ${did?'disabled':''}><b>Today's Ten</b><span>${did?`Done. ${d.ok} of 10 today. New ones tomorrow.`:'The same ten questions for the whole staff'}</span>${run?`<em>${run} day${run===1?'':'s'} in a row</em>`:''}</button>${oppErr?`<p class="px-note warn">${oppErr}</p>`:''}
-  ${[['Pitching',['tag','call','where','terms']],['Next opponent',['face','opp','study']]].map(([h,L])=>`<h2 class="px-t">${h}${h==='Pitching'?'':` <small>${esc(team||'')}</small>`}</h2><div class="gm-tiles">${L.map(k=>{ const x=G[k], b=k==='tag'?Math.max(...[1,2,3].map(l=>(g['tag'+l]||{}).b||0)):(g[k]||{}).b||0; return `<button type="button" class="gm-card g-${k}" data-gm="${k==='tag'?'levels':k==='face'||k==='study'?k:'start'}" data-id="${k}">${X.ic(x.i)}<span><b>${esc(x.n)}</b><small>${b&&k!=='study'?`Best ${k==='face'?Math.floor(b/100)+' inning'+(Math.floor(b/100)===1?'':'s'):b}`:esc(x.b)}</small></span></button>`; }).join('')}</div>`).join('')}
+  ${[['Pitching',['tag','call','where','terms','balk']],['Next opponent',['face','opp','study']]].map(([h,L])=>`<h2 class="px-t">${h}${h==='Pitching'?'':` <small>${esc(team||'')}</small>`}</h2><div class="gm-tiles">${L.map(k=>{ const x=G[k], b=k==='tag'?Math.max(...[1,2,3].map(l=>(g['tag'+l]||{}).b||0)):(g[k]||{}).b||0; return `<button type="button" class="gm-card g-${k}" data-gm="${k==='tag'?'levels':k==='face'||k==='study'?k:'start'}" data-id="${k}">${X.ic(x.i)}<span><b>${esc(x.n)}</b><small>${b&&k!=='study'?`Best ${k==='face'?Math.floor(b/100)+' inning'+(Math.floor(b/100)===1?'':'s'):b}`:esc(x.b)}</small></span></button>`; }).join('')}</div>`).join('')}
   ${OPP||X.DEMO?`<label class="px-in"><span>Play against someone else</span><select data-gmopp>${(OPP||(OPP=fakeOpp())).teams.map(t=>`<option ${t===nextOpp()?'selected':''}>${esc(t.team)}</option>`).join('')}</select></label>`:''}
   <a class="px-row gm-lu" href="#duel"><span><b>Pass the Phone</b><small>Two to four players, one phone. Works on the bus</small></span><em>›</em></a><a class="px-row gm-lu" href="#lookup"><span><b>Look It Up</b><small>Every stat we use, in plain words</small></span><em>›</em></a>
   <h2 class="px-t">This week</h2>${B.length?`<div class="px-card gm-b">${(f=>B.slice(0,5).map(f).join('')+(B.length>5?`<details class="px-fold"><summary>${Math.min(25,B.length)-5} more</summary>${B.slice(5,25).map((r,i)=>f(r,i+5)).join('')}</details>`:''))((r,i)=>`<div class="px-lr"><span><i>${i+1}</i>${esc(r.n)}</span><small>${+r.run>1?+r.run+' days in a row':''}</small><b>${+r.s||0}</b></div>`)}</div>`:'<p class="px-note">Nobody is on the board yet this week. Play one and you will be.</p>'}${missHTML()}${window.PXAQ?PXAQ.html():''}`; }
@@ -13586,7 +13587,7 @@ addEventListener('hashchange',()=>{ if(!/^#games/.test(location.hash)){ R=raft=f
 X.page('games',{name:'Games',draw,icon:'<path d="M7 8h10a5 5 0 0 1 4.500 7l-.8 2a2.600 2.600 0 0 1-4.500.5L15 16H9l-1.200 1.500A2.600 2.600 0 0 1 3.300 17l-.8-2A5 5 0 0 1 7 8z"/><path d="M8 10.500v3M6.500 12h3M15.500 11h.01M17.500 13h.01"/>'});
 function play(id,Q){ raft=fc=null; flown=-1; R={id,lv:0,Q:Q.map(shapeQ),i:0,sc:0,st:0,ok:0,ans:null,miss:[],t:performance.now()}; location.hash='games:mine'; draw(); scrollTo(0,0); }
 function open(id,team){ if(team) oppT=team; R=raft=fc=null; location.hash='games:mine'; draw(); scrollTo(0,0); if(id==='study') study(); else start(id); }
-const pool=()=>mix([...termQ(),...callQ(),...PXL.whereQ()]).map(shapeQ);
+const pool=()=>mix([...termQ(),...callQ(),...PXL.whereQ(),...PXL.ruleQ()]).map(shapeQ);
 window.PXG={notes,nm,pool,counts,redraw,nine,tip,missed,boardNow:()=>BOARD&&BOARD.k===wkOf(TODAY)?BOARD.rows:(board(),[]),play,open,TERMS,CALLS,CALC,oppQ,loadOpp,tagQ,pitchOf,armOf};
 })();
 </script>
@@ -14134,7 +14135,39 @@ const PLAY=[
  [[47,98],0,[1,3],'Passed ball','Cover home','The runner on third is coming. Get to the plate and give the catcher a target.']];
 function art([xy,air,on,,a],done){ const s=SPOT[a], o=n=>on.includes(n); return `<svg viewBox="0 13 100 93" class="px-field big wg" role="img" aria-label="${on.length?'Runner'+(on.length>1?'s':'')+' on '+on.map(n=>['first','second','third'][n-1]).join(' and '):'Nobody on'}"><path class="g" d="M50 94 5 49A64 64 0 0 1 95 49Z"/><path class="d" d="M50 94 28 72 50 50 72 72Z"/><path class="l" d="M50 94 5 49M50 94 95 49"/>${[1,2,3].map(n=>`<rect x="${RUN[n][0]-2.6}" y="${RUN[n][1]-2.6}" width="5.2" height="5.2" transform="rotate(45 ${RUN[n]})" fill="${o(n)?'#FFD23F':'#fff'}"/>`).join('')}<path d="M48 92h4v2.5l-2 2-2-2z" fill="#fff"/><path class="b" d="M50 92 L${xy}" ${air?'':'stroke-dasharray="4 4"'}/><circle cx="${xy[0]}" cy="${xy[1]}" r="2.8" fill="#fff" stroke="#C40D42" stroke-width="1"/>${done?`<path d="M50 73 L${s}" stroke="#7AF0FF" stroke-width="1.8" fill="none"/><circle cx="${s[0]}" cy="${s[1]}" r="4" fill="#7AF0FF"/><text x="${s[0]}" y="${s[1]+1.9}" text-anchor="middle" font-size="5.5" font-weight="700" fill="#071737">P</text>`:`<circle cx="50" cy="73" r="4" fill="#7AF0FF"/><text x="50" y="74.9" text-anchor="middle" font-size="5.5" font-weight="700" fill="#071737">P</text>`}</svg>`; }
 const whereQ=()=>PLAY.map(p=>({k:p[2].length?`Runner${p[2].length>1?'s':''} on ${p[2].map(n=>['first','second','third'][n-1]).join(' and ')}`:'Nobody on',q:p[3]+'. Where do you go?',a:p[4],opts:ALL,w:[],y:p[5],art:art(p),art2:art(p,true)}));
-window.PXL={whereQ,PLAY,DEF};
+// ---------- balk or not ----------
+// Written in our own words from the 2025-26 NCAA rule book, which the NAIA plays by (rules 9-1 to 9-3 and appendix F).
+const SAYS=['Legal','Balk','Ball to the hitter'];
+const ON={0:'Nobody on',1:'Runner on first',2:'Runner on second',3:'Runner on third',13:'Runners on first and third'};
+// [runners, what you did, the call (0 legal, 1 balk, 2 a ball), why]
+const RULES=[
+ [1,'Your foot is on the rubber. You step to first, fake the throw and hold the ball.',1,'From the rubber, a step to first has to come with a throw.'],
+ [13,'From the rubber, you fake to third, then turn and throw to first.',1,'You cannot fake to third from the rubber, or fake to one base and throw to another.'],
+ [2,'From the rubber, you step right at second and keep the ball.',0,'Second is the one base you can fake to from the rubber, as long as a runner is there.'],
+ [2,'You lift your front leg, keep turning without a stop, step at second and hold the ball.',0,'The spin move is legal if it is one continuous motion and you step right at second. You do not have to throw.'],
+ [1,'Hands come together, and you go home without ever fully stopping.',1,'With a runner on, you need one complete stop that everybody can see.'],
+ [0,'From the stretch, you go home without ever fully stopping.',0,'The full stop only matters with a runner on.'],
+ [1,'You come set, then stop a second time before you go home.',1,'One stop only from the set position.'],
+ [1,'The ball slips out of your hand while your foot is on the rubber.',1,'It does not matter that it was an accident.'],
+ [0,'The ball slips out of your hand while your foot is on the rubber.',2,'With nobody on there is no balk, so it goes on the count as a ball.'],
+ [1,'The hitter throws up his hand like he wants time. You stop in the middle of your delivery.',0,'You are not charged when he makes you stop. The umpire calls time and sorts it out.'],
+ [1,'You step back off the rubber with your back foot first, then fake a throw to first.',0,'Once you are off the rubber you are an infielder, so you can fake. It does use your one clock reset for this hitter.'],
+ [1,'You already stepped off once against this hitter. You step off again with no throw, and the runner goes back.',2,'You get one reset for each hitter. After that, a step off with no play is a ball.'],
+ [1,'You throw over to first for the third time this at-bat, trying to get him each time.',0,'There is no limit on real tries. That is a big league rule, not ours.'],
+ [1,'You snap the throw to first, then step.',1,'The step has to come before the throw or with it.'],
+ [1,'You are a lefty. Your front foot swings behind the back edge of the rubber, then you throw to first.',1,'Once your foot passes the back edge, you can only go home or to second.'],
+ [2,'Your front foot swings behind the back edge of the rubber, then you spin to second.',0,'Past the back edge, second and home are your two choices.'],
+ [1,'You jump turn, your front foot lands toward first, and you throw.',0,'The jump turn is fine when the front foot gains ground toward the base.'],
+ [1,'You jump turn, land in the same spot, and throw to first.',1,'Your front foot has to gain ground toward the base.'],
+ [1,'You are set. You take a hand off the ball to fix your grip, then put it back.',1,'Once you are set, your hands only come apart to pitch or throw. Fix your grip inside the glove.'],
+ [1,'Your front knee bends first, then you step and throw to first.',1,'Any early bend in a leg before the step to first is a balk.'],
+ [1,'The first baseman is playing off the bag. You throw it to him and he moves to the bag to try a tag.',0,'It is fine when he goes to the base to make a play on the runner.'],
+ [3,'The runner breaks for home. You speed up, but keep your normal motion.',0,'You can hurry. You cannot change your motion.'],
+ [2,'From the rubber, you throw to first. Nobody is there and there is no play.',1,'You cannot throw to an empty base unless you are making a play.'],
+ [1,'You are set. You step off the rubber with your front foot first.',1,'The back foot comes off first, and it lands behind the rubber.'],
+ [0,'The 20 seconds run out before you start your motion.',2,'You have to start your motion in time. There is no warning.']];
+const ruleQ=()=>RULES.map(r=>({k:'Make the call',q:ON[r[0]]+'. '+r[1],a:SAYS[r[2]],opts:SAYS,w:[],y:r[3]}));
+window.PXL={whereQ,ruleQ,PLAY,DEF};
 })();
 </script>
 <script>
