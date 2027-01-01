@@ -13808,6 +13808,8 @@ const A={ follow:()=>{ fol=!fol; folAt=-1; X.jset('clyPXfol',fol); draw(); }, re
   again:()=>put(t=>{ delete t.fin; }), who:b=>whoSheet(b.dataset.id) };
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-pr]'); if(b&&A[b.dataset.pr]) return A[b.dataset.pr](b); const f=e.target.closest('[data-prf]'); if(f){ const k=f.dataset.prf, v=f.dataset.v; if(k==='pa') D.pa=D.pa.includes(v)?D.pa.filter(z=>z!==v):[...D.pa,v]; else D[k]=k==='pn'?v:v; const p=document.querySelector('#sheet .sheet-p'), y=p&&p.scrollTop; finSheet(); if(p) p.scrollTop=y; } });
 window.PXA={club(){ const L=left(); return L?`<button type="button" class="ppm-g ppm-now" data-pr="left">${X.n1(L.n,'throw')} ${L.w==='yesterday'||L.w==='today'?L.w:'on '+L.w}: <b>how did your arm feel?</b><i aria-hidden="true">›</i></button>`:''; },away,goal,sample,fetchNew,add(n,s){ snap(); put(t=>{ const z=block(t,'pen'), x=z.p.Game||(z.p.Game=[0,0]); x[0]+=n; x[1]+=s; }); }};
+// he may be standing around with this page open when a coach moves his bullpen or his partner; each card asks at most once a minute
+let stripW=null, planT=Date.now(); setInterval(()=>{ if(document.hidden||X.DEMO||!X.on('practice')||X.side()||!X.signed()) return; const s=document.getElementById('sheet'), re=()=>{ if(X.on('practice')&&!X.side()&&(!s||s.hidden)) draw(); }; if(window.PXO) PXO.card(re); if(window.PXPA) PXPA.card(re); const k=PXPC.strip(); if(k!==stripW){ const first=stripW==null; stripW=k; if(!first) re(); } if(Date.now()-planT>18e4){ planT=Date.now(); const o=JSON.stringify(S.coach||0); if(window.refreshCoach) Promise.resolve(refreshCoach()).then(()=>{ if(JSON.stringify(S.coach||0)!==o) re(); }).catch(()=>{}); } },15000);
 X.page('practice',{name:'At Practice',draw,icon:'<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 2M9.500 3h5M12 3v3"/>'});
 })();
 </script>
@@ -15764,6 +15766,7 @@ const f=window.PX_DRAW; window.PX_DRAW=function(n){ f.apply(this,arguments); if(
 // the same pages in the app's own help list
 if(typeof HELP!=='undefined') HELP.splice(1,0,
   ['How do I log my throws at practice?','<p>Open <b>At Practice</b> on the Clubhouse and tap once for each throw, or add ten at a time. It goes into your log for the day. When you are done, <b>Log today</b> only needs how your arm feels.</p>'],
+  ['I counted too many throws. How do I fix it?','<p>Right after the tap, press <b>Undo</b>. Later, tap <b>Log today</b> on the Clubhouse and change <b>Total throws</b>. That number is the one that counts, and new taps add to it.</p>'],
   ['How do I get more cards?','<p>You get one pack for each day you log and one for playing <b>Today\'s Ten</b>. Five doubles also buy a pack. Open <b>Cards</b> on the Clubhouse.</p>'],
   ['How do I trade cards with a teammate?','<p>Open <b>My binder</b>, tap a card you have two of, and tap <b>Give a double to a teammate</b>. Read him the code. He opens <b>Cards</b>, taps <b>Trade with a teammate</b> and puts it in.</p>'],
   ['Where do I see how I pitched?','<p>Open <b>My Outings</b>. Once a coach finishes the chart, every hitter you faced is there, next to our staff goals.</p>'],
