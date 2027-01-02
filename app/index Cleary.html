@@ -9375,6 +9375,8 @@ if(CLOUD){
   if(!window.supabase || !window.supabase.createClient){
     showGate('in','The sign-in service did not load. Check your internet connection and refresh.');
   } else {
+    // a reset link signs him in first and says PASSWORD_RECOVERY a moment later, so look at the link itself or the app opens over the new password page
+    const resetLink=/[#&]type=recovery(&|$)/.test(location.hash);
     sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     sb.auth.onAuthStateChange((event,session)=>{
       if(event==='PASSWORD_RECOVERY'){ showGate('reset'); }
@@ -9382,6 +9384,7 @@ if(CLOUD){
     });
     sb.auth.getSession().then(({data})=>{
       if(gate.dataset.mode==='reset') return;
+      if(resetLink&&data&&data.session){ showGate('reset'); return; }
       if(data&&data.session) afterLogin(data.session.user); else showGate('in');
     });
   }
