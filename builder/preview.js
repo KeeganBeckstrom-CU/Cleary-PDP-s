@@ -5,7 +5,7 @@
   window.fetch=function(input,init){
     var url=String(input&&input.url||input), how=String(init&&init.method||input&&input.method||'GET').toUpperCase(), at=url.split('?')[0];
     if(!/\.supabase\.co\//.test(url)||how==='GET'||how==='HEAD') return real(input,init);
-    if(/\/auth\/v1\/token$/.test(at)||/\/rest\/v1\/rpc\/list_accounts$/.test(at)) return real(input,init);
+    if(/\/auth\/v1\/token$/.test(at)||/\/rest\/v1\/rpc\/(list_accounts|is_approved|taken_names)$/.test(at)) return real(input,init);
     if(/\/auth\/v1\/logout$/.test(at)) return Promise.resolve(json(null,204));     // signs out here only, never on the live app
     if(/\/auth\/v1\//.test(at)) return Promise.resolve(json({code:400,error_code:'preview',msg:'The preview only signs in. Use the live app for that.'},400));
     var body=null; try{ body=JSON.parse(init&&init.body); }catch(e){}

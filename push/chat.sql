@@ -56,9 +56,9 @@ grant select on public.alert_prefs to service_role;
 
 -- ---------- 2) who is who ----------
 create or replace function public.chat_is_coach(u uuid) returns boolean language sql stable security definer set search_path = public as
-$$ select exists (select 1 from profiles where id = u and role = 'coach' and team in ('cu','all')) $$;
+$$ select exists (select 1 from profiles where id = u and role = 'coach' and approved and team in ('cu','all')) $$;
 create or replace function public.chat_is_pitcher(u uuid) returns boolean language sql stable security definer set search_path = public as
-$$ select exists (select 1 from profiles p join player_data d on d.user_id = p.id where p.id = u and p.role <> 'coach' and p.team = 'cu' and coalesce(d.settings->>'pid','') <> '') $$;
+$$ select exists (select 1 from profiles p join player_data d on d.user_id = p.id where p.id = u and p.role <> 'coach' and p.approved and p.team = 'cu' and coalesce(d.settings->>'pid','') <> '') $$;
 create or replace function public.chat_can(c text, u uuid) returns boolean language sql stable security definer set search_path = public as $$
   select u is not null and case
     when c in ('staff','coaches') and chat_is_coach(u) then true
@@ -66,9 +66,9 @@ create or replace function public.chat_can(c text, u uuid) returns boolean langu
     when c ~ '^p-[0-9a-f-]{36}$' then chat_is_pitcher(substr(c, 3)::uuid) and (chat_is_coach(u) or substr(c, 3)::uuid = u)
     else false end $$;
 create or replace function public.chat_people(c text) returns setof uuid language sql stable security definer set search_path = public as $$
-  select id from profiles where role = 'coach' and team in ('cu','all')
+  select id from profiles where role = 'coach' and approved and team in ('cu','all')
   union select p.id from profiles p join player_data d on d.user_id = p.id
-    where p.role <> 'coach' and p.team = 'cu' and coalesce(d.settings->>'pid','') <> '' and (c = 'staff' or c = 'p-' || p.id::text) $$;
+    where p.role <> 'coach' and p.approved and p.team = 'cu' and coalesce(d.settings->>'pid','') <> '' and (c = 'staff' or c = 'p-' || p.id::text) $$;
 -- "Beck", "Coach Marty", or a pitcher's full name
 create or replace function public.chat_name(u uuid) returns text language sql stable security definer set search_path = public as $$
   select coalesce((select case when role <> 'coach' then coalesce(nullif(trim(full_name),''),'Pitcher')

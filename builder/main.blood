@@ -178,7 +178,7 @@ priv fn build(src: str, assets: str, out: str, tool: str, live: bool) -> str nee
     std.sys.write_text(std.path.join(out, "sw.js"), sw)?
 
     // A live build goes into a repo that already has these.
-    if !live { for name in ["manifest.webmanifest", ".nojekyll", "favicon.png", "apple-touch-icon.png", "icon-192.png", "badge-96.png", "icon-512.png", "icon-maskable-512.png", "cu-logo.svg", "cu-logo.png", "cu-logo-hd.png", "push/recap_core.mjs", "fest/clip.webp", "fest/feast.webp", "fest/pumpkins.webp", "fest/tban.webp", "fest/tree.webp", "fest/turkey.webp", "fest/xban.webp"] {
+    if !live { for name in ["manifest.webmanifest", ".nojekyll", "privacy.html", "favicon.png", "apple-touch-icon.png", "icon-192.png", "badge-96.png", "icon-512.png", "icon-maskable-512.png", "cu-logo.svg", "cu-logo.png", "cu-logo-hd.png", "push/recap_core.mjs", "fest/clip.webp", "fest/feast.webp", "fest/pumpkins.webp", "fest/tban.webp", "fest/tree.webp", "fest/turkey.webp", "fest/xban.webp"] {
         put(out, name, std.sys.Fs.read(std.path.join(src, name))?)?
     }
         for name in pdp_build.site.SAMPLES { put(out, name, std.sys.Fs.read(std.path.join(src, name))?)? }
