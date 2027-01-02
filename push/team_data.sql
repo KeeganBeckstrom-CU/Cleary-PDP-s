@@ -1,5 +1,9 @@
 -- Team data (Dec 24, 2026). Run once: Supabase > SQL Editor > New query > paste > Run. Safe to run again.
 -- Holds what used to be written into the app's page: fall stats, pitch shapes, sizes, each pitcher's own drills.
+-- The pitcher list is here too, in row 'cleary'. This repo is public, so never write a pitcher's name in a file here. In the SQL Editor:
+--   add one:      update public.team_data set data = jsonb_set(data, '{roster,ID}', '{"n":"First Last","g":2030,"h":"R"}') where id = 'cleary';
+--   off the team: update public.team_data set data = jsonb_set(data #- '{roster,ID}', '{gone}', coalesce(data->'gone','[]') || '["ID"]') where id = 'cleary';
+-- ID is a short name used once, in small letters. g is his class year, h is R or L.
 create table if not exists public.team_data (
   id text primary key,
   data jsonb not null,

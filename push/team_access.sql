@@ -77,6 +77,12 @@ create or replace function public.taken_names() returns setof text language sql 
 create or replace function public.name_taken(who uuid, pick text) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.player_data d join public.profiles p on p.id = d.user_id
     where d.user_id <> who and d.settings->>'pid' = pick and p.approved and p.role <> 'coach' and p.team = 'cu') $$;
+-- names nobody has claimed yet, for a pitcher who was let in and still has to pick his profile. An account that is waiting gets nothing.
+create or replace function public.open_pitchers() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', r.key, 'n', r.value->'n', 'g', r.value->'g', 'h', r.value->'h')), '[]'::jsonb)
+  from public.team_data t, jsonb_each(t.data->'roster') r
+  where t.id = 'cleary' and auth.uid() is not null and public.is_approved() and public.team_ok('cu')
+    and coalesce(r.value->>'n','') <> '' and not coalesce(t.data->'gone' ? r.key, false) and not public.name_taken(auth.uid(), r.key) $$;
 -- only looks when somebody picks a name, so nobody already using the app is affected
 create or replace function public.guard_name_pick() returns trigger language plpgsql security definer set search_path = public as $$
 declare pick text := coalesce(new.settings->>'pid', '');
@@ -208,9 +214,9 @@ create policy "lift read" on public.lift_docs for select to authenticated using 
   or (coll = 'summary' and public.lift_is_coach() and public.team_ok(data->>'team')));
 
 -- ---------- 8) who may call what ----------
-revoke all on function public.is_approved(), public.taken_names(), public.name_taken(uuid, text), public.guard_name_pick(), public.approve_account(uuid, boolean),
+revoke all on function public.is_approved(), public.taken_names(), public.open_pitchers(), public.name_taken(uuid, text), public.guard_name_pick(), public.approve_account(uuid, boolean),
   public.ask_removal(boolean), public.list_accounts(), public.set_account(uuid, text, text), public.my_lab_id(), public.video_coach_ok(text) from public, anon, authenticated;
-grant execute on function public.is_approved(), public.taken_names(), public.approve_account(uuid, boolean), public.ask_removal(boolean),
+grant execute on function public.is_approved(), public.taken_names(), public.open_pitchers(), public.approve_account(uuid, boolean), public.ask_removal(boolean),
   public.list_accounts(), public.set_account(uuid, text, text), public.my_lab_id(), public.video_coach_ok(text) to authenticated;
 commit;
 
