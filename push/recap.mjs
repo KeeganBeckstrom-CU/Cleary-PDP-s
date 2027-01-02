@@ -38,7 +38,7 @@ if (!FORCE) {
   if (had.length) { console.log(`Recap for the week of ${weekStart} already went out. Nothing sent.`); process.exit(0); }
 }
 
-const profiles = await get('profiles?select=id,full_name,role,team', 'profiles');
+const profiles = (await get('profiles?select=*', 'profiles')).filter(x => x.approved !== false);   // accounts still waiting for a coach's yes stay out
 const pdata = await get('player_data?select=user_id,settings,logs', 'player_data');
 const since = addDays(today, -40);
 const board = await get(`day_board?select=user_id,day,intensity,kind,label&team=eq.${TEAM}&day=gte.${since}&limit=20000`, 'day_board');

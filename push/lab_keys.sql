@@ -11,10 +11,10 @@ alter table public.lab_keys enable row level security;
 create or replace function public.my_lab_id() returns text language sql stable security definer set search_path = public as $$
   select 'p:' || (me.settings->>'pid')
   from public.player_data me join auth.users u on u.id = me.user_id
-  where me.user_id = auth.uid() and public.my_team() = 'cu' and coalesce(me.settings->>'pid','') <> ''
+  where me.user_id = auth.uid() and public.is_approved() and public.my_team() = 'cu' and coalesce(me.settings->>'pid','') <> ''
     and not exists (
-      select 1 from public.player_data o join auth.users ou on ou.id = o.user_id left join public.profiles op on op.id = o.user_id
-      where o.user_id <> me.user_id and o.settings->>'pid' = me.settings->>'pid' and coalesce(op.role,'player') <> 'coach' and ou.created_at < u.created_at)
+      select 1 from public.player_data o join auth.users ou on ou.id = o.user_id join public.profiles op on op.id = o.user_id
+      where o.user_id <> me.user_id and o.settings->>'pid' = me.settings->>'pid' and op.approved and op.role <> 'coach' and ou.created_at < u.created_at)
 $$;
 revoke all on function public.my_lab_id() from public, anon;
 grant execute on function public.my_lab_id() to authenticated;
