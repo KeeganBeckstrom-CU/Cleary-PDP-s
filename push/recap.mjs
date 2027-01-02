@@ -45,12 +45,15 @@ const board = await get(`day_board?select=user_id,day,intensity,kind,label&team=
 const ts = await get(`team_settings?id=eq.${T.settings}&select=data`, 'team_settings');
 const TS = (ts[0] && ts[0].data) || {};
 
+// pitchers off the team: the list is in the database, never in this public file
+const GONE = TEAM === 'cu' ? ((await get('team_data?id=eq.cleary&select=gone:data->gone', 'team_data'))[0] || {}).gone || [] : [];
+
 const byUser = Object.fromEntries(pdata.map(r => [r.user_id, r]));
 const plans = {}; board.forEach(b => { (plans[b.user_id] = plans[b.user_id] || {})[b.day] = b; });
 const coaches = profiles.filter(x => x.role === 'coach' && (x.team === TEAM || x.team === 'all'));
 const players = profiles.filter(x => x.role !== 'coach' && (x.team || 'cu') === TEAM).map(x => {
   const d = byUser[x.id] || {}, st = d.settings || {};
-  if (TEAM === 'cu' ? (!st.pid || st.pid === 'test' || ['hurliman', 'langdon'].includes(st.pid)) : st.pid === 'test') return null;   // Cleary: no profile picked yet, or the test profile
+  if (TEAM === 'cu' ? (!st.pid || st.pid === 'test' || GONE.includes(st.pid)) : st.pid === 'test') return null;   // Cleary: no profile picked yet, or the test profile
   return { id: x.id, name: x.full_name || st.name || 'Pitcher', logs: d.logs || {}, plan: plans[x.id] || {}, program: st.program || null };
 }).filter(Boolean);
 // alert rules: whatever Keegan set in Coach's View (falls back to the app's defaults)

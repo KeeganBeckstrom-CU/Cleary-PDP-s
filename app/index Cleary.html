@@ -2809,42 +2809,22 @@ body:not([data-tab="clubhouse"]) .ann-pill{display:none}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script>
-// ===== CLEARY ROSTER: the fall 2026 pitchers a new account can claim =====
-// Only what the profile picker needs is in this file: id, name, grad year, throws. It ships to every visitor.
-// Everything else about a pitcher (fall stats, velo, pitch shapes, size, hometown, his own drills, who is on a return plan) is in the Cleary
-// database, table team_data, and loads after he signs in: see loadTeamData(). Setup: push/team_data.sql.
-// Off the team. Their saved data stays in the database; they are left out of every list. To bring one back, take his id out of here and add his row again.
-const GONE_PIDS=['hurliman','langdon'];
+// ===== CLEARY ROSTER: the pitchers, filled in after sign-in =====
+// This file is public, so it holds no pitcher's name. Names, class years, throwing hands, fall stats, pitch shapes and drills are all in the Cleary
+// database, table team_data, row 'cleary', and load once a coach has let the account in: see loadTeamData(). A new pitcher gets names only from openLoad().
+// To add a pitcher, or take one off the team, change that row (push/team_data.sql says how). The one row here is made up, for trying the app.
+const GONE_PIDS=[];   // off the team: their saved data stays in the database, and they are left out of every list
 const CLASS_BY_GRAD={2027:'SR',2028:'JR',2029:'SO',2030:'FR'};
-// Filled in after sign-in. p: [type, variation, IVB, HB]   s: fall stats   v: [starting mound velo, current mound velo]
-const CLEARY_ROSTER=[
- ["amico", "Darion Amico", 2027, "R"],
- ["arbogast", "Noah Arbogast", 2028, "R"],
- ["bloink", "Dylan Bloink", 2027, "R"],
- ["chimeri", "Matheus Chimeri", 2029, "R"],
- ["harmsworth", "Thomas Harmsworth", 2028, "R"],
- ["jelleyreid", "Wyatt Jelley-Reid", 2030, "R"],
- ["knott", "Wesley Knott", 2028, "R"],
- ["mcallister", "Mason McAllister", 2030, "L"],
- ["mcnicol", "John McNicol", 2028, "R"],
- ["miano", "Vincent Miano", 2030, "R"],
- ["montilla", "Hector Montilla", 2027, "R"],
- ["murray", "Travis Murray", 2029, "L"],
- ["nicholson", "Luke Nicholson", 2029, "R"],
- ["noseworthy", "Jacob Noseworthy", 2029, "L"],
- ["parris", "Brett Parris", 2028, "R"],
- ["retchko", "Balen Retchko", 2030, "R"],
- ["roberts", "Bryson Roberts", 2027, "L"],
- ["schertzer", "Joseph Schertzer", 2030, ""],
- ["siik", "Jack Siik", 2029, "R"],
- ["sindlinger", "Connor Sindlinger", 2030, "R"],
- ["stanaway", "Fin Stanaway", 2030, "R"],
- ["tobias", "Brady Tobias", 2028, "R"],
- ["test", "Test Pitcher", 2028, "R", 1],
- ["zaborny", "Connor Zaborny", 2029, "R"]
-].map(([id,n,g,h,test])=>({id,n,g,h,ht:null,wt:null,town:'',hs:'',v:[null,null],p:[],s:{sp:null,fps:null,k:null,bb:null,csw:null,baa:null,ep:null},...(test?{test:true}:{})}));
+// p: [type, variation, IVB, HB]   s: fall stats   v: [starting mound velo, current mound velo]
+const CLEARY_ROSTER=[], ROSTER_BY_ID={};
+function rosterAdd(id,o){
+  let r=ROSTER_BY_ID[id];
+  if(!r){ if(!o.n) return; r=ROSTER_BY_ID[id]={id,n:'',g:null,h:'',ht:null,wt:null,town:'',hs:'',v:[null,null],p:[],s:{sp:null,fps:null,k:null,bb:null,csw:null,baa:null,ep:null}}; CLEARY_ROSTER.push(r); }
+  Object.assign(r,o);
+}
+rosterAdd('test',{n:'Test Pitcher',g:2028,h:'R',test:true});
 const TEAM_FALL={};
-const ROSTER_BY_ID=Object.fromEntries(CLEARY_ROSTER.map(r=>[r.id,r]));
+const LAB_IDS=[], LAB_HASH={};   // returning arms with 2026 game data in the Lab, and a pitcher whose Lab page has its own address. Both load with the team data
 const PITCH_ORDER=['FB','2S','CT','SL','SW','CB','KC','CH','SP','OT'];
 function rosterArsenal(r){
   const rows=RAPSODO[r.id];
@@ -2940,19 +2920,22 @@ function renderPicker(){
   const list=CLEARY_ROSTER.filter(r=>!taken.has(r.id)&&(!q||r.n.toLowerCase().includes(q))).slice().sort((x,y)=>x.n.split(' ').slice(-1)[0].localeCompare(y.n.split(' ').slice(-1)[0]));
   if(pickSel&&taken.has(pickSel)) pickSel=null;
   const sel=pickSel&&ROSTER_BY_ID[pickSel];
-  if(!TAKEN_AT&&window.CLOUD_MODE&&sb&&ME) takenLoad().then(ok=>{ if(ok) renderPicker(); });
-  document.getElementById(window.WAITING?'gWait':'acctBody').innerHTML=`
+  const wait=window.CLOUD_MODE&&!TEAM_DATA_ON&&OPEN_ST!=='ok';
+  if(wait&&!OPEN_ST) openLoad().then(()=>{ if(document.getElementById('pkQ')) renderPicker(); });
+  if(!TAKEN_AT&&window.CLOUD_MODE&&sb&&ME) takenLoad().then(ok=>{ if(ok&&document.getElementById('pkQ')) renderPicker(); });
+  document.getElementById('acctBody').innerHTML=`
     <p class="eyebrow2">Welcome to Cleary Pitching</p>
     <h3 id="acctH">Pick your profile</h3>
     <p class="hint" style="margin:4px 0 0">Your coaches already built a profile for every pitcher. Find your name, check it's you, and it's yours: your stats, pitch shapes and plan come with it.</p>
-    <div class="field" style="margin-top:12px"><label for="pkQ">Search</label><input id="pkQ" type="search" placeholder="Type your name" value="${esc(pickQ)}" autocomplete="off"></div>
-    <div class="pklist" role="listbox" aria-label="Cleary pitchers">${list.map(r=>{ const tk=taken.has(r.id); return `<button type="button" role="option" class="pkrow ${pickSel===r.id?'on':''}" data-pk="${r.id}" aria-selected="${pickSel===r.id}" ${tk?'disabled':''}><span class="ava sm">${esc(initials(r.n))}</span><span class="pkn"><b>${esc(r.n)}</b><small>${esc([CLASS_BY_GRAD[r.g]?GRADE_LONG[CLASS_BY_GRAD[r.g]]:'',r.h?(r.h==='L'?'LHP':'RHP'):'',r.town].filter(Boolean).join(' · '))}</small></span>${tk?'<em>Taken</em>':pickSel===r.id?'<em class="ok">✓</em>':r.test?'<em>Test profile</em>':''}</button>`; }).join('')||'<p class="hint">No pitcher by that name. Check the spelling, or ask your coaches to add you.</p>'}</div>
+    <div class="field" style="margin-top:12px"><label for="pkQ">Search</label><input id="pkQ" type="text" placeholder="Type your name" value="${esc(pickQ)}" autocomplete="off"></div>
+    <div class="pklist" role="listbox" aria-label="Cleary pitchers">${wait?(OPEN_ST==='no'?'<p class="hint">The list did not load. Check your connection.</p><button type="button" class="btn ghost sm" id="pkAgain">Try again</button>':'<p class="hint">Loading the list…</p>'):list.map(r=>{ const tk=taken.has(r.id); return `<button type="button" role="option" class="pkrow ${pickSel===r.id?'on':''}" data-pk="${r.id}" aria-selected="${pickSel===r.id}" ${tk?'disabled':''}><span class="ava sm">${esc(initials(r.n))}</span><span class="pkn"><b>${esc(r.n)}</b><small>${esc([CLASS_BY_GRAD[r.g]?GRADE_LONG[CLASS_BY_GRAD[r.g]]:'',r.h?(r.h==='L'?'LHP':'RHP'):'',r.town].filter(Boolean).join(' · '))}</small></span>${tk?'<em>Taken</em>':pickSel===r.id?'<em class="ok">✓</em>':r.test?'<em>Test profile</em>':''}</button>`; }).join('')||'<p class="hint">No pitcher by that name. Check the spelling, or ask your coaches to add you.</p>'}</div>
     ${sel?`<div class="pkconf"><p><b>${esc(sel.n)}</b>${sel.town?' · '+esc(sel.town):''}</p><button type="button" class="btn big" id="pkGo">This is me, claim my profile</button></div>`:'<p class="hint">Don&rsquo;t see your name? It may already belong to an account. Ask your coaches.</p>'}
     ${window.CLOUD_MODE?'':'<button type="button" class="linkbtn" id="pkSkip" style="margin-top:10px">Just looking around (coach preview)</button>'}`;
   const qi=document.getElementById('pkQ');
   qi.oninput=()=>{ pickQ=qi.value; const pos=qi.selectionStart; renderPicker(); const n=document.getElementById('pkQ'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} };
   document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{ pickSel=b.dataset.pk; renderPicker(); const go=document.getElementById('pkGo'); if(go) go.scrollIntoView({block:'nearest'}); });
-  const go=document.getElementById('pkGo'); if(go) go.onclick=()=>window.WAITING?pickWhileWaiting(pickSel):claimProfile(pickSel);
+  const ag=document.getElementById('pkAgain'); if(ag) ag.onclick=()=>{ OPEN_ST=''; renderPicker(); };
+  const go=document.getElementById('pkGo'); if(go) go.onclick=()=>claimProfile(pickSel);
   const sk=document.getElementById('pkSkip'); if(sk) sk.onclick=()=>{ window.PICK_SKIPPED=true; try{ localStorage.setItem('clyPickSkip','1'); }catch(e){} acctSetup=false; closeAccount(); };
 }
 async function claimProfile(pid){
@@ -4990,7 +4973,7 @@ const NEWS = {
   until: '2026-11-23',   // last day the banner shows (one week)
   title: "Welcome to Cleary Pitching",
   items: [
-    'Your coaches built a profile for every fall 2026 pitcher. Sign up with your email, then <b>pick your profile</b>.',
+    'Your coaches built a profile for every fall 2026 pitcher. Sign up with your email. Once a coach lets you in, <b>pick your profile</b>.',
     'Your profile carries your hometown, high school, height, weight, mound velo, fall stats and Rapsodo pitch shapes. Fix anything that is off from <b>Edit profile</b>.',
     'Set your bullpen, Marty’s Short Box, live and off days on <b>Home</b> under <b>Set My Schedule</b>. Marty’s Short Boxes start the week of 11/16, bullpens the week of 11/30 (first one Fri 12/4).',
     '<b>Daily Work</b> lays out today in order: before you throw, throw, then after you throw. Log it on <b>Log</b>.'
@@ -9173,7 +9156,7 @@ const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
 function gateMode(mode,msg){
   gate.dataset.mode=mode;
   const up=mode==='up', forgot=mode==='forgot', reset=mode==='reset', loading=mode==='loading';
-  document.getElementById('gName').hidden=true;
+  document.getElementById('gName').hidden=!up;   // the coach sees this name when he decides
   document.getElementById('gGradeF').hidden=true;
   document.getElementById('gEmailF').hidden=reset;
   document.getElementById('gPassF').hidden=forgot;
@@ -9266,9 +9249,10 @@ async function loadTeam(){
 // One row in the database, readable by Cleary coaches and by players who have picked a profile. A copy stays on the phone for bad signal and is cleared at sign-out.
 let TEAM_DATA_ON=false;
 function applyTeamData(D){
-  for(const id in D.roster||{}){ if(ROSTER_BY_ID[id]) Object.assign(ROSTER_BY_ID[id],D.roster[id]); }
+  for(const id in D.roster||{}) if(!(D.gone||[]).includes(id)) rosterAdd(id,D.roster[id]);
+  if(S.pid&&!ROSTER_BY_ID[S.pid]&&D.roster&&D.roster[S.pid]) rosterAdd(S.pid,{...D.roster[S.pid],n:S.name||'Pitcher',g:S.grad||null,h:S.throws||''});   // a copy saved on the phone before names moved here
   const fill=(to,from)=>{ for(const k in from||{}) to[k]=from[k]; }; fill(RAPSODO,D.rapsodo); fill(OUTINGS,D.outings); fill(PLAYER_LIB,D.lib); fill(TEAM_FALL,D.teamFall);
-  const list=(to,from)=>to.splice(0,to.length,...(from||[])); list(RTT2_PIDS,D.rtt2); list(STAB_PIDS,D.stab); list(ARM_KEEP,D.armKeep);
+  const list=(to,from)=>to.splice(0,to.length,...(from||[])); list(RTT2_PIDS,D.rtt2); list(STAB_PIDS,D.stab); list(ARM_KEEP,D.armKeep); list(GONE_PIDS,D.gone); list(LAB_IDS,D.labIds); fill(LAB_HASH,D.labHash);
   TEAM_DATA_ON=true;
 }
 async function loadTeamData(){
@@ -9296,7 +9280,7 @@ const waitMsg=t=>{ document.getElementById('gwMsg').textContent=t; };
 function showWait(user,mine){
   waitMsg('');
   showGate('wait'); const el=document.getElementById('gWait'), said=!!mine.declined_at;
-  if(ME.role!=='coach'&&!S.pid&&!said){ document.getElementById('gTitle').textContent='One more step'; renderPicker(); return; }
+  if(ME.role!=='coach'&&!said&&!String(ME.full_name||'').trim()){ askName(user,mine); return; }
   el.innerHTML=`<p class="gw-big">${said?'A coach said no to this account.':'You\'re signed up. A coach has to let you in.'}</p>
     <p class="hint">${said?'If that is a mistake, talk to your coach, who can let you in from the app.':'Tell your coach you signed up. This page opens the app by itself once a coach says yes.'}</p>
     <p class="hint">Signed in as ${esc([S.name||ME.full_name,ME.email].filter(Boolean).join(', '))}</p>
@@ -9310,13 +9294,20 @@ function showWait(user,mine){
   clearInterval(waitTimer); waitTimer=setInterval(()=>{ if(document.visibilityState==='visible') check(); },30000);
 }
 async function takenLoad(){ TAKEN_AT=Date.now(); try{ const r=await sb.rpc('taken_names'); if(r.error) return false; window.TAKEN_PIDS=(r.data||[]).map(x=>typeof x==='string'?x:x.taken_names); return true; }catch(e){ return false; } }
-// He says who he is now, so the coach sees it next to his email. His numbers load after the yes.
-async function pickWhileWaiting(pid){
-  const r=ROSTER_BY_ID[pid]; if(!r) return; const go=document.getElementById('pkGo'); if(go){ go.disabled=true; go.textContent='Sending…'; }
-  S.pid=pid; S.name=r.n; S.pickWait=1; await pushNow();
-  if(window.SAVE_ERR){ const t=/already belongs/.test(window.SAVE_ERR); delete S.pid; delete S.pickWait; TAKEN_AT=0; renderPicker(); waitMsg(t?'That name already belongs to another account. Ask your coach.':'That did not go through. Check your connection and try again.'); return; }
-  ME.full_name=r.n; sb.from('profiles').update({full_name:r.n}).eq('id',ME.id).then(()=>{},()=>{}); pickSel=null; pickQ='';
-  const {data}=await sb.auth.getSession(); if(data&&data.session) showWait(data.session.user,{});
+// Names nobody has claimed, for a pitcher a coach has let in who has not picked his yet. The database gives nothing to an account still waiting.
+let OPEN_ST='';
+async function openLoad(){ OPEN_ST='wait'; try{ const r=await sb.rpc('open_pitchers'); if(r.error) throw r.error; (r.data||[]).forEach(({id,...o})=>rosterAdd(id,o)); OPEN_ST='ok'; }catch(e){ OPEN_ST='no'; } }
+// The coach sees this name next to his email and decides. He picks his profile after the yes.
+function askName(user,mine){
+  document.getElementById('gTitle').textContent='One more step';
+  document.getElementById('gWait').innerHTML=`<form id="gwForm"><div class="field"><label for="gwName">Your full name</label><input id="gwName" type="text" autocomplete="name" placeholder="First and last name" maxlength="60" required></div>
+    <p class="hint" style="margin:0 0 14px">Your coach sees this name and decides if you get in.</p><button type="submit" class="btn big" id="gwSend">Send to my coach</button></form>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="linkbtn" id="gwOut">Sign out</button></div>`;
+  document.getElementById('gwOut').onclick=()=>sb.auth.signOut();
+  document.getElementById('gwForm').onsubmit=async e=>{ e.preventDefault(); const n=document.getElementById('gwName').value.trim().replace(/\s+/g,' '), b=document.getElementById('gwSend'); if(!n) return waitMsg('Type your name first.');
+    b.disabled=true; let bad=true; try{ const r=await sb.from('profiles').update({full_name:n}).eq('id',ME.id); bad=!!r.error; }catch(x){}
+    if(bad){ b.disabled=false; return waitMsg('That did not go through. Check your connection and try again.'); }
+    ME.full_name=n; S.name=n; document.getElementById('gTitle').textContent=''; showWait(user,mine); };
 }
 async function askRemoval(yes){ const r=await sb.rpc('ask_removal',{yes}); if(r.error){ toast('That did not go through. Try again.'); return false; } MY_ASK=yes?new Date().toISOString():null; return true; }
 function acctPrivacy(){ return `<div class="field"><span class="lbl">Privacy</span><p class="hint" style="margin:0"><a href="privacy.html">Who sees what you save</a></p>${MY_ASK===undefined?'':MY_ASK?'<p class="hint" style="margin:0">You asked for your account to be removed. Your coaches can see that.</p><button type="button" class="linkbtn" data-askgone="0">Keep my account</button>':'<button type="button" class="linkbtn" data-askgone="1">Ask to remove my account</button>'}</div>`; }
@@ -9332,7 +9323,7 @@ async function joinLoad(){
     JOIN_OUT=new Set(here.filter(a=>!a.approved).map(a=>a.id)); JOIN_WAIT=here.filter(a=>!a.approved&&!a.declined_at); JOIN_GONE=here.filter(a=>a.removal_asked_at); }catch(e){}
   joinPill();
 }
-function joinClear(){ JOIN_WAIT=[]; JOIN_GONE=[]; JOIN_OUT=new Set(); MY_ASK=undefined; clearInterval(waitTimer); TAKEN_AT=0; window.TAKEN_PIDS=[]; joinPill(); }
+function joinClear(){ JOIN_WAIT=[]; JOIN_GONE=[]; JOIN_OUT=new Set(); MY_ASK=undefined; clearInterval(waitTimer); TAKEN_AT=0; OPEN_ST=''; window.TAKEN_PIDS=[]; joinPill(); }
 function joinPill(){
   let b=document.getElementById('joinPill'); const n=JOIN_WAIT.length, g=JOIN_GONE.length;
   const t=n?(n===1?'1 person wants to join':n+' people want to join'):g?(g===1?'1 account to remove':g+' accounts to remove'):'';
@@ -9344,7 +9335,7 @@ function joinOpen(){
   const day=v=>{ const d=new Date(v); return isNaN(d)?'':`${d.getMonth()+1}/${d.getDate()}`; };
   const who=a=>`<span class="jn-t"><b>${esc(a.full_name||'No name given')}</b><small>${esc(a.email||'')}</small>`;
   showSheet(`<div class="jn">
-    ${JOIN_WAIT.length?`<h3>Wants to join</h3><p class="hint">Say yes only to people you know. Until then they see nothing from the team.</p>${JOIN_WAIT.map(a=>`<div class="jn-r">${who(a)}<small>${a.pid&&ROSTER_BY_ID[a.pid]?`Says he is ${esc(ROSTER_BY_ID[a.pid].n)}. `:'No pitcher picked. '}Signed up ${day(a.created_at)}.</small></span><span class="jn-b"><button type="button" class="btn sm" data-joinset="1" data-id="${esc(a.id)}">Let in</button><button type="button" class="btn ghost sm" data-joinset="0" data-id="${esc(a.id)}">No</button></span></div>`).join('')}`:''}
+    ${JOIN_WAIT.length?`<h3>Wants to join</h3><p class="hint">Say yes only to people you know. Until then they see nothing from the team.</p>${JOIN_WAIT.map(a=>`<div class="jn-r">${who(a)}<small>${a.pid&&ROSTER_BY_ID[a.pid]?`Says he is ${esc(ROSTER_BY_ID[a.pid].n)}. `:a.role==='coach'?'':'He picks his profile after you let him in. '}Signed up ${day(a.created_at)}.</small></span><span class="jn-b"><button type="button" class="btn sm" data-joinset="1" data-id="${esc(a.id)}">Let in</button><button type="button" class="btn ghost sm" data-joinset="0" data-id="${esc(a.id)}">No</button></span></div>`).join('')}`:''}
     ${JOIN_GONE.length?`<h3>Asked to be removed</h3><p class="hint">Beck can erase the account with push/remove_account.sql in the Cleary-PDP-s repo.</p>${JOIN_GONE.map(a=>`<div class="jn-r">${who(a)}<small>Asked ${day(a.removal_asked_at)}.</small></span></div>`).join('')}`:''}
     ${!JOIN_WAIT.length&&!JOIN_GONE.length?'<h3>All done</h3><p class="hint">Nobody is waiting.</p>':''}</div>`,'Accounts that need you');
 }
@@ -9405,6 +9396,7 @@ if(CLOUD){
     const btn=document.getElementById('gSubmit'); btn.disabled=true; setGateMsg('');
     try{
       if(mode==='up'){
+        if(!name) throw new Error('Type your first and last name, so your coach knows it is you.');
         if(pass.length<6) throw new Error('Use a password with at least 6 characters.');
         const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{full_name:name||''},emailRedirectTo:location.origin+location.pathname}});
         if(error) throw error;
@@ -9971,9 +9963,8 @@ const shortName=n=>{ const p=String(n||'').trim().split(/\s+/); return p.length>
 // ---------------------------------------------------------------------
 // 1) PITCHING LAB (returners)
 // ---------------------------------------------------------------------
-const LAB_IDS=['montilla','bloink','amico','roberts','noseworthy','murray','arbogast'];   // returning arms with 2026 game data in the Lab
-let labPick=LAB_IDS[0], LABX=null, LABX_P=null;
-const labPidNow=()=>coachSelf()?labPick:pidOf(S);
+let labPick='', LABX=null, LABX_P=null;
+const labPidNow=()=>coachSelf()?labPick||LAB_IDS[0]:pidOf(S);
 window.labTabOk=()=>coachSelf()||LAB_IDS.includes(pidOf(S));
 window.labForget=()=>{ if(window.statsForget) window.statsForget(); scoutOpp=null; if(OPPF){ OPPF.el.remove(); OPPF=null; } LAB=null; LAB_LOADING=null; LABX=null; LABX_P=null; if(window.LabVault) window.LabVault.forget(); };   // a different person may sign in next
 function labLoadAll(){
@@ -10192,7 +10183,7 @@ function labHTML(){
   ${(()=>{ const CARDS=(LABX.k||[]).filter(x=>x.pitcher===key&&!/danger/i.test(x.section)).sort((x,y)=>x.order-y.order), secs=[...new Set(CARDS.map(x=>x.section))];
     return secs.length?`<section class="panel stack"><div class="lrow"><span class="lbl">Scouting card</span><span class="hint">Counts in each line show how much data is behind it</span></div>
     ${secs.map((s,i)=>`<details class="lab-sec" ${i<1?'open':''}><summary>${esc(s)}</summary><ul>${CARDS.filter(x=>x.section===s).map(x=>`<li><b>${esc(x.item)}</b><span>${esc(x.text)}</span></li>`).join('')}</ul></details>`).join('')}</section>`:''; })()}
-  ${isCoachUser()?`<p class="hint" style="text-align:center"><a href="${LAB_URL}${key==='Montilla, H.'?'#v-hector':'?pitcher='+encodeURIComponent(key)+'#v-deep'}" target="_blank" rel="noopener">${esc(P.name.split(' ')[0])}'s full deep dive ›</a> · <a href="${LAB_URL}" target="_blank" rel="noopener">Open the Pitching Lab ›</a></p>`:''}`;
+  ${isCoachUser()?`<p class="hint" style="text-align:center"><a href="${LAB_URL}${LAB_HASH[key]?'#'+LAB_HASH[key]:'?pitcher='+encodeURIComponent(key)+'#v-deep'}" target="_blank" rel="noopener">${esc(P.name.split(' ')[0])}'s full deep dive ›</a> · <a href="${LAB_URL}" target="_blank" rel="noopener">Open the Pitching Lab ›</a></p>`:''}`;
 }
 // How he stacks up: his official line vs the NAIA, the Cleary staff, the WHAC, and his rank among NAIA pitchers (data/bench.json)
 let labBn='naia';
